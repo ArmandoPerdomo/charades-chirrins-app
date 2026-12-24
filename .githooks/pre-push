@@ -1,0 +1,9 @@
+#!/bin/sh
+# Subir a master despliega en GitHub Pages: antes, todo debe pasar en local.
+# Saltarlo (bajo tu responsabilidad): git push --no-verify
+while read local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/master" ]; then
+    exec node scripts/precheck.mjs
+  fi
+done
+exit 0

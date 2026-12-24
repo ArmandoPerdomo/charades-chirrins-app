@@ -1,39 +1,83 @@
-name: CI
+name: CI/CD
 
+# Push a master: checks rápidos (unitarias + build) → despliegue en GitHub Pages.
+# Las partidas e2e corren en paralelo como red de seguridad (no frenan el despliegue;
+# en local ya las corre el hook pre-push con npm run precheck).
 on:
   push:
     branches: [master]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
-  test:
+  checks:
+    name: Checks rápidos (unitarias + build)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-
-      - run: npm ci
-
-      - name: Pruebas unitarias
+      - run: npm ci --no-audit --no-fund
+      - name: Unitarias
         run: npx ng test --watch=false --browsers=ChromeHeadless
-
+      # El sitio vive en /<repo>/, no en la raíz del dominio
       - name: Build de producción
-        run: npx ng build
+        run: npx ng build --base-href "/${{ github.event.repository.name }}/"
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: dist/charades-chirrins-app/browser
 
-      - name: Navegador para e2e
-        run: npx playwright install --with-deps chromium
+  deploy:
+    name: Desplegar en GitHub Pages
+    needs: checks
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
 
-      - name: Pruebas de partidas (e2e)
-        run: npx playwright test
-
-      - name: Reporte de e2e si falla
+  e2e:
+    name: Partidas (e2e)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ steps.pw.outputs.version }}
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v4
         if: failure()
-        uses: actions/upload-artifact@v4
         with:
           name: playwright-report
           path: test-results/

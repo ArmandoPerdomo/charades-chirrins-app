@@ -31,3 +31,11 @@ npm run e2e                                           # partidas completas (Play
 - Si no hay Chrome, Karma puede usar Edge:
   `CHROME_BIN="/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" npm test -- --watch=false --browsers=ChromeHeadless`
 - Las reglas de puntaje están en `src/app/game/game-rules.ts` como funciones puras, con su propio spec.
+
+## Despliegue
+
+El juego se publica en GitHub Pages: https://armandoperdomo.github.io/charades-chirrins-app/
+
+- **Antes de subir:** `npm run precheck` corre unitarias, build de producción y partidas e2e. El hook `pre-push` lo ejecuta solo al subir a `master` (se activa con `npm install`).
+- **Al subir a `master`:** el workflow CI/CD corre los checks rápidos (unitarias + build) y despliega. Las partidas e2e corren en paralelo como red de seguridad.
+- En pull requests corren los mismos checks, sin desplegar.
