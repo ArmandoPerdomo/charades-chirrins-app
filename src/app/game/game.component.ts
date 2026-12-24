@@ -3,7 +3,7 @@ import {CommonModule} from "@angular/common";
 import {WordsService} from "../words.service";
 import {SoundService} from "../sound.service";
 import {RouletteComponent} from "../roulette/roulette.component";
-import {initials, nextColor} from "./team";
+import {initials, nextColor, racePosition} from "./team";
 import {FormBuilder, FormGroup, FormsModule, ReactiveFormsModule} from "@angular/forms";
 import {v4 as uuidv4} from 'uuid';
 import {map, Observable, Subscription, takeWhile, timer} from "rxjs";
@@ -199,6 +199,7 @@ export class GameComponent implements OnInit {
   }
 
   readonly initials = initials;
+  readonly racePosition = racePosition;
 
   shuffleSuggestions(): void {
     const used = new Set(this.startingCouples.map(c => c.name));

@@ -99,10 +99,10 @@ export async function tablaFinal(page: Page) {
 
 /** Puntos de cada pareja según el marcador que se ve antes de cada turno. */
 export async function marcador(page: Page) {
-  const filas = await page.locator('.mini-board li').all();
+  const filas = await page.locator('.race li').all();
   const out = new Map<string, number>();
   for (const fila of filas) {
-    out.set((await fila.locator('span').textContent())!.trim(), Number(await fila.locator('b').textContent()));
+    out.set((await fila.locator('.race-name').textContent())!.trim(), Number(await fila.locator('b').textContent()));
   }
   return out;
 }

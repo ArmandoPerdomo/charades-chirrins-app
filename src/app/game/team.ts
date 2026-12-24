@@ -15,3 +15,8 @@ export function initials(name: string): string {
   const letters = picked.length > 1 ? picked[0][0] + picked[1][0] : picked[0].slice(0, 2);
   return letters.toUpperCase();
 }
+
+/** Posición en la pista de carrera (0–100 %), proporcional al líder. */
+export function racePosition(score: number, leader: number): number {
+  return leader > 0 ? Math.max(0, Math.min(100, score / leader * 100)) : 0;
+}

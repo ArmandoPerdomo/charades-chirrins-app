@@ -405,22 +405,90 @@ kbd
   color: var(--mute)
   margin-top: .5rem
 
-.mini-board
+// Marcador tipo carrera: cada equipo avanza en su carril según sus puntos
+.race
   list-style: none
-  display: flex
-  flex-wrap: wrap
-  justify-content: center
-  gap: .5rem 2rem
-  margin-top: 2.5rem
-  padding-top: 1.5rem
+  width: min(100%, 60rem)
+  margin: 2rem auto 0
+  padding-top: 1.2rem
   border-top: 1px solid var(--line)
+  display: grid
+  gap: .35rem
   color: var(--mute)
+
+  li
+    display: grid
+    grid-template-columns: 13rem 1fr 3rem
+    align-items: center
+    gap: 1rem
+
+  li.is-current
+    color: var(--team, var(--accent))
 
   b
     font-family: var(--display)
     font-size: 1.5rem
+    line-height: 1
     color: var(--bone)
-    margin-left: .6rem
+    text-align: right
+
+// Con 5+ equipos la carrera crece: el nombre se encoge para que todo quepa en la TV
+.ready:has(.race li:nth-child(5))
+  .ready-name
+    font-size: clamp(4rem, 8vw, 8rem)
+
+  .race
+    margin-top: 1.2rem
+    width: min(100%, 100rem)
+    display: block
+    columns: 2
+    column-gap: 4rem
+
+    li
+      grid-template-columns: 10rem 1fr 2.5rem
+      break-inside: avoid
+      margin-bottom: .35rem
+
+  .race-track, .race-runner
+    height: 1.6rem
+
+  .race-runner
+    width: 1.6rem
+
+.race-name
+  text-align: right
+  white-space: nowrap
+  overflow: hidden
+  text-overflow: ellipsis
+
+.race-track
+  position: relative
+  height: 1.9rem
+  margin-right: 1.9rem
+  background: repeating-linear-gradient(90deg, var(--line) 0 1.2rem, transparent 1.2rem 2rem) center / 100% 2px no-repeat
+
+.race-runner
+  position: absolute
+  top: 0
+  width: 1.9rem
+  height: 1.9rem
+  border-radius: 50%
+  animation: race-in .9s var(--ease) both
+
+  &::after
+    content: attr(data-ini)
+    display: grid
+    place-items: center
+    height: 100%
+    font-family: var(--display)
+    font-style: normal
+    font-weight: 900
+    font-size: .8rem
+    color: var(--ink)
+
+@keyframes race-in
+  from
+    left: 0
 
 // Ronda en vivo
 .live
@@ -974,8 +1042,6 @@ input:focus-visible + .toggle-ui
   gap: .5rem
   margin-top: -.6rem
 
-.mini-board li.is-current
-  color: var(--accent)
 
 .live-stage
   align-content: center

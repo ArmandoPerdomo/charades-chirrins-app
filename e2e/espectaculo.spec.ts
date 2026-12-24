@@ -21,3 +21,19 @@ test.describe('B1 · color y monograma por equipo', () => {
     expect(fondos).toContain(segundo);
   });
 });
+
+test.describe('B2 · marcador tipo carrera', () => {
+  test('antes de cada turno, el líder va adelante y los demás en proporción', async ({ page }) => {
+    await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla'], ['Rosa', 'Juan']]);
+    await empezar(page, 'animales');
+    await expect(page.locator('.race')).toHaveCount(0);
+    const lider = await jugarTurno(page, 4);
+    const segundo = await jugarTurno(page, 2);
+
+    const pos = async (nombre: string) => page.locator('.race li', { hasText: nombre }).locator('.race-runner')
+      .evaluate(el => (el as HTMLElement).style.left);
+    await expect(page.locator('.race-name').first()).toHaveText(lider);
+    expect(await pos(lider)).toBe('100%');
+    expect(await pos(segundo)).toBe('50%');
+  });
+});

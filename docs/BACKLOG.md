@@ -44,7 +44,7 @@ Objetivo: implementar todo lo pendiente de la lluvia de ideas, cada punto con pr
 - [x] **B1. Color y monograma por equipo** — Cada pareja recibe un color de una paleta legible (sin repetir hasta agotarla) y un monograma con sus iniciales. Su turno tiñe el acento de la pantalla.
   - Unit: colores únicos e iniciales correctas.
   - E2E: el color del equipo se aplica en su turno.
-- [ ] **B2. Marcador tipo carrera** — Antes de cada turno, una pista horizontal con el monograma de cada equipo avanzando según sus puntos.
+- [x] **B2. Marcador tipo carrera** — Antes de cada turno, una pista horizontal con el monograma de cada equipo avanzando según sus puntos.
   - Unit: posición proporcional al líder.
   - E2E: el líder va adelante.
 - [ ] **B3. Ruleta de categoría** — Botón "Ruleta" en la elección de categoría: gira y elige una al azar.

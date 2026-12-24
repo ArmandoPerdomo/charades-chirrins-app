@@ -9,7 +9,7 @@ test('2 parejas: partida completa con ganador', async ({ page }) => {
   await expect(page.locator('.tag-mono')).toHaveText('Turno 1/2');
   const primero = await jugarTurno(page, 3, 1);
   await expect(page.locator('.tag-mono')).toHaveText('Turno 2/2');
-  await expect(page.locator('.mini-board')).toContainText(`${primero}3`);
+  await expect(page.locator('.race li', { hasText: primero }).locator('b')).toHaveText('3');
   const segundo = await jugarTurno(page, 1, 2);
 
   expect(await tablaFinal(page)).toEqual([[primero, 3], [segundo, 1]]);

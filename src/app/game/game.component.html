@@ -237,9 +237,14 @@
       <button class="btn btn-primary btn-xl" [disabled]="!canStartRound" (click)="startRound()">Comenzar</button>
       <p class="hint">Durante la ronda: <kbd>C</kbd> acertó · <kbd>S</kbd> pasar</p>
 
-      <ol class="mini-board" *ngIf="endingCouples.length || lap > 1">
-        <li *ngFor="let couple of standings" [class.is-current]="couple === currentCouple">
-          <i class="mono mono-sm" [style.background]="couple.color">{{ initials(couple.name) }}</i><span>{{ couple.name }}</span><b>{{ couple.score }}</b>
+      <ol class="race" *ngIf="endingCouples.length || lap > 1" aria-label="Marcador">
+        <li *ngFor="let couple of standings; let i = index" [class.is-current]="couple === currentCouple">
+          <span class="race-name">{{ couple.name }}</span>
+          <span class="race-track" aria-hidden="true">
+            <i class="race-runner" [attr.data-ini]="initials(couple.name)" [style.background]="couple.color"
+               [style.left.%]="racePosition(couple.score, standings[0].score)" [style.animation-delay.ms]="i * 80"></i>
+          </span>
+          <b>{{ couple.score }}</b>
         </li>
       </ol>
     </section>
