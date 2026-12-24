@@ -144,6 +144,11 @@
           <span class="toggle-text"><b>Ruleta de retos</b><small>Antes de cada turno gira una ruleta con un reto: en cámara lenta, con una mano, cantado…</small></span>
         </label>
         <label class="toggle">
+          <input type="checkbox" name="roundModes" [(ngModel)]="config.roundModes">
+          <span class="toggle-ui" aria-hidden="true"></span>
+          <span class="toggle-text"><b>Modos por vuelta</b><small>Vuelta 1 descripción, 2 solo mímica, 3 una sola palabra, 4 solo sonidos.<em *ngIf="config.roundModes && config.laps < 2"> Necesita 2 vueltas o más.</em></small></span>
+        </label>
+        <label class="toggle">
           <input type="checkbox" name="comeback" [(ngModel)]="config.comeback">
           <span class="toggle-ui" aria-hidden="true"></span>
           <span class="toggle-text">
@@ -187,10 +192,15 @@
     </section>
 
     <!-- Antes de la ronda -->
-    <section *ngIf="currentCouple && !roundEnded && !isCouplePlaying" class="ready">
+    <section *ngIf="currentCouple && hasSelectedCategory && !roundEnded && !isCouplePlaying" class="ready">
       <p class="eyebrow">Turno de</p>
       <h2 class="display ready-name">{{ currentCouple.name }}</h2>
       <p class="ready-members" *ngIf="currentCouple.members">{{ currentCouple.members }}</p>
+      <div class="ready-mode" *ngIf="mode as m">
+        <span class="eyebrow">Vuelta {{ lap }} · modo</span>
+        <b>{{ m.name }}</b>
+        <small>{{ m.hint }}</small>
+      </div>
       <p class="ready-meta">{{ turnSeconds }} segundos para adivinar todo lo que puedan</p>
       <p class="ready-bonus" *ngIf="bonusSeconds">+{{ bonusSeconds }} s de ventaja por ir de último</p>
       <p class="ready-rules" *ngIf="activeRules.length">
@@ -235,6 +245,7 @@
 
       <div class="live-stage">
         <p class="live-flags" *ngIf="!isPaused">
+          <span *ngIf="mode" class="flag flag-mode">{{ mode.name }}</span>
           <span *ngIf="isBomb" class="flag flag-bomb">Palabra bomba · +3 / −2</span>
           <span *ngIf="config.streaks && streak >= 3" class="flag flag-streak">Racha · cada acierto ×2</span>
           <span *ngIf="challenge" class="flag flag-challenge">Reto · {{ challenge }}</span>

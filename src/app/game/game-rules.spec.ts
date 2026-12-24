@@ -1,5 +1,5 @@
 import {
-  activeRules, canPass, CHALLENGES, pickChallenge, comebackSeconds, DEFAULT_CONFIG, GameConfig, hitPoints, loadConfig, passPoints, rollBomb,
+  activeRules, canPass, CHALLENGES, pickChallenge, roundMode, comebackSeconds, DEFAULT_CONFIG, GameConfig, hitPoints, loadConfig, passPoints, rollBomb,
   saveConfig
 } from './game-rules';
 
@@ -31,6 +31,16 @@ describe('Reglas de partida', () => {
     const silent = Array.from({ length: 40 }, (_, i) => pickChallenge(null, false, () => i / 40));
     expect(silent.every(i => !CHALLENGES[i].voice)).toBeTrue();
     expect(activeRules(config({ challenges: true }))).toEqual(['Retos']);
+  });
+
+  it('modos por vuelta: uno por vuelta, el último se repite, y solo con 2+ vueltas', () => {
+    const cfg = config({ roundModes: true, laps: 5 });
+    expect([1, 2, 3, 4, 5].map(lap => roundMode(cfg, lap)!.name))
+      .toEqual(['Descripción', 'Solo mímica', 'Una sola palabra', 'Solo sonidos', 'Solo sonidos']);
+    expect(roundMode(config({ roundModes: true, laps: 1 }), 1)).toBeNull();
+    expect(roundMode(config({ laps: 3 }), 2)).toBeNull();
+    expect(activeRules(config({ roundModes: true, laps: 1 }))).toEqual([]);
+    expect(activeRules(cfg)).toEqual(['Modos por vuelta']);
   });
 
   it('acierto: 1 punto; con rachas, desde el 4.º seguido vale 2', () => {

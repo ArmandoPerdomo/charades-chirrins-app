@@ -62,3 +62,32 @@ test.describe('A2 · ruleta de retos', () => {
     await expect(page.getByRole('button', { name: 'Comenzar' })).toBeEnabled();
   });
 });
+
+test.describe('A3 · modos por vuelta', () => {
+  test('2 parejas y 3 vueltas: descripción, mímica y una sola palabra', async ({ page }) => {
+    await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
+    await empezar(page, 'animales', async p => {
+      await p.getByRole('radio', { name: '3', exact: true }).check();
+      await p.getByRole('checkbox', { name: /Modos por vuelta/ }).check();
+    });
+
+    for (const modo of ['Descripción', 'Solo mímica', 'Una sola palabra']) {
+      for (let turno = 0; turno < 2; turno++) {
+        await expect(page.locator('.ready-mode b')).toHaveText(modo);
+        await comenzar(page);
+        await expect(page.locator('.flag-mode')).toHaveText(modo);
+        await page.keyboard.press('c');
+        await page.clock.runFor(61000);
+      }
+    }
+    await expect(page.locator('.results')).toBeVisible();
+  });
+
+  test('con una sola vuelta no hay modos', async ({ page }) => {
+    await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
+    await empezar(page, 'animales', p => p.getByRole('checkbox', { name: /Modos por vuelta/ }).check());
+    await expect(page.locator('.ready-mode')).toHaveCount(0);
+    await comenzar(page);
+    await expect(page.locator('.flag-mode')).toHaveCount(0);
+  });
+});

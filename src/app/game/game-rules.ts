@@ -12,6 +12,7 @@ export interface GameConfig {
   steal: boolean;
   comeback: boolean;
   challenges: boolean;
+  roundModes: boolean;
 }
 
 export const DEFAULT_CONFIG: GameConfig = {
@@ -23,7 +24,8 @@ export const DEFAULT_CONFIG: GameConfig = {
   passMode: 'free',
   steal: false,
   comeback: false,
-  challenges: false
+  challenges: false,
+  roundModes: false
 };
 
 export const ROUND_OPTIONS = [30, 45, 60, 90];
@@ -59,6 +61,29 @@ export const CHALLENGES: { text: string; voice?: boolean }[] = [
 export function pickChallenge(previous: number | null, allowVoice = true, random: () => number = Math.random): number {
   const options = CHALLENGES.map((c, i) => i).filter(i => i !== previous && (allowVoice || !CHALLENGES[i].voice));
   return options[Math.floor(random() * options.length)];
+}
+
+export interface RoundMode {
+  name: string;
+  hint: string;
+  /** Se puede hablar (decide si la ruleta ofrece retos de voz). */
+  voice: boolean;
+}
+
+/** Modos de ronda progresivos: uno por vuelta; desde la 4.ª se repite el último. */
+export const ROUND_MODES: RoundMode[] = [
+  { name: 'Descripción', hint: 'Se puede hablar, sin decir la palabra', voice: true },
+  { name: 'Solo mímica', hint: 'Sin hablar ni hacer sonidos', voice: false },
+  { name: 'Una sola palabra', hint: 'Quien actúa solo puede decir una palabra', voice: true },
+  { name: 'Solo sonidos', hint: 'Nada de palabras: ruidos, tarareos y sonidos', voice: true }
+];
+
+/** Modo de la vuelta, o null si la regla está apagada o la partida tiene una sola vuelta. */
+export function roundMode(config: GameConfig, lap: number): RoundMode | null {
+  if (!config.roundModes || config.laps < 2) {
+    return null;
+  }
+  return ROUND_MODES[Math.min(lap, ROUND_MODES.length) - 1];
 }
 
 /** Segundos de la cuenta regresiva antes de cada ronda. */
@@ -114,6 +139,7 @@ export function activeRules(config: GameConfig): string[] {
     config.passMode === 'penalty' && 'Pasar resta 1',
     config.steal && 'Robo',
     config.comeback && 'Ventaja al último',
-    config.challenges && 'Retos'
+    config.challenges && 'Retos',
+    config.roundModes && config.laps > 1 && 'Modos por vuelta'
   ].filter((r): r is string => !!r);
 }

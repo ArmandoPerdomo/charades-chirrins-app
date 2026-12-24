@@ -1,3 +1,4 @@
+import { CHALLENGES } from './game-rules';
 import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, flush, tick } from '@angular/core/testing';
 import { of } from 'rxjs';
 import Swal from 'sweetalert2';
@@ -501,6 +502,18 @@ describe('GameComponent', () => {
       playTurn(1);
       expect(game.challengeIndex).not.toBe(first);
       expect(game.challengeRevealed).toBeFalse();
+      finish();
+    }));
+
+    it('modos por vuelta: cambia el modo al cambiar de vuelta y la mímica no trae retos de voz', fakeAsync(async () => {
+      game.config = { ...game.config, roundModes: true, challenges: true, laps: 2 };
+      await startWith('A', 'B');
+      expect(game.mode!.name).toBe('Descripción');
+      playTurn(0);
+      playTurn(0);
+      expect(game.lap).toBe(2);
+      expect(game.mode!.name).toBe('Solo mímica');
+      expect(CHALLENGES[game.challengeIndex!].voice).toBeFalsy();
       finish();
     }));
 

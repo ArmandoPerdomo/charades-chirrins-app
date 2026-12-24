@@ -9,7 +9,7 @@ import {map, Observable, Subscription, takeWhile, timer} from "rxjs";
 import {shuffle} from "../array.utils";
 import Swal from 'sweetalert2';
 import {
-  activeRules, canPass, CHALLENGES, pickChallenge, comebackSeconds, COMEBACK_SECONDS, COUNTDOWN_SECONDS, GameConfig, hitPoints, LAP_OPTIONS, loadConfig,
+  activeRules, canPass, CHALLENGES, pickChallenge, roundMode, RoundMode, comebackSeconds, COMEBACK_SECONDS, COUNTDOWN_SECONDS, GameConfig, hitPoints, LAP_OPTIONS, loadConfig,
   PASS_LIMIT, passPoints, rollBomb, ROUND_OPTIONS, saveConfig
 } from './game-rules';
 
@@ -100,6 +100,10 @@ export class GameComponent implements OnInit {
     } else if (event.key === 's') {
       this.passWord();
     }
+  }
+
+  get mode(): RoundMode | null {
+    return roundMode(this.config, this.lap);
   }
 
   get challenge(): string | null {
@@ -415,7 +419,7 @@ export class GameComponent implements OnInit {
     this.passesUsed = 0;
     this.bonusSeconds = comebackSeconds(this.config, this.lap, this.currentCouple, this.standings);
     this.turnSeconds = this.config.roundSeconds + this.bonusSeconds;
-    this.challengeIndex = this.config.challenges ? pickChallenge(this.challengeIndex) : null;
+    this.challengeIndex = this.config.challenges ? pickChallenge(this.challengeIndex, this.mode?.voice ?? true) : null;
     this.challengeRevealed = false;
     this.dropWord();
 

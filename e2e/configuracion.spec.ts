@@ -228,6 +228,15 @@ test('la configuración se recuerda al recargar la página', async ({ page }) =>
   await expect(regla(page, /Robo/)).not.toBeChecked();
 });
 
+test('categoría por turno: mientras se elige no queda visible el turno anterior', async ({ page }) => {
+  await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
+  await empezar(page, 'animales', p => opcion(p, 'Cada pareja elige').check());
+  const { segundos } = await comenzar(page);
+  await terminarTurno(page, segundos);
+  await expect(page.locator('.pick')).toBeVisible();
+  await expect(page.locator('.ready')).toHaveCount(0);
+});
+
 test('4 parejas con todas las reglas y 2 vueltas: la partida termina sin errores', async ({ page }) => {
   const errores: string[] = [];
   page.on('pageerror', e => errores.push(e.message));

@@ -23,7 +23,7 @@ Objetivo: implementar todo lo pendiente de la lluvia de ideas, cada punto con pr
 - [x] **A2. Ruleta de retos** — Regla opcional. Antes de cada turno gira una ruleta con un reto ("solo con una mano", "en cámara lenta", "con acento maracucho"…) y queda visible durante la ronda.
   - Unit: sorteo determinista con `random` inyectado; nunca repite el reto anterior.
   - E2E: con la regla activa aparece la ruleta y el reto sale en la ronda; sin ella no aparece.
-- [ ] **A3. Modos de ronda progresivos** — Regla opcional (requiere 2+ vueltas). Vuelta 1: se puede hablar describiendo. Vuelta 2: solo mímica. Vuelta 3: una sola palabra. Vuelta 4+: solo sonidos. El modo se anuncia antes del turno y se ve en la ronda.
+- [x] **A3. Modos de ronda progresivos** — Regla opcional (requiere 2+ vueltas). Vuelta 1: se puede hablar describiendo. Vuelta 2: solo mímica. Vuelta 3: una sola palabra. Vuelta 4+: solo sonidos. El modo se anuncia antes del turno y se ve en la ronda.
   - Unit: modo correcto para cada vuelta.
   - E2E: 2 parejas y 3 vueltas: cambia el modo en cada vuelta.
 - [ ] **A4. Evento sorpresa** — Regla opcional. Una vez por turno, en un momento aleatorio del tercio central, suena una alarma y aparece un evento ("¡Cambio de actor!", "¡De espaldas!", "¡Sin manos!"…) durante 5 s. No cambia el puntaje.
