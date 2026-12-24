@@ -75,7 +75,7 @@ Objetivo: implementar todo lo pendiente de la lluvia de ideas, cada punto con pr
 ## Fase D — Técnico
 
 - [ ] **D1. CI en GitHub Actions** — Corre unitarias, e2e (Chromium en Linux) y build en cada push. *Workflow listo (`.github/workflows/ci.yml`); se marca al verlo en verde tras el primer push.*
-- [ ] **D2. PWA** — Manifest e íconos; service worker que deja el juego y las palabras disponibles sin internet.
+- [x] **D2. PWA** — Manifest e íconos; service worker que deja el juego y las palabras disponibles sin internet.
   - Comprobación: build de producción con `ngsw.json` y el juego cargando sin red.
 - [ ] **D3. Publicar en GitHub Pages** — Workflow de despliegue con `base-href` correcto. *Activar Pages publica el sitio: se confirma con el usuario antes.*
 - [ ] **D4. Actualizar Angular** — De 17 a la última versión que soporte el Node instalado, paso a paso con `ng update`; todas las pruebas en verde después de cada salto.
