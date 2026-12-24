@@ -124,3 +124,26 @@ test.describe('A4 · evento sorpresa', () => {
     await expect(page.locator('.surprise')).toHaveCount(0);
   });
 });
+
+test.describe('A5 · relámpago final', () => {
+  test('la última vuelta dura la mitad, avisa y cada acierto suma 2', async ({ page }) => {
+    await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
+    await empezar(page, 'animales', async p => {
+      await p.getByRole('radio', { name: '2', exact: true }).check();
+      await p.getByRole('checkbox', { name: /Relámpago final/ }).check();
+    });
+    for (let i = 0; i < 2; i++) {
+      await expect(page.locator('.ready-lightning')).toHaveCount(0);
+      await jugarTurno(page, 1);
+    }
+
+    await expect(page.locator('.ready-lightning')).toBeVisible();
+    await expect(page.locator('.ready-meta')).toContainText('30 segundos');
+    await comenzar(page);
+    await expect(page.locator('.flag-lightning')).toBeVisible();
+    await expect(page.locator('.live-clock')).toHaveText('0:30');
+    const antes = Number(await page.locator('.live-score b').textContent());
+    await page.keyboard.press('c');
+    await expect(page.locator('.live-score b')).toHaveText(String(antes + 2));
+  });
+});

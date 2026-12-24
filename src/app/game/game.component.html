@@ -154,6 +154,11 @@
           <span class="toggle-text"><b>Eventos sorpresa</b><small>A mitad de turno suena una alarma y cambia algo: cambio de actor, de espaldas, sin manos… No afecta el puntaje.</small></span>
         </label>
         <label class="toggle">
+          <input type="checkbox" name="lightning" [(ngModel)]="config.lightning">
+          <span class="toggle-ui" aria-hidden="true"></span>
+          <span class="toggle-text"><b>Relámpago final</b><small>En la última vuelta los turnos duran la mitad y cada acierto vale doble.<em *ngIf="config.lightning && config.laps < 2"> Necesita 2 vueltas o más.</em></small></span>
+        </label>
+        <label class="toggle">
           <input type="checkbox" name="comeback" [(ngModel)]="config.comeback">
           <span class="toggle-ui" aria-hidden="true"></span>
           <span class="toggle-text">
@@ -201,6 +206,7 @@
       <p class="eyebrow">Turno de</p>
       <h2 class="display ready-name">{{ currentCouple.name }}</h2>
       <p class="ready-members" *ngIf="currentCouple.members">{{ currentCouple.members }}</p>
+      <p class="ready-lightning" *ngIf="lightning">Ronda relámpago · mitad de tiempo, cada acierto vale doble</p>
       <div class="ready-mode" *ngIf="mode as m">
         <span class="eyebrow">Vuelta {{ lap }} · modo</span>
         <b>{{ m.name }}</b>
@@ -231,7 +237,7 @@
     </div>
 
     <!-- Ronda en vivo -->
-    <section *ngIf="isCouplePlaying" class="live"
+    <section *ngIf="isCouplePlaying" class="live" [class.is-lightning]="lightning"
              [class.is-paused]="isPaused"
              [class.is-bomb]="isBomb && !isPaused"
              [class.is-critical]="!isPaused && pausedTimeRemaining <= 10000">
@@ -250,6 +256,7 @@
 
       <div class="live-stage">
         <p class="live-flags" *ngIf="!isPaused">
+          <span *ngIf="lightning" class="flag flag-lightning">Relámpago · ×2</span>
           <span *ngIf="mode" class="flag flag-mode">{{ mode.name }}</span>
           <span *ngIf="isBomb" class="flag flag-bomb">Palabra bomba · +3 / −2</span>
           <span *ngIf="config.streaks && streak >= 3" class="flag flag-streak">Racha · cada acierto ×2</span>

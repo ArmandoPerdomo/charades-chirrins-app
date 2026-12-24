@@ -541,6 +541,22 @@ describe('GameComponent', () => {
       finish();
     }));
 
+    it('relámpago final: la última vuelta dura la mitad y cada acierto vale doble', fakeAsync(async () => {
+      game.config = { ...game.config, lightning: true, laps: 2, roundSeconds: 60 };
+      await startWith('A', 'B');
+      expect(game.turnSeconds).toBe(60);
+      playTurn(1);
+      playTurn(1);
+      expect(game.lap).toBe(2);
+      expect(game.lightning).toBeTrue();
+      expect(game.turnSeconds).toBe(30);
+      const before = game.currentCouple!.score;
+      begin();
+      game.correctWord();
+      expect(game.currentCouple!.score).toBe(before + 2);
+      finish();
+    }));
+
     it('sin la ruleta de retos no hay reto y se puede empezar de una', async () => {
       await startWith('A', 'B');
       expect(game.challenge).toBeNull();

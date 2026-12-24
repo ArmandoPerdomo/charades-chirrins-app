@@ -14,6 +14,7 @@ export interface GameConfig {
   challenges: boolean;
   roundModes: boolean;
   surprises: boolean;
+  lightning: boolean;
 }
 
 export const DEFAULT_CONFIG: GameConfig = {
@@ -27,7 +28,8 @@ export const DEFAULT_CONFIG: GameConfig = {
   comeback: false,
   challenges: false,
   roundModes: false,
-  surprises: false
+  surprises: false,
+  lightning: false
 };
 
 export const ROUND_OPTIONS = [30, 45, 60, 90];
@@ -108,6 +110,16 @@ export function surpriseAt(turnSeconds: number, random: () => number = Math.rand
   return from + Math.floor(random() * (to - from + 1));
 }
 
+/** Ronda relámpago: la última vuelta (con 2+ vueltas) dura la mitad y cada acierto vale doble. */
+export function isLightning(config: GameConfig, lap: number): boolean {
+  return config.lightning && config.laps > 1 && lap === config.laps;
+}
+
+/** Segundos base del turno (sin la ventaja al último). */
+export function baseSeconds(config: GameConfig, lap: number): number {
+  return isLightning(config, lap) ? Math.ceil(config.roundSeconds / 2) : config.roundSeconds;
+}
+
 /** Segundos de la cuenta regresiva antes de cada ronda. */
 export const COUNTDOWN_SECONDS = 3;
 
@@ -163,6 +175,7 @@ export function activeRules(config: GameConfig): string[] {
     config.comeback && 'Ventaja al último',
     config.challenges && 'Retos',
     config.roundModes && config.laps > 1 && 'Modos por vuelta',
-    config.surprises && 'Eventos sorpresa'
+    config.surprises && 'Eventos sorpresa',
+    config.lightning && config.laps > 1 && 'Relámpago final'
   ].filter((r): r is string => !!r);
 }

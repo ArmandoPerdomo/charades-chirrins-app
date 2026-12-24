@@ -9,7 +9,7 @@ import {map, Observable, Subscription, takeWhile, timer} from "rxjs";
 import {shuffle} from "../array.utils";
 import Swal from 'sweetalert2';
 import {
-  activeRules, canPass, CHALLENGES, pickChallenge, roundMode, RoundMode, SURPRISE_EVENTS, SURPRISE_SECONDS, surpriseAt, comebackSeconds, COMEBACK_SECONDS, COUNTDOWN_SECONDS, GameConfig, hitPoints, LAP_OPTIONS, loadConfig,
+  activeRules, canPass, CHALLENGES, pickChallenge, roundMode, RoundMode, SURPRISE_EVENTS, SURPRISE_SECONDS, surpriseAt, baseSeconds, isLightning, comebackSeconds, COMEBACK_SECONDS, COUNTDOWN_SECONDS, GameConfig, hitPoints, LAP_OPTIONS, loadConfig,
   PASS_LIMIT, passPoints, rollBomb, ROUND_OPTIONS, saveConfig
 } from './game-rules';
 
@@ -113,6 +113,10 @@ export class GameComponent implements OnInit {
     }
     const left = this.pausedTimeRemaining / 1000;
     return left <= at && left > at - SURPRISE_SECONDS ? SURPRISE_EVENTS[this.surpriseIndex] : null;
+  }
+
+  get lightning(): boolean {
+    return isLightning(this.config, this.lap);
   }
 
   get mode(): RoundMode | null {
@@ -382,7 +386,7 @@ export class GameComponent implements OnInit {
 
   correctWord() {
     const couple = this.currentCouple as Couple;
-    couple.score += hitPoints(this.config, this.streak, this.isBomb);
+    couple.score += hitPoints(this.config, this.streak, this.isBomb) * (this.lightning ? 2 : 1);
     this.sound.play(this.isBomb ? 'bombHit' : 'hit', this.streak);
     this.streak++;
     if (this.config.streaks && this.streak === 3) {
@@ -434,7 +438,7 @@ export class GameComponent implements OnInit {
     this.streak = 0;
     this.passesUsed = 0;
     this.bonusSeconds = comebackSeconds(this.config, this.lap, this.currentCouple, this.standings);
-    this.turnSeconds = this.config.roundSeconds + this.bonusSeconds;
+    this.turnSeconds = baseSeconds(this.config, this.lap) + this.bonusSeconds;
     this.challengeIndex = this.config.challenges ? pickChallenge(this.challengeIndex, this.mode?.voice ?? true) : null;
     this.challengeRevealed = false;
     this.surpriseSecond = this.config.surprises ? surpriseAt(this.turnSeconds) : null;

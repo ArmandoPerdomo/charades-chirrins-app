@@ -1,5 +1,5 @@
 import {
-  activeRules, canPass, CHALLENGES, pickChallenge, roundMode, surpriseAt, comebackSeconds, DEFAULT_CONFIG, GameConfig, hitPoints, loadConfig, passPoints, rollBomb,
+  activeRules, canPass, CHALLENGES, pickChallenge, roundMode, surpriseAt, baseSeconds, isLightning, comebackSeconds, DEFAULT_CONFIG, GameConfig, hitPoints, loadConfig, passPoints, rollBomb,
   saveConfig
 } from './game-rules';
 
@@ -53,6 +53,15 @@ describe('Reglas de partida', () => {
     }
     expect(surpriseAt(60, () => 0)).toBe(20);
     expect(surpriseAt(60, () => 0.999)).toBe(40);
+  });
+
+  it('relámpago final: solo la última vuelta, con 2+ vueltas, a mitad de tiempo', () => {
+    const cfg = config({ lightning: true, laps: 3, roundSeconds: 45 });
+    expect([1, 2, 3].map(lap => isLightning(cfg, lap))).toEqual([false, false, true]);
+    expect([1, 3].map(lap => baseSeconds(cfg, lap))).toEqual([45, 23]);
+    expect(isLightning(config({ lightning: true, laps: 1 }), 1)).toBeFalse();
+    expect(isLightning(config({ laps: 2 }), 2)).toBeFalse();
+    expect(activeRules(config({ lightning: true, laps: 1 }))).toEqual([]);
   });
 
   it('acierto: 1 punto; con rachas, desde el 4.º seguido vale 2', () => {

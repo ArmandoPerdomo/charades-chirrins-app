@@ -29,7 +29,7 @@ Objetivo: implementar todo lo pendiente de la lluvia de ideas, cada punto con pr
 - [x] **A4. Evento sorpresa** — Regla opcional. Una vez por turno, en un momento aleatorio del tercio central, suena una alarma y aparece un evento ("¡Cambio de actor!", "¡De espaldas!", "¡Sin manos!"…) durante 5 s. No cambia el puntaje.
   - Unit: el instante cae en el tercio central; un solo evento por turno.
   - E2E: con `Math.random` fijo, el aviso aparece en el segundo esperado y desaparece.
-- [ ] **A5. Ronda relámpago final** — Regla opcional (requiere 2+ vueltas). En la última vuelta los turnos duran la mitad y cada acierto vale doble.
+- [x] **A5. Ronda relámpago final** — Regla opcional (requiere 2+ vueltas). En la última vuelta los turnos duran la mitad y cada acierto vale doble.
   - Unit: tiempo y puntos de la última vuelta.
   - E2E: el aviso "Relámpago" sale en la última vuelta y los aciertos suman 2.
 - [ ] **A6. Muerte súbita** — Regla opcional. Si hay empate en el primer lugar, los equipos empatados juegan un duelo: una palabra cada uno y gana quien la adivine más rápido. Si nadie acierta, otra ronda.

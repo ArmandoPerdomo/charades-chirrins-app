@@ -870,6 +870,25 @@ input:focus-visible + .toggle-ui
     background: var(--miss)
     color: var(--bone)
 
+.ready-lightning
+  font-family: var(--display)
+  font-weight: 800
+  font-size: clamp(1.6rem, 2.6vw, 2.4rem)
+  text-transform: uppercase
+  letter-spacing: .02em
+  color: var(--accent-ink)
+  background: var(--accent)
+  padding: .15em .6em
+  margin-bottom: 1rem
+  animation: surprise-flash .5s steps(2) 3
+
+.flag-lightning
+  background: var(--accent)
+  color: var(--accent-ink)
+
+.live.is-lightning .live-progress span
+  background: var(--miss)
+
 .flag-mode
   background: var(--bone)
   color: var(--ink)
