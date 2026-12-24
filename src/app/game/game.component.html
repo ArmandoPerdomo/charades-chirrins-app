@@ -118,6 +118,33 @@
             </label>
           </div>
         </fieldset>
+
+        <h3 class="rules-head rules-head-sub">Caos <i>no cambia el puntaje</i></h3>
+        <label class="toggle">
+          <input type="checkbox" name="challenges" [(ngModel)]="config.challenges">
+          <span class="toggle-ui" aria-hidden="true"></span>
+          <span class="toggle-text"><b>Ruleta de retos</b><small>Antes de cada turno gira una ruleta con un reto: en cámara lenta, con una mano, cantado…</small></span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" name="roundModes" [(ngModel)]="config.roundModes">
+          <span class="toggle-ui" aria-hidden="true"></span>
+          <span class="toggle-text"><b>Modos por vuelta</b><small>Vuelta 1 descripción, 2 solo mímica, 3 una sola palabra, 4 solo sonidos.<em *ngIf="config.roundModes && config.laps < 2"> Necesita 2 vueltas o más.</em></small></span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" name="surprises" [(ngModel)]="config.surprises">
+          <span class="toggle-ui" aria-hidden="true"></span>
+          <span class="toggle-text"><b>Eventos sorpresa</b><small>A mitad de turno suena una alarma y cambia algo: cambio de actor, de espaldas, sin manos… No afecta el puntaje.</small></span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" name="suddenDeath" [(ngModel)]="config.suddenDeath">
+          <span class="toggle-ui" aria-hidden="true"></span>
+          <span class="toggle-text"><b>Muerte súbita</b><small>Si hay empate en el primer lugar, cada equipo empatado juega una palabra: gana quien la adivine más rápido.</small></span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" name="punishment" [(ngModel)]="config.punishment">
+          <span class="toggle-ui" aria-hidden="true"></span>
+          <span class="toggle-text"><b>Castigo al último</b><small>Al final gira una ruleta con un castigo divertido para quien quedó de último.</small></span>
+        </label>
       </section>
 
       <section>
@@ -139,34 +166,9 @@
           <span class="toggle-text"><b>Robo</b><small>Las palabras que un equipo pasa le salen primero al siguiente equipo, para que intente robárselas.</small></span>
         </label>
         <label class="toggle">
-          <input type="checkbox" name="challenges" [(ngModel)]="config.challenges">
-          <span class="toggle-ui" aria-hidden="true"></span>
-          <span class="toggle-text"><b>Ruleta de retos</b><small>Antes de cada turno gira una ruleta con un reto: en cámara lenta, con una mano, cantado…</small></span>
-        </label>
-        <label class="toggle">
-          <input type="checkbox" name="roundModes" [(ngModel)]="config.roundModes">
-          <span class="toggle-ui" aria-hidden="true"></span>
-          <span class="toggle-text"><b>Modos por vuelta</b><small>Vuelta 1 descripción, 2 solo mímica, 3 una sola palabra, 4 solo sonidos.<em *ngIf="config.roundModes && config.laps < 2"> Necesita 2 vueltas o más.</em></small></span>
-        </label>
-        <label class="toggle">
-          <input type="checkbox" name="surprises" [(ngModel)]="config.surprises">
-          <span class="toggle-ui" aria-hidden="true"></span>
-          <span class="toggle-text"><b>Eventos sorpresa</b><small>A mitad de turno suena una alarma y cambia algo: cambio de actor, de espaldas, sin manos… No afecta el puntaje.</small></span>
-        </label>
-        <label class="toggle">
           <input type="checkbox" name="lightning" [(ngModel)]="config.lightning">
           <span class="toggle-ui" aria-hidden="true"></span>
           <span class="toggle-text"><b>Relámpago final</b><small>En la última vuelta los turnos duran la mitad y cada acierto vale doble.<em *ngIf="config.lightning && config.laps < 2"> Necesita 2 vueltas o más.</em></small></span>
-        </label>
-        <label class="toggle">
-          <input type="checkbox" name="suddenDeath" [(ngModel)]="config.suddenDeath">
-          <span class="toggle-ui" aria-hidden="true"></span>
-          <span class="toggle-text"><b>Muerte súbita</b><small>Si hay empate en el primer lugar, cada equipo empatado juega una palabra: gana quien la adivine más rápido.</small></span>
-        </label>
-        <label class="toggle">
-          <input type="checkbox" name="punishment" [(ngModel)]="config.punishment">
-          <span class="toggle-ui" aria-hidden="true"></span>
-          <span class="toggle-text"><b>Castigo al último</b><small>Al final gira una ruleta con un castigo divertido para quien quedó de último.</small></span>
         </label>
         <label class="toggle">
           <input type="checkbox" name="comeback" [(ngModel)]="config.comeback">
