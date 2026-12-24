@@ -2,40 +2,28 @@
 :host
   display: block
 
-.app
-  min-height: 100vh
-  display: flex
-  flex-direction: column
-  padding: 0 clamp(1.25rem, 4vw, 4rem)
-
 .eyebrow
   display: block
-  font-size: .8rem
+  font-size: .95rem
   font-weight: 700
-  letter-spacing: .16em
-  text-transform: uppercase
   color: var(--mute)
 
   i
     font-style: normal
-    letter-spacing: .04em
-    text-transform: none
     opacity: .7
 
 .display
   font-family: var(--display)
   font-weight: 900
-  line-height: .86
-  letter-spacing: -.01em
-  text-transform: uppercase
-  font-size: clamp(4.5rem, 11vw, 11rem)
+  line-height: 1.02
+  font-size: calc(clamp(4.5rem, 11vw, 11rem) * var(--ds))
 
   em
     font-style: normal
     color: var(--accent)
 
 .display-md
-  font-size: clamp(3rem, 6vw, 6rem)
+  font-size: calc(clamp(3rem, 6vw, 6rem) * var(--ds))
 
 .num
   font-family: var(--display)
@@ -67,8 +55,6 @@ kbd
   font-family: var(--display)
   font-weight: 800
   font-size: 1.35rem
-  letter-spacing: .06em
-  text-transform: uppercase
   cursor: pointer
   transition: transform .15s var(--ease), background .2s, color .2s, opacity .2s
 
@@ -88,7 +74,7 @@ kbd
   color: var(--accent-ink)
 
   &:hover:not(:disabled)
-    background: #ffd463
+    background: var(--accent-hi)
 
 .btn-ghost
   background: transparent
@@ -104,8 +90,6 @@ kbd
   padding: .25rem 0
   font-size: .9rem
   font-weight: 700
-  letter-spacing: .08em
-  text-transform: uppercase
   color: var(--mute)
   cursor: pointer
   border-bottom: 1px solid transparent
@@ -130,8 +114,6 @@ kbd
   font-family: var(--display)
   font-weight: 800
   font-size: 1.5rem
-  letter-spacing: .04em
-  text-transform: uppercase
 
 .brand-mark
   background: var(--accent)
@@ -149,8 +131,6 @@ kbd
   padding: .3rem .9rem
   font-size: .85rem
   font-weight: 700
-  letter-spacing: .1em
-  text-transform: uppercase
 
 .tag-mono
   font-variant-numeric: tabular-nums
@@ -171,7 +151,7 @@ kbd
   margin: 1rem 0 clamp(1.5rem, 4vh, 3rem)
 
 .setup-title
-  font-size: clamp(3.5rem, 7vw, 8rem)
+  font-size: calc(clamp(3.5rem, 7vw, 8rem) * var(--ds))
   line-height: 1.02
   animation: rise .7s var(--ease) both
 
@@ -209,7 +189,8 @@ kbd
     transition: border-color .2s
 
     &::placeholder
-      color: #4d4640
+      color: var(--mute)
+      opacity: .55
 
     &:focus
       outline: none
@@ -311,6 +292,7 @@ kbd
 
 .roster-actions
   display: flex
+  flex-wrap: wrap
   align-items: center
   gap: 1.6rem
   padding-top: 2rem
@@ -376,8 +358,6 @@ kbd
 
   i
     font-style: normal
-    text-transform: none
-    letter-spacing: 0
     color: var(--mute)
 
   input, textarea
@@ -415,7 +395,7 @@ kbd
   border-top: 1px solid var(--line)
 
   app-roulette
-    font-size: clamp(4rem, 9vw, 9rem)
+    font-size: calc(clamp(4rem, 9vw, 9rem) * var(--ds))
     min-width: min(90vw, 9em)
     text-align: center
 
@@ -454,7 +434,6 @@ kbd
   font-weight: 800
   font-size: 2.2rem
   line-height: .95
-  text-transform: uppercase
 
 // Categoría que no encaja con cómo se actúa: se ve, pero apagada y con el motivo
 .pick-tile-off
@@ -502,7 +481,7 @@ kbd
   padding: 3rem 0
 
 .ready-name
-  font-size: clamp(5rem, 13vw, 13rem)
+  font-size: calc(clamp(5rem, 13vw, 13rem) * var(--ds))
   color: var(--team, var(--accent))
   animation: rise .6s var(--ease) both
 
@@ -549,7 +528,7 @@ kbd
 // Con 5+ equipos la carrera crece: el nombre se encoge para que todo quepa en la TV
 .ready:has(.race li:nth-child(5))
   .ready-name
-    font-size: clamp(4rem, 8vw, 8rem)
+    font-size: calc(clamp(4rem, 8vw, 8rem) * var(--ds))
 
   .race
     margin-top: 1.2rem
@@ -604,35 +583,6 @@ kbd
   from
     left: 0
 
-// Ronda en vivo
-.live
-  flex: 1
-  display: grid
-  grid-template-rows: auto auto 1fr auto auto
-  padding-bottom: 1.5rem
-
-.live-progress
-  height: 6px
-  background: var(--ink-3)
-  margin: 0 calc(-1 * clamp(1.25rem, 4vw, 4rem))
-
-  span
-    display: block
-    height: 100%
-    background: var(--team, var(--accent))
-    transition: width 1s linear, background .3s
-
-.live-top
-  display: grid
-  grid-template-columns: 1fr auto 1fr
-  align-items: center
-  padding: 1.5rem 0
-
-.live-team
-  font-size: 1.5rem
-  font-weight: 700
-  color: var(--team, var(--bone))
-
 .mono
   display: inline-grid
   place-items: center
@@ -642,7 +592,6 @@ kbd
   font-family: var(--display)
   font-weight: 900
   font-size: 1rem
-  letter-spacing: .02em
   color: var(--ink)
   vertical-align: middle
   flex: none
@@ -661,64 +610,6 @@ kbd
   font-size: .85rem
   margin-right: .5em
 
-.live-clock
-  font-family: var(--display)
-  font-weight: 900
-  font-size: clamp(3.5rem, 7vw, 7rem)
-  line-height: 1
-  font-variant-numeric: tabular-nums
-
-.live-score
-  justify-self: end
-  display: flex
-  align-items: baseline
-  gap: .8rem
-
-  small
-    font-size: .8rem
-    font-weight: 700
-    letter-spacing: .16em
-    text-transform: uppercase
-    color: var(--mute)
-
-  b
-    display: inline-block
-    font-family: var(--display)
-    font-weight: 900
-    font-size: clamp(3rem, 5vw, 5rem)
-    line-height: 1
-    color: var(--accent)
-    animation: bump .35s var(--ease)
-
-.live-stage
-  display: grid
-  place-items: center
-  overflow: hidden
-
-.live-word
-  font-family: var(--display)
-  font-weight: 900
-  font-size: clamp(4.5rem, 12vw, 14rem)
-  line-height: .9
-  text-transform: uppercase
-  text-align: center
-  max-width: 16ch
-  text-wrap: balance
-  animation: word-in .35s var(--ease) both
-
-.live-word-paused
-  color: var(--mute)
-
-.live-actions
-  display: grid
-  grid-template-columns: 1fr 1fr
-  gap: 1rem
-  padding: 1.5rem 0 1rem
-
-  .btn
-    font-size: clamp(1.8rem, 3vw, 3rem)
-    padding: 1.4rem
-
 .btn-pass
   background: var(--ink-3)
   color: var(--bone)
@@ -728,26 +619,10 @@ kbd
 
 .btn-hit
   background: var(--hit)
-  color: #0b1a05
+  color: var(--hit-ink)
 
   &:hover:not(:disabled)
-    background: #96ec74
-
-.live-controls
-  display: flex
-  justify-content: center
-  gap: 2.5rem
-
-.is-critical
-  .live-progress span
-    background: var(--miss)
-
-  .live-clock
-    color: var(--miss)
-    animation: pulse 1s ease-in-out infinite
-
-.is-paused .live-progress span
-  background: var(--mute)
+    filter: brightness(1.1)
 
 // Resultados
 .results
@@ -761,7 +636,7 @@ kbd
   gap: .4rem
 
 .results-title
-  font-size: clamp(3.5rem, 7vw, 7.5rem)
+  font-size: calc(clamp(3.5rem, 7vw, 7.5rem) * var(--ds))
   color: var(--accent)
   animation: rise .7s var(--ease) both
 
@@ -832,9 +707,6 @@ kbd
   i
     position: absolute
     top: -5%
-    width: .6rem
-    height: 1.4rem
-    background: var(--accent)
     animation: fall 3.2s linear infinite
 
     @for $n from 1 through 14
@@ -843,20 +715,13 @@ kbd
         animation-delay: #{($n * 0.23) % 3}s
         animation-duration: #{2.6 + ($n % 4) * 0.45}s
 
-    &:nth-child(3n)
-      background: var(--bone)
-
-    &:nth-child(4n)
-      background: var(--hit)
-      width: .4rem
-
 // ---------- Paso 2: reglas ----------
 .rules
   flex: 1
   padding: clamp(1.25rem, 4vh, 2.5rem) 0 0
 
   > .display
-    font-size: clamp(2.8rem, 5vw, 5rem)
+    font-size: calc(clamp(2.8rem, 5vw, 5rem) * var(--ds))
     margin: .6rem 0 clamp(1.25rem, 3vh, 2rem)
     animation: rise .6s var(--ease) both
 
@@ -881,7 +746,6 @@ kbd
   font-family: var(--display)
   font-weight: 800
   font-size: 1.9rem
-  text-transform: uppercase
   padding-bottom: .6rem
   margin-bottom: 1rem
   border-bottom: 1px solid var(--line)
@@ -891,7 +755,6 @@ kbd
     font-style: normal
     font-size: .9rem
     font-weight: 400
-    text-transform: none
     color: var(--mute)
 
 // Salón de la fama
@@ -933,7 +796,6 @@ kbd
   font-family: var(--display)
   font-weight: 800
   font-size: 1.8rem
-  text-transform: uppercase
 
 .fame-games li
   display: grid
@@ -1116,9 +978,8 @@ input:focus-visible + .toggle-ui
   b
     font-family: var(--display)
     font-weight: 900
-    font-size: clamp(2.6rem, 5vw, 4.4rem)
+    font-size: calc(clamp(2.6rem, 5vw, 4.4rem) * var(--ds))
     line-height: 1
-    text-transform: uppercase
     color: var(--bone)
 
   small
@@ -1134,8 +995,6 @@ input:focus-visible + .toggle-ui
   font-family: var(--display)
   font-weight: 800
   font-size: clamp(1.6rem, 2.6vw, 2.4rem)
-  text-transform: uppercase
-  letter-spacing: .02em
   color: var(--accent-ink)
   background: var(--accent)
   padding: .15em .6em
@@ -1168,7 +1027,6 @@ input:focus-visible + .toggle-ui
     font-family: var(--display)
     font-weight: 800
     font-size: 1.4rem
-    text-transform: uppercase
     line-height: 1.05
 
   small
@@ -1195,9 +1053,6 @@ input:focus-visible + .toggle-ui
   background: var(--accent)
   color: var(--accent-ink)
 
-.live.is-lightning .live-progress span
-  background: var(--miss)
-
 .flag-mode
   background: var(--bone)
   color: var(--ink)
@@ -1209,7 +1064,7 @@ input:focus-visible + .toggle-ui
   margin: -.4rem 0 .6rem
 
   app-roulette
-    font-size: clamp(2.4rem, 4vw, 4rem)
+    font-size: calc(clamp(2.4rem, 4vw, 4rem) * var(--ds))
     min-width: min(80vw, 18em)
     text-align: center
 
@@ -1231,36 +1086,21 @@ input:focus-visible + .toggle-ui
   margin-top: -.6rem
 
 
-.live-stage
-  align-content: center
-  gap: 1.2rem
-
-.live-flags
-  display: flex
-  justify-content: center
-  gap: .6rem
-  min-height: 2.2rem
-
 .flag
   border-radius: 99px
   padding: .35rem 1rem
   font-size: .95rem
   font-weight: 700
-  letter-spacing: .1em
-  text-transform: uppercase
   animation: fade .3s var(--ease) both
 
 .flag-bomb
   background: var(--miss)
-  color: #1a0500
+  color: var(--ink)
   animation: pulse 1s ease-in-out infinite
 
 .flag-streak
   background: var(--accent)
   color: var(--accent-ink)
-
-.is-bomb .live-word
-  color: var(--miss)
 
 .flag-stolen
   background: var(--bone)
@@ -1277,8 +1117,6 @@ input:focus-visible + .toggle-ui
   padding: .3rem .9rem
   font-size: .85rem
   font-weight: 700
-  letter-spacing: .1em
-  text-transform: uppercase
   color: var(--bone)
   cursor: pointer
 
@@ -1321,48 +1159,7 @@ input:focus-visible + .toggle-ui
 .btn-pass small
   font-family: var(--body)
   font-size: .5em
-  letter-spacing: .06em
   opacity: .7
-
-// ---------- Cuenta regresiva ----------
-.countdown
-  position: fixed
-  inset: 0
-  z-index: 10
-  display: grid
-  place-items: center
-  background: rgba(18, 16, 16, .94)
-  pointer-events: none
-
-  span
-    font-family: var(--display)
-    font-weight: 900
-    font-size: clamp(14rem, 38vw, 40rem)
-    line-height: 1
-    color: var(--bone)
-    animation: count-in .9s var(--ease) both
-
-  .is-go
-    color: var(--accent)
-    font-size: clamp(10rem, 26vw, 28rem)
-    animation: go-out .6s var(--ease) both
-
-@keyframes count-in
-  from
-    opacity: 0
-    transform: scale(1.6)
-  70%
-    opacity: 1
-  to
-    opacity: .85
-    transform: scale(1)
-
-@keyframes go-out
-  from
-    transform: scale(.7)
-  to
-    transform: scale(1.25)
-    opacity: 0
 
 // ---------- Animaciones ----------
 @keyframes rise
@@ -1378,11 +1175,6 @@ input:focus-visible + .toggle-ui
   from
     opacity: 0
     transform: translateX(-1rem)
-
-@keyframes word-in
-  from
-    opacity: 0
-    transform: translateY(.3em) scale(.96)
 
 @keyframes bump
   40%
@@ -1414,8 +1206,6 @@ input:focus-visible + .toggle-ui
   font: inherit
   font-size: .72rem
   font-weight: 700
-  letter-spacing: .08em
-  text-transform: uppercase
   vertical-align: .15em
   color: var(--accent)
   background: transparent
@@ -1454,7 +1244,7 @@ input:focus-visible + .toggle-ui
 
 .info-title
   padding-right: 9rem
-  font-size: clamp(2.4rem, 4vw, 3.6rem)
+  font-size: calc(clamp(2.4rem, 4vw, 3.6rem) * var(--ds))
   margin: .3rem 0 .8rem
 
 .info-p

@@ -1,0 +1,155 @@
+// Cartel de béisbol: pizarra de tablillas, público que hace la ola y corredores en base.
+@use 'u' as *;
+
+:root[data-theme='beisbol'] {
+  color-scheme: dark;
+  --ink: #0f4a34;
+  --ink-2: #0a3324;
+  --ink-3: #1b6147;
+  --line: #3f7a63;
+  --bone: #f8f1dd;
+  --mute: #bcd0c0;
+  --accent: #ffd83d;
+  --accent-ink: #0a3324;
+  --accent-hi: #ffe477;
+  --hit: #8fe07a;
+  --hit-ink: #0a3324;
+  --miss: #ff9c8a;
+  --display: Graduate, 'Atkinson Hyperlegible', serif;
+  --radius: 0;
+  --ds: .6;
+  --sheet-border: .35rem solid var(--bone);
+  --sheet-shadow: 0 0 0 .3rem var(--ink-2);
+
+  app-scene { background: linear-gradient(#6fc0e8, #c5e8f4 62%); }
+
+  .s-cloud {
+    top: 12%;
+    left: 0;
+    width: u(20);
+    height: u(4);
+    border-radius: u(4);
+    background: #fff;
+    opacity: .85;
+    animation: bei-nube 40s linear infinite;
+
+    &::after { content: ''; position: absolute; left: u(5); bottom: 0; width: u(9); height: u(7); border-radius: 50%; background: #fff; }
+    & + & { top: 26%; animation-delay: -22s; }
+  }
+
+  .s-crowd {
+    left: 0;
+    right: 0;
+    bottom: u(15);
+    display: flex;
+    justify-content: space-around;
+
+    + .s-crowd { bottom: u(12.4); left: -1.5vw; }
+
+    i {
+      position: relative;
+      width: 2.5vw;
+      height: u(4.6);
+      border-radius: 1.2vw 1.2vw 0 0;
+      background: var(--c);
+
+      &::before { content: ''; position: absolute; left: .35vw; top: -1.6vw; width: 1.8vw; height: 1.8vw; border-radius: 50%; background: var(--h); }
+    }
+
+    .c0 { --c: #d8352a; } .c1 { --c: #fff; } .c2 { --c: #ffd83d; } .c3 { --c: #2b5fb8; } .c4 { --c: #f08a24; }
+    .h0 { --h: #8a5a3c; } .h1 { --h: #d9a27a; } .h2 { --h: #5e3a24; } .h3 { --h: #efc6a2; }
+
+    &.ola-a i { animation: bei-ola-a .5s calc(var(--i) * 13ms) ease-in-out 2; }
+    &.ola-b i { animation: bei-ola-b .5s calc(var(--i) * 13ms) ease-in-out 2; }
+  }
+
+  app-scene:is(.is-critical, .is-party) .s-crowd i { animation: bei-ola-a .7s calc(var(--i) * 22ms) ease-in-out infinite; }
+
+  .s-field {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: u(14);
+    background: radial-gradient(ellipse u(25) u(12) at 50% 100%, #c9803f 98%, transparent), repeating-linear-gradient(90deg, #3f9b46 0 10vw, #4aa951 10vw 20vw);
+  }
+
+  .s-ball {
+    position: absolute;
+    z-index: 6;
+    left: 47%;
+    top: 70%;
+    width: u(6);
+    aspect-ratio: 1;
+    background: url('img/pelota.svg') center / contain;
+    animation: bei-jonron 1s cubic-bezier(.2, .5, .5, 1) both;
+  }
+
+  // ---------- Piezas ----------
+  :is(.pick-tile, .awards li, .race-track) { border-radius: 0; }
+  .awards li { background: var(--ink-2); border-color: var(--line); }
+  .btn-pass { background: var(--bone); color: var(--ink); }
+  .btn-hit { background: #c62b20; color: #fff; }
+  .live-actions .btn { box-shadow: 0 u(.7) 0 rgba(10, 51, 36, .6); }
+  .confetti i { width: 1.8rem; height: 1.8rem; background: url('img/pelota.svg') center / contain; }
+  .pick-name { font-size: 1.3rem; }
+  .ready-name { animation: bei-tablilla .5s ease-out backwards; }
+
+  // ---------- Ronda ----------
+  .live-panel { background: var(--ink); border: u(.6) solid var(--bone); box-shadow: 0 0 0 u(.45) var(--ink-2), 0 u(1.4) 0 rgba(0, 0, 0, .13); }
+  .live-team { color: var(--team); }
+  .live-clock { padding: .12em .3em; background: var(--ink-2); }
+  .live-score b { padding: .12em .3em; background: var(--ink-2); color: var(--accent); }
+  .is-critical .live-clock { background: #c62b20; color: #fff; animation: bei-pulso 1s infinite; }
+  .is-bomb .live-panel { border-color: #ff5a45; animation: bei-alarma .5s steps(2) 4; }
+
+  .w-card { perspective: u(90); }
+  .w-line { display: flex; justify-content: center; gap: .09em; margin: .05em 0; line-height: 1; }
+
+  .w-ch {
+    display: grid;
+    place-items: center;
+    width: .86em;
+    height: 1.12em;
+    font-family: var(--display);
+    line-height: 1;
+    background: linear-gradient(#0a3324 49%, #06241a 49% 51%, #0c3b2a 51%);
+    border-radius: .06em;
+    backface-visibility: hidden;
+  }
+
+  .w-sp { width: .4em; }
+  .is-in .w-ch { animation: bei-tablilla .3s calc(var(--i) * 14ms + var(--dl)) ease-out backwards; }
+  .is-hit .w-ch { color: #0a3324; background: var(--accent); animation: bei-voltear .22s calc(180ms + var(--i) * 6ms) ease-in forwards; }
+  .is-pass .w-ch { animation: bei-voltear .2s calc(var(--i) * 6ms) ease-in forwards; }
+  .is-swap { display: none; }
+
+  .t-diamond {
+    position: relative;
+    width: u(9);
+    aspect-ratio: 1;
+
+    &::before { content: ''; position: absolute; inset: 15%; rotate: 45deg; background: #4aa951; border: u(.3) solid #fff; }
+  }
+
+  .t-base, .t-runner { position: absolute; width: u(1.6); aspect-ratio: 1; margin: u(-.8); background: #fff; rotate: 45deg; }
+  .t-runner { width: u(2.6); margin: u(-1.3); rotate: 0deg; border-radius: 50%; background: var(--team); border: u(.35) solid #1a1a1a; transition: left .45s ease-in-out, top .45s ease-in-out, opacity .3s .3s; animation: bei-correr .45s ease-in-out backwards; }
+  .b0, .b4 { left: 50%; top: 100%; }
+  .b1 { left: 100%; top: 50%; }
+  .b2 { left: 50%; top: 0; }
+  .b3 { left: 0; top: 50%; }
+  .t-runner.b4 { opacity: 0; }
+
+  .countdown { background: linear-gradient(#6fc0e8, #c5e8f4 62%, #3f9b46 62%); }
+  .count-face { width: u(40); aspect-ratio: 1; font-size: u(20); color: #1a1a1a; background: url('img/pelota.svg') center / contain; animation: bei-lanzar .8s cubic-bezier(.6, 0, .9, .6) both; &.is-go { font-size: u(9); } }
+}
+
+@keyframes bei-nube { from { transform: translateX(-30vw); } to { transform: translateX(120vw); } }
+@keyframes bei-ola-a { 50% { transform: translateY(-1.8vw); } }
+@keyframes bei-ola-b { 50% { transform: translateY(-1.8vw); } }
+@keyframes bei-jonron { 0% { transform: scale(.5); } 45% { transform: translate(17vw, -45vh) scale(2.4) rotate(300deg); } 100% { transform: translate(55vw, -110vh) scale(.3) rotate(760deg); } }
+@keyframes bei-tablilla { 0% { transform: rotateX(-100deg); filter: brightness(2.4); } 70% { transform: rotateX(18deg); } }
+@keyframes bei-voltear { to { transform: rotateX(100deg); opacity: 0; } }
+@keyframes bei-correr { from { left: 50%; top: 100%; } }
+@keyframes bei-pulso { 50% { scale: 1.08; } }
+@keyframes bei-alarma { 50% { border-color: var(--accent); } }
+@keyframes bei-lanzar { 0% { transform: scale(.04) rotate(-300deg); } 70% { transform: none; } 85% { transform: scale(1.1); } 100% { transform: none; } }

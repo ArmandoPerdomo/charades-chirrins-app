@@ -1,0 +1,162 @@
+// Dominó en el patio: la palabra es una ficha; acertar golpea la mesa y alarga la cadena.
+@use 'u' as *;
+
+@mixin ficha($edge: #cdbf97) {
+  background: linear-gradient(#fdf7e4, #f5ebcd);
+  box-shadow: inset 0 u(-.6) 0 $edge, inset 0 u(.2) 0 #fff, u(.35) u(.9) u(1.1) rgba(54, 23, 6, .55);
+}
+
+@mixin reverso {
+  background: #2c5d50;
+  box-shadow: inset 0 0 0 u(.9) #2c5d50, inset 0 0 0 u(1.15) #6fa392, u(.35) u(.9) u(1.1) rgba(54, 23, 6, .55);
+}
+
+:root[data-theme='domino'] {
+  color-scheme: light;
+  --ink: #fbf5e0;
+  --ink-2: #fffdf6;
+  --ink-3: #e6dbb8;
+  --line: #cdbf97;
+  --bone: #1c1a19;
+  --mute: #5e5542;
+  --accent: #24594c;
+  --accent-ink: #ffffff;
+  --accent-hi: #2f7263;
+  --hit: #24594c;
+  --hit-ink: #1c1a19;
+  --miss: #a82a14;
+  --display: 'Paytone One', 'Atkinson Hyperlegible', sans-serif;
+  --radius: .7rem;
+  --ds: .66;
+  --sheet-radius: 1.6rem;
+  --sheet-shadow: inset 0 -.6rem 0 #cdbf97, .4rem 1rem 1.4rem rgba(54, 23, 6, .55);
+
+  app-scene {
+    background:
+      repeating-linear-gradient(178deg, rgba(90, 43, 12, .11) 0 u(.3), transparent u(.3) u(1.3), rgba(90, 43, 12, .07) u(1.3) u(1.5), transparent u(1.5) u(3.1)),
+      repeating-linear-gradient(#a9622f 0 u(11), #77401a u(11) u(11.35), #b46c37 u(11.35) u(22.4), #77401a u(22.4) u(22.75));
+  }
+
+  .s-palm { left: -4vw; top: -4vh; width: u(64); aspect-ratio: 640 / 460; background: url('img/palma.svg') 0 0 / contain no-repeat; opacity: .2; transform-origin: 0 0; animation: dom-brisa 7s ease-in-out infinite alternate; }
+
+  // ---------- Piezas ----------
+  .bar { box-shadow: 0 .3rem 0 #cdbf97, 0 .7rem 1rem rgba(54, 23, 6, .4); }
+  .pick-name { font-size: 1.4rem; }
+  .rules-actions { padding-bottom: 1.6rem; }
+  :is(.pick-tile, .awards li) { @include ficha; border: 0; }
+  .pick-tile:not(:disabled):is(:hover, :focus-visible) { background: var(--accent); box-shadow: inset 0 u(-.6) 0 #173b32; }
+  .btn-pass, .btn-hit { @include ficha; color: var(--bone); padding-bottom: .65em; border-radius: u(1.4); &:hover:not(:disabled) { background: #fffdf6; } }
+  .ready-name { animation: dom-repartir .5s cubic-bezier(.2, .9, .3, 1.1) backwards; }
+
+  // Al ganar, una fila de fichas cae en cascada
+  .results { margin-bottom: u(8); padding-block: 1rem 1.4rem; }
+
+  .confetti {
+    position: fixed;
+    inset: auto 0 0;
+    height: u(8);
+    overflow: visible;
+
+    @for $n from 1 through 14 {
+      i:nth-child(#{$n}):nth-child(n) { left: 12vw + $n * 4.6vw; animation-delay: #{500 + $n * 85}ms; }
+    }
+
+    i:nth-child(n):nth-child(n) { top: auto; bottom: u(.6); width: u(1.7); height: u(7); border-radius: u(.4); background: linear-gradient(90deg, #fdf7e4 60%, #cdbf97 60%); transform-origin: 100% 100%; animation-name: dom-cascada; animation-duration: .38s; animation-timing-function: ease-in; animation-iteration-count: 1; animation-fill-mode: forwards; }
+  }
+
+  // ---------- Ronda ----------
+  .live-door.hit-a { animation: dom-mesa-a .3s .13s; }
+  .live-door.hit-b { animation: dom-mesa-b .3s .13s; }
+  .live-top { padding: 0; }
+
+  :is(.live-team, .live-time, .live-score) { @include ficha; border-radius: u(1.2); padding: .3em .8em .5em; }
+  .live-team { justify-self: start; max-width: 100%; color: var(--team); }
+  .live-clock, .live-score b { font-size: max(1.8rem, u(3.8)); }
+  .live-time { padding: .2rem .6rem .5rem 1rem; }
+  .live-time app-pips { width: max(3rem, u(4.8)); & + app-pips { border-left: .2rem solid; } }
+  .live-clock + app-pips { margin-left: .5rem; }
+  .is-critical .live-time { background: #c0341d; color: #fff; box-shadow: inset 0 u(-.6) 0 #82200f; animation: dom-nervios .5s infinite; }
+  .live-stage { margin: u(1) u(7) u(1); }
+
+  .w-card { perspective: u(120); transform-style: preserve-3d; }
+  .w-face, .w-back { border-radius: u(1.8); backface-visibility: hidden; }
+  .w-face { @include ficha; }
+  .w-back { @include reverso; display: block; transform: rotateY(180deg); }
+  .w-line { font-family: var(--display); line-height: 1.1; }
+  app-word-card { padding: 0; }
+
+  .is-bomb .w-face { background: #1c1a19; color: #fdf7e4; box-shadow: inset 0 u(-.6) 0 #000, u(.35) u(.9) u(1.1) rgba(54, 23, 6, .55); }
+
+  // La cochina: doble seis a los lados de la palabra
+  .is-bomb .w-face::before, .is-bomb .w-face::after {
+    content: '';
+    position: absolute;
+    top: 14%;
+    bottom: 14%;
+    left: u(1.2);
+    width: u(4);
+    background: radial-gradient(circle, #ff6a4d u(.7), transparent u(.75)) 0 0 / 50% 33.33%;
+  }
+
+  .is-bomb .w-face::after { left: auto; right: u(1.2); }
+
+  .is-in { animation: dom-repartir .42s var(--dl) cubic-bezier(.2, .9, .3, 1.1) backwards; }
+  .is-hit { animation: dom-golpe .6s forwards; }
+  .is-pass { animation: dom-voltear .6s ease-in forwards; }
+  .is-swap { display: none; }
+
+  app-tally { grid-template-columns: auto 1fr; align-items: center; }
+  .t-pile { position: relative; width: u(7); height: u(5.6); }
+
+  .t-pile i {
+    position: absolute;
+    left: calc(var(--n) * #{u(1.2)});
+    width: u(3);
+    height: u(5.6);
+    rotate: calc(var(--n) * 7deg - 8deg);
+    border-radius: u(.6);
+    background: #2c5d50;
+    border: u(.25) solid #6fa392;
+    box-shadow: u(.2) u(.4) u(.5) rgba(54, 23, 6, .6);
+    animation: dom-colocar .3s .35s backwards;
+  }
+
+  .t-chain { display: flex; align-items: center; justify-content: center; gap: u(.3); height: u(7); }
+
+  .t-tile {
+    display: flex;
+    flex: none;
+    border-radius: u(.6);
+    background: #fdf7e4;
+    box-shadow: inset 0 u(-.3) 0 #cdbf97, u(.2) u(.4) u(.5) rgba(54, 23, 6, .6);
+    padding-bottom: u(.25);
+    animation: dom-colocar .32s .35s cubic-bezier(.2, .8, .3, 1.3) backwards;
+
+    app-pips { width: u(3); & + app-pips { border-left: u(.2) solid; } }
+    &.is-double { flex-direction: column; app-pips + app-pips { border-left: 0; border-top: u(.2) solid; } }
+  }
+
+  .countdown { background: repeating-linear-gradient(#a9622f 0 u(11), #77401a u(11) u(11.35), #b46c37 u(11.35) u(22.4), #77401a u(22.4) u(22.75)); }
+
+  .count-face {
+    @include ficha;
+    display: flex;
+    position: relative;
+    border-radius: u(2);
+    animation: dom-colocar .3s backwards;
+
+    app-pips { width: u(19); & + app-pips { border-left: u(.5) solid; } }
+    &:not(.is-go) span { position: absolute; opacity: 0; }
+    &.is-go { padding: .25em .5em .35em; font-size: u(13); }
+  }
+}
+
+@keyframes dom-brisa { to { rotate: 5deg; } }
+@keyframes dom-mesa-a { 20% { transform: translate(.5vw, -.8vw); } 45% { transform: translate(-.5vw, .5vw); } 70% { transform: translate(.3vw, -.2vw); } }
+@keyframes dom-mesa-b { 20% { transform: translate(-.5vw, -.8vw); } 45% { transform: translate(.5vw, .5vw); } 70% { transform: translate(-.3vw, -.2vw); } }
+@keyframes dom-nervios { 25% { rotate: -2deg; } 75% { rotate: 2deg; } }
+@keyframes dom-repartir { from { transform: translate(20vw, 100vh) rotate(35deg); } }
+@keyframes dom-golpe { 0% { transform: none; } 18% { transform: scale(1.2) translateY(-3vw); } 30% { transform: scale(.96); } 45% { transform: none; } 100% { transform: translateY(45vh) scale(.08); opacity: .6; } }
+@keyframes dom-voltear { 45% { transform: rotateY(180deg); } 100% { transform: translate(-28vw, 45vh) rotateY(180deg) rotate(-20deg) scale(.08); } }
+@keyframes dom-colocar { from { scale: 2.6; opacity: 0; } }
+@keyframes dom-cascada { to { transform: rotate(66deg); } }

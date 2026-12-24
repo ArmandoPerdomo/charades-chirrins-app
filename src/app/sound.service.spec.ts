@@ -1,4 +1,4 @@
-import { musicTempo, SoundService } from './sound.service';
+import { BEATS, musicTempo, SFX, SoundService } from './sound.service';
 import { fakeAsync, tick } from '@angular/core/testing';
 
 describe('SoundService', () => {
@@ -26,10 +26,42 @@ describe('SoundService', () => {
 
   it('todos los efectos se pueden reproducir sin errores', () => {
     const sound = new SoundService();
-    for (const sfx of ['start', 'tick', 'tickUrgent', 'timeUp', 'hit', 'pass', 'streak', 'bombAppear', 'bombHit',
-      'bombPass', 'stolen', 'win', 'tie'] as const) {
+    for (const sfx of SFX) {
       expect(() => sound.play(sfx, 5)).not.toThrow();
     }
+  });
+
+  describe('sonidos de cada tema', () => {
+    /** Un WAV mínimo válido: 100 muestras en silencio. */
+    const wav = () => {
+      const bytes = new DataView(new ArrayBuffer(244));
+      const text = (at: number, s: string) => [...s].forEach((c, i) => bytes.setUint8(at + i, c.charCodeAt(0)));
+      text(0, 'RIFF'); bytes.setUint32(4, 236, true); text(8, 'WAVEfmt '); bytes.setUint32(16, 16, true);
+      bytes.setUint16(20, 1, true); bytes.setUint16(22, 1, true); bytes.setUint32(24, 44100, true);
+      bytes.setUint32(28, 88200, true); bytes.setUint16(32, 2, true); bytes.setUint16(34, 16, true);
+      text(36, 'data'); bytes.setUint32(40, 200, true);
+      return bytes.buffer;
+    };
+
+    it('pide todos los archivos del tema una sola vez y los toca en lugar de sintetizar', async () => {
+      const fetched = spyOn(window, 'fetch').and.callFake(async () => new Response(wav()));
+      const s = new SoundService();
+      await s.useTheme('domino');
+      await s.useTheme('domino');
+      expect(fetched.calls.allArgs().map(a => a[0])).toEqual([...SFX, ...BEATS].map(n => `assets/sounds/domino/${n}.mp3`));
+      const synth = spyOn(AudioContext.prototype, 'createOscillator').and.callThrough();
+      for (const sfx of SFX) s.play(sfx);
+      expect(synth).not.toHaveBeenCalled();
+    });
+
+    it('si los archivos fallan, suena la versión sintetizada', async () => {
+      spyOn(window, 'fetch').and.rejectWith(new Error('sin conexión'));
+      const s = new SoundService();
+      await s.useTheme('domino');
+      const synth = spyOn(AudioContext.prototype, 'createOscillator').and.callThrough();
+      s.play('hit');
+      expect(synth).toHaveBeenCalled();
+    });
   });
 
   describe('música de fondo', () => {

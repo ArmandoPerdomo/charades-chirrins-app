@@ -14,7 +14,7 @@ const ITEM_EM = 1.25;
   selector: 'app-roulette',
   imports: [],
   template: `
-    <div class="reel" [class.is-done]="done" role="status" [attr.aria-label]="done ? items[result] : 'Girando'">
+    <div class="reel" [class.is-done]="done" [class.is-rolling]="spinning && !done" role="status" [attr.aria-label]="done ? items[result] : 'Girando'">
       <ul [class.is-spinning]="spinning" [style.transform]="'translateY(' + offset + 'em)'">
         @for (item of strip; track $index) {
           <li>{{ item }}</li>
@@ -23,6 +23,7 @@ const ITEM_EM = 1.25;
     </div>
     @if (done) {
       <p class="reel-result">{{ items[result] }}</p>
+      <div class="g-burst" aria-hidden="true">@for (n of PARTS; track n) {<i class="g-p"></i>}</div>
     }
     `,
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -34,6 +35,7 @@ export class RouletteComponent implements OnChanges, OnDestroy {
   @Input() spinMs = 2400;
   @Output() finished = new EventEmitter<string>();
 
+  readonly PARTS = Array.from({ length: 16 }, (_, i) => i);
   strip: string[] = [];
   offset = 0;
   spinning = false;

@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 const sonidos = (page: Page) => page.evaluate(() => (window as any).__sonidos as number);
-const boton = (page: Page) => page.locator('.sound-toggle:not(.music-toggle)');
+const boton = (page: Page) => page.locator('.sound-toggle:not(.music-toggle, .theme-toggle)');
 
 /** Espera a que la acción produzca sonido nuevo. */
 async function suena(page: Page, accion: () => Promise<unknown>) {

@@ -1,8 +1,11 @@
 import { Injectable } from '@angular/core';
 
-export type Sfx =
-  'count' | 'start' | 'spin' | 'reveal' | 'tick' | 'tickUrgent' | 'timeUp' | 'hit' | 'pass' | 'streak' |
-  'bombAppear' | 'bombHit' | 'bombPass' | 'stolen' | 'win' | 'tie';
+export const SFX = ['count', 'start', 'spin', 'reveal', 'tick', 'tickUrgent', 'timeUp', 'hit', 'pass', 'streak', 'lost',
+  'bombAppear', 'bombHit', 'bombPass', 'stolen', 'lead', 'win', 'tie'] as const;
+export type Sfx = typeof SFX[number];
+/** Instrumentos de la música de fondo. */
+export const BEATS = ['beatA', 'beatB', 'bass'] as const;
+type Sample = Sfx | typeof BEATS[number];
 
 const MUTE_KEY = 'chirrins-muted';
 const MUSIC_KEY = 'chirrins-music';
@@ -12,16 +15,50 @@ export function musicTempo(remainingMs: number): number {
   return remainingMs <= 10000 ? 150 : 108;
 }
 
-/** Efectos de sonido sintetizados con Web Audio: sin archivos que cargar. */
+/**
+ * Efectos de sonido: cada tema tiene los suyos en assets/sounds/<tema> (se fabrican con tools/sonidos.py).
+ * Mientras cargan, o si no se pueden cargar, suena una versión sintetizada con Web Audio.
+ */
 @Injectable({ providedIn: 'root' })
 export class SoundService {
   muted = localStorage.getItem(MUTE_KEY) === '1';
   /** Música de fondo durante la ronda (opcional, apagada por defecto). */
   music = localStorage.getItem(MUSIC_KEY) === '1';
   private ctx?: AudioContext;
+  private samples = new Map<Sample, AudioBuffer>();
+  private kit = '';
   private beatTimer?: ReturnType<typeof setInterval>;
   private tempo = 0;
   private step = 0;
+
+  /** Carga los sonidos del tema. Si se cambia de tema a mitad de carga, gana el último. */
+  async useTheme(theme: string): Promise<void> {
+    if (theme === this.kit) return;
+    this.kit = theme;
+    const samples = this.samples = new Map<Sample, AudioBuffer>();
+    // Fuera de línea para decodificar sin abrir el audio antes de que alguien toque la página
+    const decoder = new OfflineAudioContext(1, 1, 44100);
+    await Promise.all([...SFX, ...BEATS].map(async name => {
+      try {
+        const file = await fetch(`assets/sounds/${theme}/${name}.mp3`);
+        if (file.ok) samples.set(name, await decoder.decodeAudioData(await file.arrayBuffer()));
+      } catch {
+        // Sin este archivo suena la versión sintetizada
+      }
+    }));
+  }
+
+  /** Toca el sonido del tema; `rate` lo agudiza. Devuelve false si no está cargado. */
+  private sample(name: Sample, rate = 1): boolean {
+    const buffer = this.samples.get(name);
+    if (!buffer) return false;
+    const src = this.ctx!.createBufferSource();
+    src.buffer = buffer;
+    src.playbackRate.value = rate;
+    src.connect(this.ctx!.destination);
+    src.start();
+    return true;
+  }
 
   get musicPlaying(): boolean {
     return this.beatTimer !== undefined;
@@ -65,12 +102,13 @@ export class SoundService {
       this.ctx ??= new AudioContext();
       const t = this.ctx.currentTime;
       if (this.step % 2 === 0) {
-        this.tone(140, t, .14, { gain: .3, slideTo: 45 });
-      } else {
+        if (!this.sample('beatA')) this.tone(140, t, .14, { gain: .3, slideTo: 45 });
+      } else if (!this.sample('beatB')) {
         this.noise(t, .04, .05);
       }
       if (this.step % 8 === 0) {
-        this.tone([110, 98, 131, 123][(this.step / 8) % 4], t, .35, { type: 'triangle', gain: .12 });
+        const note = [110, 98, 131, 123][(this.step / 8) % 4];
+        if (!this.sample('bass', note / 110)) this.tone(note, t, .35, { type: 'triangle', gain: .12 });
       }
       this.step++;
     } catch {
@@ -84,7 +122,8 @@ export class SoundService {
     try {
       this.ctx ??= new AudioContext();
       if (this.ctx.state === 'suspended') void this.ctx.resume();
-      this.render(sfx, level, this.ctx.currentTime);
+      // Medio semitono por nivel: la racha se oye subir sin deformar el sonido
+      if (!this.sample(sfx, 2 ** (Math.min(level, 12) / 24))) this.render(sfx, level, this.ctx.currentTime);
     } catch {
       // Sin audio disponible: el juego sigue en silencio.
     }
@@ -150,6 +189,12 @@ export class SoundService {
         this.tone(740, t, .1, { type: 'triangle', gain: .18 });
         this.tone(554, t + .1, .1, { type: 'triangle', gain: .18 });
         this.tone(740, t + .2, .18, { type: 'triangle', gain: .18 });
+        break;
+      case 'lead':
+        [784, 1046, 1318].forEach((f, i) => this.tone(f, t + i * .07, .18, { type: 'triangle', gain: .18 }));
+        break;
+      case 'lost':
+        [494, 415, 330].forEach((f, i) => this.tone(f, t + i * .09, .14, { type: 'triangle', gain: .16 }));
         break;
       case 'win':
         [523.25, 659.25, 783.99].forEach((f, i) => this.tone(f, t + i * .15, .15, { gain: .3 }));

@@ -1,0 +1,164 @@
+// Imanes en la nevera (tema por defecto): la página es la puerta; en pausa se abre.
+@use 'u' as *;
+
+:root[data-theme='nevera'] {
+  color-scheme: light;
+  --ink: #c5e7dc;
+  --ink-2: #fffdf2;
+  --ink-3: #a4d0c2;
+  --line: #7fb5a5;
+  --bone: #17352f;
+  --mute: #37584f;
+  --accent: #0c6638;
+  --accent-ink: #ffffff;
+  --accent-hi: #0a7a42;
+  --hit: #0c6638;
+  --hit-ink: #ffffff;
+  --miss: #a82318;
+  --display: 'Baloo 2', 'Atkinson Hyperlegible', sans-serif;
+  --radius: .8rem;
+  --ds: .72;
+
+  // ---------- Fondo ----------
+  .s-inside {
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    place-content: center;
+    justify-items: center;
+    gap: u(1) u(3);
+    padding-left: 30vw;
+    background:
+      linear-gradient(#b9d8d6, #b9d8d6) 0 34% / 100% u(1.1) no-repeat,
+      linear-gradient(#b9d8d6, #b9d8d6) 0 80% / 100% u(1.1) no-repeat,
+      radial-gradient(circle at 60% 20%, #fffef2, #f3ecc4);
+    font-family: var(--display);
+
+    b { grid-column: 1 / -1; font-size: u(7); line-height: 1; margin-top: u(4); }
+    span { grid-column: 1 / -1; font-size: u(2.4); }
+    .t-fruit { width: u(8); }
+  }
+
+  .s-door {
+    inset: 0;
+    background: var(--ink);
+    border-right: u(1.2) solid #86b8a9;
+    transform-origin: 0 50%;
+    transition: transform .8s cubic-bezier(.5, 0, .2, 1);
+  }
+
+  .s-handle {
+    position: absolute;
+    right: u(1.2);
+    top: 34%;
+    width: u(2.2);
+    height: u(18);
+    border-radius: u(2);
+    background: linear-gradient(90deg, #fff, #c9d6d3);
+    box-shadow: u(.4) u(.7) u(.4) rgba(31, 63, 56, .27);
+  }
+
+  .app { padding-right: max(clamp(1rem, 3vw, 3.5rem), u(6)); }
+  .bar { margin-right: calc(-1 * max(clamp(1rem, 3vw, 3.5rem), u(6))); border-bottom: .35rem solid #86b8a9; }
+
+  app-scene.is-paused .s-door, .live.is-paused .live-door { transform: perspective(u(500)) rotateY(-80deg); }
+  .live-door { transform-origin: calc(-1 * clamp(1rem, 3vw, 3.5rem)) 50%; transition: transform .8s cubic-bezier(.5, 0, .2, 1); }
+
+  // ---------- Notas pegadas ----------
+  :is(.pick-tile, .awards li, .live-team) {
+    position: relative;
+    background: #fff6b5;
+    border: 0;
+    border-radius: 0;
+    box-shadow: .15rem .4rem .5rem rgba(31, 63, 56, .22);
+  }
+
+  .pick-tile::before, .awards li::before {
+    content: '';
+    position: absolute;
+    right: 1rem;
+    top: .8rem;
+    width: 1.3rem;
+    height: 1.3rem;
+    border-radius: 50%;
+    background: #d3341f;
+    box-shadow: 0 .15rem 0 #8d2013;
+  }
+
+  .pick-cell:nth-child(3n + 2) .pick-tile { background: #ffd9df; &::before { background: #1560b8; box-shadow: 0 .15rem 0 #0d417f; } }
+  .pick-cell:nth-child(3n) .pick-tile { background: #fffdf2; &::before { background: #a86400; box-shadow: 0 .15rem 0 #6f4200; } }
+  .pick-tile:not(:disabled):is(:hover, :focus-visible) { background: var(--accent); }
+  .pick-delete { top: auto; bottom: .8rem; }
+
+  .btn {
+    border-radius: u(1.2);
+    box-shadow: inset 0 .18rem 0 rgba(255, 255, 255, .33), 0 .35rem 0 rgba(23, 53, 47, .45);
+  }
+
+  .btn-ghost { background: var(--ink-2); }
+  .btn-pass { background: #1560b8; color: #fff; }
+
+  :is(.ready-name, .results-title) { text-shadow: 0 .035em 0 rgba(0, 0, 0, .35), 0 .08em .05em rgba(31, 63, 56, .33); }
+  .ready-name { animation: nev-pegar .5s cubic-bezier(.3, 1.7, .5, 1) backwards; }
+  .board { background: var(--ink-2); padding: .4rem 1.4rem; box-shadow: .2rem .5rem .7rem rgba(31, 63, 56, .22); }
+
+  .confetti i {
+    width: 2.6rem;
+    height: 2.4rem;
+    background: url('img/mango.svg') center / contain no-repeat;
+
+    &:nth-child(4n + 1) { background-image: url('img/cambur.svg'); }
+    &:nth-child(4n + 2) { background-image: url('img/arepa.svg'); }
+    &:nth-child(4n + 3) { background-image: url('img/patilla.svg'); }
+  }
+
+  // ---------- Ronda ----------
+  .live-team { justify-self: start; max-width: 100%; padding: .35em .9em; rotate: -2deg; color: var(--team); }
+
+  .live-time {
+    width: max(6.5rem, u(12.5));
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(#fff 64%, transparent 65%), conic-gradient(#d3341f calc(var(--t) * 360deg), #fff 0);
+    box-shadow: u(.3) u(.7) u(.5) rgba(31, 63, 56, .33);
+  }
+
+  .live-clock { font-size: max(1.7rem, u(3.8)); }
+  .live-flags { padding-top: u(.5); }
+  .is-critical .live-time { animation: nev-timbre .22s infinite; }
+  .live-top { padding: 0 u(1); }
+  .live-stage { margin-top: u(.4); }
+
+  .w-line { line-height: 1; }
+
+  .w-ch {
+    display: inline-block;
+    font-family: var(--display);
+    font-weight: 800;
+    color: var(--c);
+    text-shadow: 0 .035em 0 color-mix(in srgb, var(--c) 62%, #000), 0 .075em .04em rgba(31, 63, 56, .33);
+
+    &.k0 { --c: #d3341f; rotate: -5deg; }
+    &.k1 { --c: #1560b8; rotate: 4deg; }
+    &.k2 { --c: #a86400; rotate: -2deg; }
+    &.k3 { --c: #12723f; rotate: 6deg; }
+    &.k4 { --c: #7d369f; rotate: -4deg; }
+  }
+
+  .is-bomb .w-ch { --c: #1f1f1f; &:nth-child(even) { --c: #c42517; } }
+  .is-in .w-ch { animation: nev-pegar .38s calc(var(--i) * 18ms + var(--dl)) cubic-bezier(.3, 1.7, .5, 1) backwards; }
+  .is-in.is-bomb .w-ch { animation: nev-pegar .38s calc(var(--i) * 18ms + var(--dl)) cubic-bezier(.3, 1.7, .5, 1) backwards, nev-temblar .16s 1s infinite; }
+  .is-hit .w-ch { animation: nev-caer .62s calc(var(--i) * 8ms) cubic-bezier(.5, -.4, .9, .6) forwards; }
+  .is-pass .w-ch { animation: nev-barrer .42s calc(var(--i) * 8ms) ease-in forwards; }
+  .is-swap { display: none; }
+
+  .t-fruits { display: flex; gap: u(.6); .t-fruit { animation: nev-pegar .4s .3s cubic-bezier(.3, 1.7, .5, 1) backwards; } }
+
+  .count-face { color: #12723f; text-shadow: 0 .03em 0 #0a4a28, 0 .06em .03em rgba(31, 63, 56, .33); animation: nev-pegar .42s cubic-bezier(.3, 1.7, .5, 1) backwards; }
+}
+
+@keyframes nev-pegar { from { transform: translateY(-1.2em) scale(2) rotate(40deg); opacity: 0; } }
+@keyframes nev-caer { to { transform: translate(calc((var(--q) - .5) * 18vw), 95vh) rotate(calc((var(--q) - .5) * 500deg)); } }
+@keyframes nev-barrer { to { transform: translate(-110vw, calc((var(--q) - .5) * 16vw)) rotate(-60deg); } }
+@keyframes nev-temblar { 50% { translate: .025em -.025em; } }
+@keyframes nev-timbre { 25% { rotate: -6deg; } 75% { rotate: 6deg; } }

@@ -1,0 +1,116 @@
+// Arte cinético: la pantalla entera es el reloj; el color se retira franja por franja.
+@use 'u' as *;
+
+@property --slat {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+:root[data-theme='cinetico'] {
+  color-scheme: light;
+  --ink: #ffffff;
+  --ink-2: #f1f1f1;
+  --ink-3: #dedede;
+  --line: #bdbdbd;
+  --bone: #111111;
+  --mute: #555555;
+  --accent: #0a5cb4;
+  --accent-ink: #ffffff;
+  --accent-hi: #0a6fd6;
+  --hit: #0d6e39;
+  --hit-ink: #ffffff;
+  --miss: #c21f10;
+  --display: Unbounded, 'Atkinson Hyperlegible', sans-serif;
+  --radius: 0;
+  --ds: .5;
+
+  :is(.k0, .k4) { --c1: #f0531c; --c2: #0a6fd6; }
+  .k1 { --c1: #18a558; --c2: #ffd400; }
+  .k2 { --c1: #0a6fd6; --c2: #f0531c; }
+  .k3 { --c1: #ffd400; --c2: #18a558; }
+
+  app-scene { background: #fff; }
+
+  .s-bars {
+    inset: 0;
+    display: flex;
+
+    i {
+      position: relative;
+      flex: 1;
+      animation: cin-respirar 4s calc(var(--i) * -130ms) ease-in-out infinite;
+
+      &::before, &::after { content: ''; position: absolute; top: 0; bottom: 0; transition: transform .7s cubic-bezier(.3, 1.6, .5, 1), background .4s; }
+      &::before { left: 0; width: 62%; background: var(--c1); transform-origin: 0; }
+      &::after { right: 0; width: 38%; background: var(--c2); transform-origin: 100%; }
+      &.off::before { transform: scaleX(.3); background: #111; }
+      &.off::after { transform: scaleX(0); }
+    }
+  }
+
+  app-scene.is-hot .s-bars i { animation-duration: 1.3s; }
+  app-scene.is-critical .s-bars i { animation: cin-vibrar .36s calc(var(--i) * -37ms) infinite; }
+  app-scene.is-paused .s-bars i { animation-play-state: paused; }
+  app-scene.is-bomb .s-bars i { &::before { background: #e3170a; } &::after { background: #111; } }
+
+  .s-ring { left: 50%; top: 45%; width: u(24); aspect-ratio: 1; margin: u(-12); border-radius: 50%; border: u(4) solid var(--c1); animation: cin-onda .8s calc(var(--n) * 90ms) ease-out both; }
+  .s-sweep { inset: 0; background: repeating-linear-gradient(90deg, #111 0 1vw, #fff 1vw 2.4vw); animation: cin-barrido .55s cubic-bezier(.6, 0, .3, 1) both; }
+
+  // ---------- Piezas ----------
+  .btn { font-size: 1.1rem; }
+  .btn-xl { font-size: clamp(1.1rem, 1.5vw, 1.6rem); }
+  .live-actions .btn { font-size: max(1.1rem, u(2.5)); }
+  .btn-pass { background: #111; color: #fff; }
+  .btn-hit { background: var(--accent); }
+  :is(.brand, .rules-head, .fame-name) { font-size: 1.3rem; }
+  .pick-name { font-size: 1.1rem; }
+  .pick-tile { border-left: 1rem solid transparent; border-image: repeating-linear-gradient(90deg, #f0531c 0 .35rem, #0a6fd6 .35rem .6rem, #18a558 .6rem .8rem, #ffd400 .8rem 1rem) 0 0 0 16; }
+  .board-row.is-first .board-bar span { background: repeating-linear-gradient(90deg, #f0531c 0 .7rem, #0a6fd6 .7rem 1.1rem, #18a558 1.1rem 1.8rem, #ffd400 1.8rem 2.2rem); }
+  .confetti i { width: .9rem; height: 6rem; background: #f0531c; &:nth-child(4n + 1) { background: #0a6fd6; } &:nth-child(4n + 2) { background: #18a558; } &:nth-child(4n + 3) { background: #ffd400; } }
+  .ready-name { animation: cin-revelar .6s ease-out backwards; }
+
+  // ---------- Ronda ----------
+  .live-panel { background: #fff; transition: background .3s, color .3s; }
+  .live-top { border-bottom: u(.35) solid; }
+  .live-team { color: var(--team); }
+  .is-hot .live-panel { background: #ffd400; .live-team, .live-score { color: #111; } }
+  .is-bomb .live-panel { background: #111; color: #fff; .live-team { color: #fff; } }
+  .live-flags { padding-top: u(.8); }
+  .live-plus { color: #111; -webkit-text-stroke: 0; }
+  .is-bomb .live-plus { color: #fff; }
+  .flag-streak { background: #111; color: #fff; }
+
+  .w-card { --slat: 3.2vw; mask-image: repeating-linear-gradient(90deg, #000 0 var(--slat), transparent var(--slat) 3vw); }
+  .w-line { font-family: var(--display); font-weight: 800; line-height: 1.06; }
+  .is-in { animation: cin-revelar .45s var(--dl) ease-out backwards; }
+  .is-hit { animation: cin-estallar .28s ease-in forwards; }
+  .is-pass { animation: cin-cerrar .24s ease-in forwards; }
+  .is-swap { display: none; }
+
+  .t-bars { display: flex; align-items: flex-end; gap: u(.5); height: u(6); padding: u(.6); background: #fff; &:empty { display: none; } }
+  .t-bars i { width: u(1.4); height: 55%; background: linear-gradient(90deg, var(--c1) 60%, var(--c2) 60%); animation: cin-crecer .5s cubic-bezier(.2, 1.6, .4, 1) backwards; transform-origin: bottom; &.is-double { height: 100%; } }
+
+  .countdown { background: repeating-linear-gradient(90deg, #f0531c 0 1.3vw, #0a6fd6 1.3vw 2.1vw, #18a558 2.1vw 3.4vw, #ffd400 3.4vw 4.2vw); }
+
+  .count-face {
+    width: u(46);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #fff;
+    font-weight: 800;
+
+    span { padding: 0 .05em; color: transparent; background: repeating-linear-gradient(#111 0 u(1.1), #fff u(1.1) u(1.7)); background-clip: text; -webkit-background-clip: text; animation: cin-numero .8s both; }
+    &.is-go { font-size: u(12); span { background: #111; background-clip: text; -webkit-background-clip: text; } }
+  }
+}
+
+@keyframes cin-respirar { 50% { transform: scaleX(.62); } }
+@keyframes cin-vibrar { 50% { transform: translateY(1.2vw) scaleX(.7); } }
+@keyframes cin-onda { from { transform: scale(.6); } to { transform: scale(5.4); border-width: 1px; } }
+@keyframes cin-barrido { 0% { clip-path: inset(0 0 0 100%); } 50% { clip-path: inset(0); } 100% { clip-path: inset(0 100% 0 0); } }
+@keyframes cin-revelar { from { --slat: 0px; transform: translateX(3vw); opacity: 0; } }
+@keyframes cin-cerrar { to { --slat: 0px; } }
+@keyframes cin-estallar { to { --slat: 0px; transform: scale(1.25); } }
+@keyframes cin-crecer { from { transform: scaleY(0); } }
+@keyframes cin-numero { from { transform: scale(1.7); background-position: 0 14vw; } }

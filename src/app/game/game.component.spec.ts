@@ -34,7 +34,8 @@ describe('GameComponent', () => {
 
     // WordsService se provee a nivel de componente, así que se reemplaza ahí.
     narrator = jasmine.createSpyObj('NarratorService', ['say']);
-    sound = jasmine.createSpyObj('SoundService', ['play', 'toggle', 'playMusic', 'stopMusic'], { muted: false, music: false });
+    sound = jasmine.createSpyObj('SoundService', ['play', 'toggle', 'playMusic', 'stopMusic', 'useTheme'], { muted: false, music: false });
+    sound.useTheme.and.resolveTo();
 
     await TestBed.configureTestingModule({ imports: [GameComponent], providers: [{ provide: SoundService, useValue: sound }, { provide: NarratorService, useValue: narrator }] })
       .overrideComponent(GameComponent, {
@@ -925,6 +926,104 @@ describe('GameComponent', () => {
       game.handleKeyDown(event);
       expect(sound.toggle).toHaveBeenCalledTimes(1);
     });
+  });
+
+  describe('tema y animaciones de la ronda', () => {
+    it('cada acierto y pase deja un momento nuevo con los puntos que cambió', fakeAsync(async () => {
+      game.config.streaks = true;
+      game.config.passMode = 'penalty';
+      await startWith('A', 'B');
+      begin();
+      expect(game.moment).toBeNull();
+      press('s'); // en cero, la penalización no baja más
+      expect(game.moment).toEqual(jasmine.objectContaining({ kind: 'pass', points: 0 }));
+      const ids = [game.moment!.id];
+      for (const points of [1, 1, 1, 2]) {
+        press('c');
+        expect(game.moment).toEqual(jasmine.objectContaining({ kind: 'hit', points }));
+        ids.push(game.moment!.id);
+      }
+      press('s');
+      expect(game.moment).toEqual(jasmine.objectContaining({ kind: 'pass', points: -1 }));
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(game.turnHits).toEqual([1, 1, 1, 2]);
+      tick(roundTime());
+      expect(game.moment).withContext('el siguiente turno empieza limpio').toBeNull();
+      expect(game.turnHits).toEqual([]);
+      finish();
+    }));
+
+    it('el tiempo que queda va de 1 a 0 y avisa en los últimos 10 s', fakeAsync(async () => {
+      await startWith('A', 'B');
+      expect(game.timeLeft).toBe(1);
+      begin();
+      tick(roundTime() / 2);
+      expect(game.timeLeft).toBeCloseTo(.5, 1);
+      expect(game.critical).toBeFalse();
+      tick(roundTime() / 2 - 10000);
+      expect(game.critical).toBeTrue();
+      game.pauseGame();
+      expect(game.critical).toBeFalse();
+      finish();
+    }));
+
+    it('avisa lo que logra cada acierto: robar, armar racha y tomar la punta', fakeAsync(async () => {
+      game.config.streaks = true;
+      game.config.steal = true;
+      await startWith('A', 'B');
+      begin();
+      press('c'); press('c');
+      expect(game.moment!.note).withContext('sin rival con puntos no hay punta que tomar').toBeUndefined();
+      press('c');
+      expect(game.moment!.note!.kind).toBe('streak');
+      press('s');
+      expect(game.moment!.note!.kind).toBe('lost');
+      expect(sound.play).toHaveBeenCalledWith('lost');
+      tick(roundTime());
+      expect(game.turnEnd).toBe('¡Tiempo! 3 aciertos');
+
+      begin();
+      expect(game.turnEnd).withContext('se quita al comenzar').toBeNull();
+      press('c');
+      expect(game.moment!.note!.kind).toBe('steal');
+      press('c'); press('c'); // 3 a 3: racha, todavía sin pasar
+      expect(game.moment!.note!.kind).toBe('streak');
+      expect(sound.play).not.toHaveBeenCalledWith('lead');
+      press('c');
+      expect(game.moment!.note!.kind).toBe('lead');
+      expect(sound.play).toHaveBeenCalledWith('lead');
+      press('c');
+      expect(game.moment!.note).withContext('ya iba de primero').toBeUndefined();
+      finish();
+    }));
+
+    it('la bomba queda marcada al acertarla y al pasarla', fakeAsync(async () => {
+      game.config.bomb = true;
+      await startWith('A', 'B');
+      begin();
+      for (const [key, bomb] of [['c', true], ['s', true], ['c', false], ['s', false]] as const) {
+        game.isBomb = bomb;
+        press(key);
+        expect(game.moment!.bomb).withContext(key).toBe(bomb);
+      }
+      finish();
+    }));
+
+    it('elegir tema a mitad de ronda la pausa y las teclas no juegan con el panel abierto', fakeAsync(async () => {
+      await startWith('A', 'B');
+      fixture.detectChanges();
+      begin();
+      game.openThemes();
+      expect(game.isPaused).toBeTrue();
+      press('b');
+      press('c');
+      expect(game.isPaused).toBeTrue();
+      expect(game.currentCouple!.score).toBe(0);
+      game.closeThemes();
+      press('b');
+      expect(game.isPaused).toBeFalse();
+      finish();
+    }));
   });
 
   it('renderiza la pantalla inicial', () => {

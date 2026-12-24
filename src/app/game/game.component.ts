@@ -4,6 +4,14 @@ import {WordsService} from "../words.service";
 import {musicTempo, SoundService} from "../sound.service";
 import {NARRATION, NarratorService} from "../narrator.service";
 import {RouletteComponent} from "../roulette/roulette.component";
+import {Moment, Note} from "../theme/moment";
+import {ReactionComponent} from "../theme/reaction.component";
+import {PipsComponent} from "../theme/pips.component";
+import {SceneComponent} from "../theme/scene.component";
+import {TallyComponent} from "../theme/tally.component";
+import {THEMES} from "../theme/themes";
+import {ThemeService} from "../theme/theme.service";
+import {WordCardComponent} from "../theme/word-card.component";
 import {initials, loadRoster, nextColor, racePosition, saveRoster} from "./team";
 import {Achievement, achievements, impossibleWords, TurnRecord} from "./summary";
 import {championRanking, clearHistory, GameRecord, loadHistory, recordGame} from "./history";
@@ -16,7 +24,7 @@ import {shuffle} from "../array.utils";
 import Swal from 'sweetalert2';
 import {
   activeRules, canPass, CHALLENGES, pickChallenge, RULE_INFO, RuleInfo, RuleInfoKey, baseSeconds, isLightning, DUEL_SECONDS, duelWinners, comebackSeconds, COMEBACK_SECONDS, COUNTDOWN_SECONDS, GameConfig, hitPoints, LAP_OPTIONS, loadConfig,
-  PASS_LIMIT, passPoints, rollBomb, ROUND_OPTIONS, saveConfig
+  PASS_LIMIT, passPoints, rollBomb, ROUND_OPTIONS, saveConfig, STREAK_FROM
 } from './game-rules';
 
 type Couple = { id: string; name: string; members?: string; score: number; color: string; };
@@ -37,7 +45,7 @@ const TEAM_NAMES = [
   styleUrls: ['./game.component.sass'],
   providers: [WordsService],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouletteComponent]
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouletteComponent, PipsComponent, ReactionComponent, SceneComponent, TallyComponent, WordCardComponent]
 })
 export class GameComponent implements OnInit {
   /**
@@ -89,6 +97,16 @@ export class GameComponent implements OnInit {
   /** Panel «Detalles» de una regla (null = cerrado). */
   info: RuleInfo | null = null;
   @ViewChild('infoDialog') infoDialog?: ElementRef<HTMLDialogElement>;
+  @ViewChild('themeDialog') themeDialog?: ElementRef<HTMLDialogElement>;
+  readonly THEMES = THEMES;
+  /** Partículas que saltan en cada acierto. */
+  readonly BURST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  /** Último acierto o pase del turno y puntos de cada acierto: alimentan las animaciones del tema. */
+  moment: Moment | null = null;
+  turnHits: number[] = [];
+  private momentId = 0;
+  /** Cómo terminó el último turno: aviso que baja un momento sobre la pantalla siguiente. */
+  turnEnd: string | null = null;
   /** Historial de turnos para el resumen final. */
   private turns: TurnRecord[] = [];
   private guessedThisTurn: string[] = [];
@@ -136,6 +154,9 @@ export class GameComponent implements OnInit {
   @HostListener('window:keydown', ['$event'])
   handleKeyDown(event: KeyboardEvent): void {
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
+      return;
+    }
+    if (this.themeDialog?.nativeElement.open) {
       return;
     }
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
@@ -188,6 +209,38 @@ export class GameComponent implements OnInit {
     if (event.target === this.infoDialog?.nativeElement) this.closeInfo();
   }
 
+  /** Elegir tema a mitad de ronda la pausa, para no perder tiempo. */
+  openThemes() {
+    this.pauseGame();
+    this.themeDialog?.nativeElement.showModal();
+  }
+
+  closeThemes() {
+    this.themeDialog?.nativeElement.close();
+  }
+
+  onThemesBackdrop(event: MouseEvent) {
+    if (event.target === this.themeDialog?.nativeElement) this.closeThemes();
+  }
+
+  /** Tiempo que queda del turno, de 0 a 1 (1 fuera de la ronda). */
+  get timeLeft(): number {
+    return this.isCouplePlaying ? Math.min(1, this.pausedTimeRemaining / (this.turnSeconds * 1000)) : 1;
+  }
+
+  /** Reloj de dominó: 12 pintas para todo el turno. */
+  get clockPips(): number {
+    return Math.ceil(this.timeLeft * 12);
+  }
+
+  get critical(): boolean {
+    return this.isCouplePlaying && !this.isPaused && this.pausedTimeRemaining <= 10000;
+  }
+
+  get hot(): boolean {
+    return this.isCouplePlaying && this.config.streaks && this.streak >= STREAK_FROM;
+  }
+
   get lightning(): boolean {
     return !this.duel && isLightning(this.config, this.lap);
   }
@@ -231,7 +284,8 @@ export class GameComponent implements OnInit {
     private wordsService: WordsService,
     private formBuilder: FormBuilder,
     public sound: SoundService,
-    private narrator: NarratorService) {
+    private narrator: NarratorService,
+    public themes: ThemeService) {
   }
 
   ngOnInit(): void {
@@ -421,6 +475,7 @@ export class GameComponent implements OnInit {
       return;
     }
     clearTimeout(this.countdownHide);
+    this.turnEnd = null;
     this.countdown = COUNTDOWN_SECONDS;
     this.countdownSub = timer(0, 1000).pipe(takeWhile(n => n <= COUNTDOWN_SECONDS)).subscribe(n => {
       this.countdown = COUNTDOWN_SECONDS - n;
@@ -502,6 +557,8 @@ export class GameComponent implements OnInit {
       }
       if (n === 0) {
         this.sound.play('timeUp');
+        const hits = this.turnHits.length;
+        this.turnEnd = '¡Tiempo!' + (this.duel ? '' : ` ${hits} ${hits === 1 ? 'acierto' : 'aciertos'}`);
         this.endRound();
         this.afterRound();
       }
@@ -571,13 +628,19 @@ export class GameComponent implements OnInit {
   correctWord() {
     const couple = this.currentCouple as Couple;
     if (this.duel) {
-      this.duel.times.set(couple.id, Date.now() - this.turnStartedAt);
+      const ms = Date.now() - this.turnStartedAt;
+      this.duel.times.set(couple.id, ms);
+      this.turnEnd = `¡Adivinada en ${(ms / 1000).toFixed(1).replace('.', ',')} s!`;
       this.sound.play('hit');
       this.endRound();
       this.afterRound();
       return;
     }
-    couple.score += hitPoints(this.config, this.streak, this.isBomb) * (this.lightning ? 2 : 1);
+    const points = hitPoints(this.config, this.streak, this.isBomb) * (this.lightning ? 2 : 1);
+    const note = this.hitNote(couple, points);
+    couple.score += points;
+    this.turnHits = [...this.turnHits, points];
+    this.moment = { id: ++this.momentId, kind: 'hit', points, bomb: this.isBomb, note };
     this.sound.play(this.isBomb ? 'bombHit' : 'hit', this.streak);
     this.guessedThisTurn.push(this.words[0]);
     this.streak++;
@@ -585,8 +648,23 @@ export class GameComponent implements OnInit {
     if (this.config.streaks && this.streak === 3) {
       this.sound.play('streak');
     }
+    if (note?.kind === 'lead') {
+      this.sound.play('lead');
+    }
     this.dropWord();
     this.announceWord();
+  }
+
+  /** Lo más importante que logra este acierto, además de los puntos: tomar la punta, armar racha o robar. */
+  private hitNote(couple: Couple, points: number): Note | undefined {
+    const best = Math.max(0, ...this.standings.filter(c => c !== couple).map(c => c.score));
+    if (best > 0 && couple.score <= best && couple.score + points > best) {
+      return { kind: 'lead', text: '¡Al frente!' };
+    }
+    if (this.config.streaks && this.streak + 1 === STREAK_FROM) {
+      return { kind: 'streak', text: `¡${this.themes.current.streak}!` };
+    }
+    return this.stolenWordFrom ? { kind: 'steal', text: '¡Robada!' } : undefined;
   }
 
   passWord() {
@@ -600,8 +678,13 @@ export class GameComponent implements OnInit {
       return;
     }
     const couple = this.currentCouple as Couple;
-    couple.score = Math.max(0, couple.score + passPoints(this.config, this.isBomb));
+    const before = couple.score;
+    couple.score = Math.max(0, before + passPoints(this.config, this.isBomb));
+    this.moment = { id: ++this.momentId, kind: 'pass', points: couple.score - before, bomb: this.isBomb, note: this.hot ? { kind: 'lost', text: 'Se cortó la racha' } : undefined };
     this.sound.play(this.isBomb ? 'bombPass' : 'pass');
+    if (this.hot) {
+      this.sound.play('lost');
+    }
     this.streak = 0;
     this.passesUsed++;
     this.passedThisTurn.push(this.words[0]);
@@ -641,6 +724,8 @@ export class GameComponent implements OnInit {
     this.narrate((this.duel ? NARRATION.duel() + ' ' : '') + NARRATION.turn(this.currentCouple.name));
     this.streak = 0;
     this.passesUsed = 0;
+    this.moment = null;
+    this.turnHits = [];
     this.bonusSeconds = comebackSeconds(this.config, this.lap, this.currentCouple, this.standings);
     this.turnSeconds = baseSeconds(this.config, this.lap) + this.bonusSeconds;
     if (this.duel) {
@@ -668,6 +753,7 @@ export class GameComponent implements OnInit {
 
   private clearTurnState() {
     this.sound.stopMusic();
+    this.turnEnd = null;
     this.countdownSub?.unsubscribe();
     clearTimeout(this.countdownHide);
     this.countdown = null;

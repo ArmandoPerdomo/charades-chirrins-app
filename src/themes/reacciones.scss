@@ -1,0 +1,213 @@
+// Reacciones cortas a lo que pasa en la partida. Comunes a todos los temas; cada uno pone sus objetos:
+// el dibujo de la bomba (.g-sprite) y la forma de las partículas (.g-p).
+@use 'u' as *;
+
+app-reaction { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.g-burst, .turn-end { pointer-events: none; }
+
+// ---------- Partículas ----------
+.g-burst { position: absolute; left: 50%; top: 50%; z-index: 4; }
+
+.g-p {
+  position: absolute;
+  width: u(1.5);
+  height: u(1.5);
+  margin: u(-.75);
+  border-radius: 50%;
+  background: var(--g);
+  animation: g-volar .75s cubic-bezier(.1, .7, .4, 1) both;
+
+  @for $n from 1 through 16 {
+    &:nth-child(#{$n}) { --a: #{$n * 137.5deg}; --d: #{u(9 + $n * 5 % 9)}; }
+  }
+
+  &:nth-child(4n) { --g: #d3341f; }
+  &:nth-child(4n + 1) { --g: #ffc928; }
+  &:nth-child(4n + 2) { --g: #1f9a58; }
+  &:nth-child(4n + 3) { --g: #1f74d0; }
+}
+
+:root[data-theme='nevera'] .g-p { box-shadow: inset 0 u(-.3) 0 rgba(0, 0, 0, .28); }
+:root[data-theme='beisbol'] .g-p { background: url('img/pelota.svg') center / contain; width: u(2); height: u(2); }
+:root[data-theme='domino'] .g-p { width: u(1.5); height: u(2.6); border-radius: u(.3); background: radial-gradient(circle at 50% 27%, #1c1a19 u(.28), transparent u(.3)), radial-gradient(circle at 50% 73%, #1c1a19 u(.28), transparent u(.3)), #fdf7e4; box-shadow: 0 u(.2) 0 #cdbf97; }
+:root[data-theme='cinetico'] .g-p { width: u(3.2); height: u(.8); border-radius: 0; }
+:root[data-theme='navidad'] .g-p { box-shadow: 0 0 u(1) var(--g); &:nth-child(3n) { background: url('img/estrella.svg') center / contain; box-shadow: none; width: u(2.4); height: u(2.4); } }
+
+// ---------- La bomba: a la derecha del reloj ----------
+.g-bomb, .g-blast {
+  position: absolute;
+  left: calc(50% + #{u(12.5)});
+  top: u(.6);
+  width: u(8);
+  height: u(8);
+}
+
+.g-sprite { position: absolute; inset: 0; background: url('img/bomba.svg') center / contain no-repeat; }
+:root[data-theme='beisbol'] .g-sprite { background-image: url('img/pelota-fuego.svg'); }
+:root[data-theme='domino'] .g-sprite { background-image: url('img/cochina.svg'); }
+:root[data-theme='navidad'] .g-sprite { background-image: url('img/tumbarrancho.svg'); }
+
+.g-bomb {
+  animation: g-rodar .55s .45s cubic-bezier(.3, 1.3, .5, 1) backwards;
+  .g-sprite { animation: g-latir .5s 1s ease-in-out infinite; }
+}
+
+.g-spark {
+  position: absolute;
+  right: 8%;
+  top: 3%;
+  width: 24%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, #fff 20%, #ffd23c 45%, #f0641e 80%);
+  clip-path: polygon(50% 0, 60% 35%, 95% 20%, 68% 50%, 100% 75%, 62% 65%, 50% 100%, 38% 65%, 0 75%, 32% 50%, 5% 20%, 40% 35%);
+  animation: g-chispa .18s steps(2) infinite;
+}
+:root:is([data-theme='domino'], [data-theme='beisbol']) .g-spark { display: none; }
+
+.is-defused .g-sprite { animation: g-desactivar .7s forwards; }
+.is-boom {
+  .g-flash {
+    position: absolute;
+    inset: -45%;
+    background: radial-gradient(circle, #fff8d8 18%, #ffcf3c 40%, #f0641e 62%);
+    clip-path: polygon(50% 0, 59% 28%, 82% 9%, 74% 37%, 100% 40%, 78% 55%, 95% 80%, 67% 72%, 63% 100%, 48% 76%, 28% 97%, 30% 70%, 3% 74%, 23% 53%, 0 33%, 29% 34%, 22% 7%, 43% 27%);
+    animation: g-explotar .45s ease-out both;
+  }
+
+  .g-puff {
+    position: absolute;
+    inset: 15%;
+    border-radius: 50%;
+    background: #6d6a70;
+    animation: g-humo .9s .12s ease-out both;
+
+    @for $n from 1 through 5 { &:nth-child(#{$n}) { --x: #{u(($n - 3) * 3.4)}; --y: #{u(-3 - $n * 2 % 5)}; } }
+    &:nth-child(even) { background: #98949b; }
+  }
+}
+
+// La pantalla acusa el golpe; no se usa transform para no pelear con las animaciones de cada tema
+.live-stage.boom-a { animation: g-sacudir-a .4s; }
+.live-stage.boom-b { animation: g-sacudir-b .4s; }
+
+// ---------- Avisos: a la derecha del reloj; si ahí está la bomba, a la izquierda ----------
+:root[data-theme] {
+  .g-note {
+    position: absolute;
+    left: calc(50% + #{u(12)});
+    top: u(2.2);
+    padding: .3em .8em;
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-radius: var(--radius);
+    font-family: var(--display);
+    font-size: max(1.1rem, u(2.1));
+    line-height: 1.2;
+    white-space: nowrap;
+    animation: g-aviso 1.7s both;
+  }
+
+  app-reaction:has(.g-bomb, .g-blast) .g-note { left: auto; right: calc(50% + #{u(11)}); }
+
+  .g-note.is-lost {
+    background: none;
+    padding: 0;
+    animation: none;
+
+    b {
+      display: block;
+      padding: .3em .8em;
+      background: var(--ink-3);
+      color: var(--bone);
+      border-radius: var(--radius);
+      clip-path: polygon(0 0, 54% 0, 46% 35%, 55% 62%, 48% 100%, 0 100%);
+      animation: g-partir-a 1.3s ease-in both;
+    }
+
+    b + b { position: absolute; inset: 0; clip-path: polygon(54% 0, 100% 0, 100% 100%, 48% 100%, 55% 62%, 46% 35%); animation-name: g-partir-b; }
+  }
+
+  .g-note.is-steal { animation-name: g-robar; }
+  .g-note.is-streak::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--accent); animation: g-eco .6s 3 ease-out; }
+
+  .g-crown { position: absolute; left: 50%; top: u(-2.6); width: u(5); aspect-ratio: 100 / 70; margin-left: u(-2.5); background: url('img/corona.svg') center / contain no-repeat; animation: g-corona .55s .15s cubic-bezier(.4, 1.8, .6, 1) both; }
+
+  // ---------- Botones: también se hunden al usar el teclado o el clicker ----------
+  .live-actions .press-a { animation: g-pulsar-a .28s; }
+  .live-actions .press-b { animation: g-pulsar-b .28s; }
+  .live-actions .is-locked { animation: g-trancar .4s; }
+
+  // ---------- Fin del turno ----------
+  .turn-end {
+    position: fixed;
+    left: 50%;
+    top: 0;
+    z-index: 9;
+    padding: .5em 1.3em .45em;
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-radius: 0 0 var(--radius) var(--radius);
+    font-family: var(--display);
+    font-size: max(1.5rem, u(3.4));
+    line-height: 1.1;
+    white-space: nowrap;
+    animation: g-telon 2.2s both;
+  }
+
+  // ---------- Ruleta ----------
+  app-roulette {
+    &::before, &::after {
+      content: '';
+      position: absolute;
+      top: .37em;
+      z-index: 2;
+      width: .45em;
+      height: .5em;
+      background: var(--accent);
+      clip-path: polygon(0 0, 100% 50%, 0 100%);
+    }
+
+    &::before { left: -.6em; }
+    &::after { right: -.6em; scale: -1 1; }
+    &:has(.is-rolling)::before, &:has(.is-rolling)::after { animation: g-tope .11s 20 alternate; }
+    .g-burst { font-size: 1rem; }
+  }
+
+  .reel.is-rolling ul { animation: g-girar 2.4s linear; }
+  .reel.is-done { animation: g-caer .5s cubic-bezier(.3, 1.8, .5, 1); }
+  .ready:has(.reel.is-done) .btn-xl { animation: g-listo .5s cubic-bezier(.3, 1.8, .5, 1); }
+  .ready-bonus { animation: g-listo .6s .5s cubic-bezier(.3, 1.8, .5, 1) backwards; }
+
+  @media (max-width: 700px) {
+    .g-bomb, .g-blast { left: calc(50% - #{u(10)}); top: auto; bottom: 1rem; width: u(20); height: u(20); }
+    .g-note, app-reaction:has(.g-bomb, .g-blast) .g-note { right: auto; left: 50%; top: 9rem; translate: -50% 0; }
+  }
+}
+
+@keyframes g-volar {
+  from { transform: rotate(var(--a)) translateX(0) scale(.3); }
+  60% { opacity: 1; }
+  to { transform: rotate(var(--a)) translateX(var(--d)) scale(.7); opacity: 0; }
+}
+@keyframes g-rodar { from { transform: translateX(40vw) rotate(540deg); } }
+@keyframes g-latir { 50% { scale: 1.1; } }
+@keyframes g-chispa { 50% { rotate: 35deg; scale: 1.35; } }
+@keyframes g-desactivar { 25% { transform: scale(1.2); } 45% { transform: none; filter: grayscale(1); } to { transform: translateY(30%) scale(.4); filter: grayscale(1); opacity: 0; } }
+@keyframes g-explotar { 0% { transform: scale(.2); } 45% { transform: scale(1.1); opacity: 1; } to { transform: scale(1.25) rotate(12deg); opacity: 0; } }
+@keyframes g-humo { from { transform: scale(.3); opacity: .95; } to { transform: translate(var(--x), var(--y)) scale(1.3); opacity: 0; } }
+@keyframes g-sacudir-a { 20% { translate: -.8vw .4vw; } 40% { translate: .7vw -.4vw; } 60% { translate: -.4vw .2vw; } 80% { translate: .2vw 0; } }
+@keyframes g-sacudir-b { 20% { translate: .8vw .4vw; } 40% { translate: -.7vw -.4vw; } 60% { translate: .4vw .2vw; } 80% { translate: -.2vw 0; } }
+@keyframes g-aviso { 0% { transform: scale(.3); opacity: 0; } 12% { transform: scale(1.12); opacity: 1; } 20%, 82% { transform: none; opacity: 1; } 100% { transform: translateY(-40%); opacity: 0; } }
+@keyframes g-robar { 0% { transform: translateX(-45vw) skewX(18deg); } 22% { transform: translateX(6%) skewX(-6deg); } 30%, 82% { transform: none; opacity: 1; } 100% { transform: translateY(-40%); opacity: 0; } }
+@keyframes g-partir-a { 0%, 35% { transform: none; opacity: 1; } to { transform: translate(-18%, 160%) rotate(-24deg); opacity: 0; } }
+@keyframes g-partir-b { 0%, 35% { transform: none; opacity: 1; } to { transform: translate(18%, 180%) rotate(28deg); opacity: 0; } }
+@keyframes g-eco { from { opacity: .7; } to { scale: 1.35 1.9; opacity: 0; } }
+@keyframes g-corona { from { transform: translateY(-16vh) rotate(-30deg); opacity: 0; } }
+@keyframes g-pulsar-a { 35% { scale: .93; } }
+@keyframes g-pulsar-b { 35% { scale: .93; } }
+@keyframes g-trancar { 20%, 60% { translate: -.5vw 0; } 40%, 80% { translate: .5vw 0; } }
+@keyframes g-telon { 0% { transform: translate(-50%, -110%); } 14%, 80% { transform: translate(-50%, 0); } 100% { transform: translate(-50%, -110%); } }
+@keyframes g-tope { from { rotate: -14deg; } to { rotate: 14deg; } }
+@keyframes g-girar { 0%, 45% { filter: blur(.07em); } 80%, 100% { filter: none; } }
+@keyframes g-caer { from { scale: 1.14; } }
+@keyframes g-listo { from { scale: 1.12; } }

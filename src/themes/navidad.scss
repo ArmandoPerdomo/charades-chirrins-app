@@ -1,0 +1,206 @@
+// Navidad en Caracas: noche al pie del Ávila. La guirnalda es el reloj; acertar lanza cohetes y pasar trae un apagón.
+@use 'u' as *;
+
+:root[data-theme='navidad'] {
+  color-scheme: dark;
+  --ink: #14213d;
+  --ink-2: #1e3056;
+  --ink-3: #2c4270;
+  --line: #48608f;
+  --bone: #fff3d6;
+  --mute: #c3cbe0;
+  --accent: #ffcc4d;
+  --accent-ink: #14213d;
+  --accent-hi: #ffdd85;
+  --hit: #ffcc4d;
+  --hit-ink: #14213d;
+  --miss: #ff9f8f;
+  --display: Caprasimo, 'Atkinson Hyperlegible', serif;
+  --radius: .7rem;
+  --ds: .7;
+  --sheet-radius: 1.2rem;
+  --sheet-border: .2rem solid var(--accent);
+  --luz0: #ff6b57;
+  --luz1: #ffcc4d;
+  --luz2: #5fd08a;
+  --luz3: #6cb8ff;
+
+  // ---------- Fondo ----------
+  app-scene { background: linear-gradient(#0b1430, #1d2a55 55%, #5a3b63 82%, #a65b55); }
+
+  .s-star { left: 2.5%; top: 34%; width: u(4.4); aspect-ratio: 1; background: url('img/estrella.svg') center / contain no-repeat; animation: nav-titilar 3s ease-in-out infinite; }
+
+  .s-avila {
+    inset: auto 0 0;
+    height: u(34);
+    background: linear-gradient(#17323f, #0e222e);
+    clip-path: polygon(0 58%, 9% 46%, 17% 51%, 28% 33%, 37% 40%, 48% 22%, 57% 30%, 68% 17%, 77% 24%, 93% 2%, 100% 14%, 100% 100%, 0 100%);
+  }
+
+  // La Cruz del Ávila
+  .s-cross {
+    left: calc(93% - #{u(1)});
+    bottom: u(33);
+    width: u(2);
+    height: u(3.6);
+    background: linear-gradient(#fff3d0, #fff3d0) 50% 0 / 24% 100% no-repeat, linear-gradient(#fff3d0, #fff3d0) 0 26% / 100% 14% no-repeat;
+    filter: drop-shadow(0 0 u(.7) #ffd76e);
+  }
+
+  .s-city {
+    inset: auto 0 0;
+    height: u(13);
+    background:
+      radial-gradient(circle, #ffd98a 0 16%, transparent 19%) 0 100% / u(2.3) u(2.7),
+      radial-gradient(circle, #ffb35c 0 9%, transparent 11%) u(1.1) u(.8) / u(3.7) u(4.3),
+      radial-gradient(circle, #cfe0ff 0 8%, transparent 10%) u(2) u(1.9) / u(5.3) u(3.1),
+      linear-gradient(#0a1524, #0a1524);
+    clip-path: polygon(0 40%, 6% 40%, 6% 15%, 12% 15%, 12% 50%, 19% 50%, 19% 28%, 26% 28%, 26% 55%, 34% 55%, 34% 8%, 40% 8%, 40% 42%, 48% 42%, 48% 22%, 55% 22%, 55% 52%, 63% 52%, 63% 0, 68% 0, 68% 36%, 76% 36%, 76% 18%, 83% 18%, 83% 48%, 91% 48%, 91% 26%, 100% 26%, 100% 100%, 0 100%);
+  }
+
+  .s-lights {
+    inset: 3.6rem 0 auto;
+    height: u(5);
+
+    b {
+      position: absolute;
+      left: calc(var(--i) * 25%);
+      top: u(-2.2);
+      width: 25%;
+      height: u(4.6);
+      border-bottom: u(.22) solid #0a1524;
+      border-radius: 50%;
+    }
+
+    i {
+      position: absolute;
+      left: calc((var(--i) + .5) * 3.125%);
+      top: calc(var(--y) * #{u(2.3)});
+      width: u(1.3);
+      height: u(1.9);
+      margin-left: u(-.65);
+      border-radius: 45% 45% 50% 50%;
+      background: var(--c);
+      box-shadow: 0 0 u(1.3) var(--c);
+      transition: background .5s, box-shadow .5s;
+
+      &.off { background: #2a3452; box-shadow: none; }
+    }
+
+    &.luz-a i:not(.off) { animation: nav-luz-a .28s 3; }
+    &.luz-b i:not(.off) { animation: nav-luz-b .28s 3; }
+  }
+
+  @for $k from 0 through 3 { app-scene .k#{$k} { --c: var(--luz#{$k}); } }
+
+  app-scene.is-critical .s-lights i:not(.off) { animation: nav-luz-a .5s infinite; }
+  app-scene.is-hot .s-star { animation-duration: .7s; }
+  app-scene.is-paused .s-lights i { background: #2a3452; box-shadow: none; }
+
+  // Cohete: un aro de chispas que se abre en el cielo
+  .s-rocket {
+    left: calc(10% + var(--n) * 19%);
+    top: calc(14% + var(--n) * var(--n) * 1.4%);
+    width: u(17);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: repeating-conic-gradient(var(--c) 0 5deg, transparent 5deg 20deg);
+    mask: radial-gradient(circle, transparent 38%, #000 46%, #000 62%, transparent 70%);
+    animation: nav-cohete .9s calc(var(--n) * 60ms) ease-out both;
+
+    &.is-loop { animation: nav-cohete 2.4s calc(var(--n) * 550ms) ease-out infinite both; }
+  }
+
+  // Pasar: se va la luz un instante
+  .s-blackout { inset: 0; background: #050914; animation: nav-apagon .75s linear forwards; }
+
+  // ---------- Piezas ----------
+  .awards li { background: var(--ink-2); border-color: var(--accent); }
+  .pick-tile { border-bottom: .3rem solid var(--ink-3); }
+  .pick-cell:nth-child(4n + 1) .pick-tile { border-color: var(--luz0); }
+  .pick-cell:nth-child(4n + 2) .pick-tile { border-color: var(--luz1); }
+  .pick-cell:nth-child(4n + 3) .pick-tile { border-color: var(--luz2); }
+  .pick-cell:nth-child(4n) .pick-tile { border-color: var(--luz3); }
+  .pick-name { font-size: 1.25rem; }
+  .rules-head { font-size: 1.5rem; }
+  .btn-pass { background: #1f6b48; color: #fff; }
+  .btn-hit { background: #c8273a; color: #fff; }
+  .ready-name { animation: nav-prender .6s backwards; }
+
+  .confetti i {
+    width: 2.8rem;
+    height: 2.6rem;
+    background: url('img/hallaca.svg') center / contain no-repeat;
+
+    &:nth-child(4n + 1) { background-image: url('img/estrella.svg'); }
+    &:nth-child(4n + 2) { background-image: url('img/pan-jamon.svg'); }
+    &:nth-child(4n + 3) { background-image: url('img/maraca.svg'); }
+  }
+
+  // ---------- Ronda ----------
+  .live { padding-top: u(3.6); }
+  .live-team { color: var(--team); }
+  .live-clock { padding: .16em .45em .1em; border-radius: 9em; background: var(--accent); color: var(--accent-ink); }
+  .is-critical .live-clock { background: #c8273a; color: #fff; animation: nav-campana .4s infinite; }
+  .live-score b { color: var(--accent); }
+
+  .w-line { font-family: var(--display); font-weight: 400; line-height: 1.2; }
+
+  .w-ch {
+    display: inline-block;
+    color: color-mix(in srgb, var(--c) 45%, #fff);
+    text-shadow: 0 0 .1em var(--c), 0 0 .32em var(--c);
+
+    &.k0 { --c: #ff5a45; }
+    &.k1 { --c: #ffb72e; }
+    &.k2 { --c: #35c070; }
+    &.k3 { --c: #4ba3ff; }
+    &.k4 { --c: #e86bc0; }
+  }
+
+  .is-bomb .w-ch { --c: #ff5a1f; color: #ffd9a0; }
+  .is-in .w-ch { animation: nav-prender .4s calc(var(--i) * 22ms + var(--dl)) backwards; }
+  .is-hit .w-ch { animation: nav-elevar .6s calc(var(--i) * 10ms) cubic-bezier(.5, -.3, .8, .6) forwards; }
+  .is-pass .w-ch { animation: nav-apagar .4s calc(var(--q) * 160ms) forwards; }
+  .is-swap { display: none; }
+
+  .t-food {
+    display: flex;
+    gap: u(.5);
+
+    i {
+      width: u(5.2);
+      aspect-ratio: 64 / 60;
+      background: url('img/hallaca.svg') center / contain no-repeat;
+      animation: nav-servir .45s .3s cubic-bezier(.3, 1.7, .5, 1) backwards;
+
+      &.is-double { background-image: url('img/pan-jamon.svg'); }
+    }
+  }
+
+  .countdown { background: radial-gradient(circle, #33457c, #0b1430 70%); }
+
+  .count-face {
+    width: u(48);
+    aspect-ratio: 1;
+    padding-top: .12em;
+    background: url('img/estrella.svg') center / contain no-repeat;
+    color: #14213d;
+    font-size: u(17);
+    animation: nav-estrella .5s cubic-bezier(.3, 1.6, .5, 1) backwards;
+
+    &.is-go { font-size: u(9); }
+  }
+}
+
+@keyframes nav-titilar { 50% { scale: .82; opacity: .7; } }
+@keyframes nav-luz-a { 50% { opacity: .2; } }
+@keyframes nav-luz-b { 50% { opacity: .2; } }
+@keyframes nav-cohete { 0% { scale: 0; opacity: 0; } 15% { opacity: 1; } 65% { opacity: 1; } 100% { scale: 1.15; opacity: 0; } }
+@keyframes nav-apagon { 0%, 18%, 34% { opacity: 0; } 10%, 26%, 60% { opacity: .82; } 100% { opacity: 0; } }
+@keyframes nav-prender { 0%, 50% { opacity: 0; } 30%, 70% { opacity: .8; } }
+@keyframes nav-elevar { 25% { transform: scale(1.15); } to { transform: translateY(-85vh) scale(.3); opacity: 0; } }
+@keyframes nav-apagar { 0% { opacity: 1; } 25% { opacity: .2; } 45% { opacity: .9; } to { opacity: 0; transform: translateY(.12em); filter: grayscale(1); } }
+@keyframes nav-servir { from { transform: translateY(-14vh) rotate(-30deg); opacity: 0; } }
+@keyframes nav-campana { 25% { rotate: -4deg; } 75% { rotate: 4deg; } }
+@keyframes nav-estrella { from { transform: scale(.2) rotate(-90deg); opacity: 0; } }

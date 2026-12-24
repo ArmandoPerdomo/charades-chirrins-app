@@ -1,3 +1,5 @@
+<app-scene [theme]="themes.current.id" [time]="timeLeft" [moment]="moment" [paused]="isCouplePlaying && isPaused" [bomb]="isCouplePlaying && isBomb && !isPaused"
+  [hot]="hot" [critical]="critical" [party]="roundEnded && !!winner" />
 <div class="app">
   <header class="bar">
     <h1 class="brand"><span class="brand-mark">Chirrins</span> Charadas</h1>
@@ -9,6 +11,7 @@
         }
         <span class="tag tag-mono">Turno {{ endingCouples.length + 1 }}/{{ endingCouples.length + startingCouples.length + 1 }}</span>
       }
+      <button class="sound-toggle theme-toggle" aria-haspopup="dialog" (click)="openThemes()">Cambiar tema</button>
       <button class="sound-toggle music-toggle" [class.is-muted]="!sound.music || sound.muted" [attr.aria-pressed]="sound.music"
         [disabled]="sound.muted" (click)="sound.toggleMusic()">
         Música {{ sound.music ? 'activada' : 'apagada' }}
@@ -109,7 +112,7 @@
           <ol class="roster-list">
             @for (couple of startingCouples; track couple.id; let i = $index) {
               <li class="roster-item">
-                <span class="mono" [style.background]="couple.color">{{ initials(couple.name) }}</span>
+                <span class="mono" [style.background]="themes.teamColor(couple.color)">{{ initials(couple.name) }}</span>
                 <span class="roster-name">{{ couple.name }}@if (couple.members) {
                   <small>{{ couple.members }}</small>
                 }</span>
@@ -252,7 +255,7 @@
 }
 
 @if (gameStarted) {
-  <main class="game" [style.--team]="currentCouple?.color">
+  <main class="game" [style.--team]="currentCouple && themes.teamColor(currentCouple.color)">
     <!-- Paso 2: categoría -->
     @if (!hasSelectedCategory) {
       <section class="pick">
@@ -321,7 +324,7 @@
     <!-- Antes de la ronda -->
     @if (currentCouple && hasSelectedCategory && !roundEnded && !isCouplePlaying) {
       <section class="ready">
-        <p class="eyebrow"><span class="mono" [style.background]="currentCouple.color">{{ initials(currentCouple.name) }}</span> Turno de</p>
+        <p class="eyebrow"><span class="mono" [style.background]="themes.teamColor(currentCouple.color)">{{ initials(currentCouple.name) }}</span> Turno de</p>
         <h2 class="display ready-name">{{ currentCouple.name }}</h2>
         @if (currentCouple.members) {
           <p class="ready-members">{{ currentCouple.members }}</p>
@@ -362,7 +365,7 @@
               <li [class.is-current]="couple === currentCouple">
                 <span class="race-name">{{ couple.name }}</span>
                 <span class="race-track" aria-hidden="true">
-                  <i class="race-runner" [attr.data-ini]="initials(couple.name)" [style.background]="couple.color"
+                  <i class="race-runner" [attr.data-ini]="initials(couple.name)" [style.background]="themes.teamColor(couple.color)"
                   [style.left.%]="racePosition(couple.score, standings[0].score)" [style.animation-delay.ms]="i * 80"></i>
                 </span>
                 <b>{{ couple.score }}</b>
@@ -376,73 +379,99 @@
     @if (countdown !== null) {
       <div class="countdown" aria-live="assertive">
         @for (n of [countdown]; track n) {
-          <span [class.is-go]="n === 0">{{ n || '¡YA!' }}</span>
+          <div class="count-face" [class.is-go]="n === 0">
+            <span>{{ n || '¡YA!' }}</span>
+            @if (themes.current.id === 'domino' && n) {
+              <app-pips [n]="n" /><app-pips [n]="n" />
+            }
+          </div>
         }
       </div>
+    }
+    @if (turnEnd) {
+      <p class="turn-end" aria-hidden="true">{{ turnEnd }}</p>
     }
     <!-- Ronda en vivo -->
     @if (isCouplePlaying) {
       <section class="live" [class.is-lightning]="lightning"
         [class.is-paused]="isPaused"
         [class.is-bomb]="isBomb && !isPaused"
-        [class.is-critical]="!isPaused && pausedTimeRemaining <= 10000">
-        <div class="live-progress">
-          <span [style.width.%]="pausedTimeRemaining / (turnSeconds * 10)"></span>
-        </div>
-        <div class="live-top">
-          <span class="live-team">{{ currentCouple?.name }}</span>
-          <span class="live-clock">{{ timer$ | async | date:'m:ss' }}</span>
-          <span class="live-score">
-            <small>Puntos</small>
-            @for (s of [currentCouple?.score]; track s) {
-              <b>{{ s }}</b>
-            }
-          </span>
-        </div>
-        <div class="live-stage">
-          @if (!isPaused) {
+        [class.is-hot]="hot"
+        [class.is-critical]="critical"
+        [style.--t]="timeLeft">
+        <div class="live-door" [class.hit-a]="moment?.kind === 'hit' && moment!.id % 2" [class.hit-b]="moment?.kind === 'hit' && !(moment!.id % 2)">
+          <div class="live-panel">
+            <div class="live-progress"><span></span></div>
+            <div class="live-top">
+              <span class="live-team">{{ currentCouple?.name }}</span>
+              <span class="live-time">
+                <span class="live-clock">{{ timer$ | async | date:'m:ss' }}</span>
+                @if (themes.current.id === 'domino') {
+                  <app-pips [n]="clockPips" /><app-pips [n]="clockPips - 6" />
+                }
+              </span>
+              <span class="live-score">
+                <small>Puntos</small>
+                @for (s of [currentCouple?.score]; track s) {
+                  <b>{{ s }}</b>
+                }
+              </span>
+            </div>
             <p class="live-flags">
-              @if (duel) {
-                <span class="flag flag-lightning">Muerte súbita · una palabra</span>
-              }
-              @if (lightning) {
-                <span class="flag flag-lightning">Relámpago · ×2</span>
-              }
-              <span class="flag flag-mode">{{ mode.name }}</span>
-              @if (isBomb) {
-                <span class="flag flag-bomb">Palabra bomba · +3 / −2</span>
-              }
-              @if (config.streaks && streak >= 3) {
-                <span class="flag flag-streak">Racha · cada acierto ×2</span>
-              }
-              @if (challenge) {
-                <span class="flag flag-challenge">Reto · {{ challenge }}</span>
-              }
-              @if (stolenWordFrom) {
-                <span class="flag flag-stolen">Robada · la pasó {{ stolenWordFrom }}</span>
+              @if (!isPaused) {
+                @if (duel) {
+                  <span class="flag flag-lightning">Muerte súbita · una palabra</span>
+                }
+                @if (lightning) {
+                  <span class="flag flag-lightning">Relámpago · ×2</span>
+                }
+                <span class="flag flag-mode">{{ mode.name }}</span>
+                @if (isBomb) {
+                  <span class="flag flag-bomb">{{ themes.current.bomb }} · +3 / −2</span>
+                }
+                @if (hot) {
+                  <span class="flag flag-streak">{{ themes.current.streak }} · cada acierto ×2</span>
+                }
+                @if (challenge) {
+                  <span class="flag flag-challenge">Reto · {{ challenge }}</span>
+                }
+                @if (stolenWordFrom) {
+                  <span class="flag flag-stolen">Robada · la pasó {{ stolenWordFrom }}</span>
+                }
               }
             </p>
-          }
-          @if (isPaused) {
-            <p class="live-word live-word-paused">En pausa</p>
-          }
-          @if (!isPaused) {
-            @for (word of [words[0]]; track word) {
-              <p class="live-word">{{ word }}</p>
-            }
-          }
-        </div>
-        <div class="live-actions">
-          <button class="btn btn-pass" (click)="passWord()" [disabled]="isPaused || !canPassWord">
-            <kbd>S</kbd> Pasar
-            @if (config.passMode === 'limit') {
-              <small>{{ PASS_LIMIT - passesUsed }} restantes</small>
-            }
-            @if (config.passMode === 'penalty') {
-              <small>−1</small>
-            }
-          </button>
-          <button class="btn btn-hit" (click)="correctWord()" [disabled]="isPaused"><kbd>C</kbd> Acertó</button>
+            <app-reaction [moment]="moment" [bomb]="isBomb && !isPaused" />
+            <div class="live-stage" [class.boom-a]="moment?.kind === 'pass' && moment!.bomb && moment!.id % 2" [class.boom-b]="moment?.kind === 'pass' && moment!.bomb && !(moment!.id % 2)">
+              <p class="live-word" [class.live-word-paused]="isPaused">{{ isPaused ? 'En pausa' : words[0] }}</p>
+              <app-word-card [word]="isPaused ? 'En pausa' : words[0]" [bomb]="isBomb && !isPaused" [moment]="moment" [theme]="themes.current" />
+              @for (m of [moment]; track m?.id) {
+                @if (m?.kind === 'hit' && themes.current.id === 'beisbol') {
+                  <i class="s-ball" aria-hidden="true"></i>
+                }
+                @if (m?.kind === 'hit') {
+                  <div class="g-burst" aria-hidden="true">
+                    @for (n of BURST; track n) {<i class="g-p"></i>}
+                  </div>
+                }
+                @if (m?.points) {
+                  <span class="live-plus" aria-hidden="true">{{ m!.points > 0 ? '+' : '−' }}{{ m!.points > 0 ? m!.points : -m!.points }}</span>
+                }
+              }
+            </div>
+          </div>
+          <div class="live-actions">
+            <button class="btn btn-pass" [class.press-a]="moment?.kind === 'pass' && moment!.id % 2" [class.press-b]="moment?.kind === 'pass' && !(moment!.id % 2)" [class.is-locked]="!canPassWord" (click)="passWord()" [disabled]="isPaused || !canPassWord">
+              <kbd>S</kbd> Pasar
+              @if (config.passMode === 'limit') {
+                <small>{{ PASS_LIMIT - passesUsed }} restantes</small>
+              }
+              @if (config.passMode === 'penalty') {
+                <small>−1</small>
+              }
+            </button>
+            <app-tally [theme]="themes.current.id" [hits]="turnHits" [streak]="streak" [passes]="passesUsed" [color]="currentCouple ? themes.teamColor(currentCouple.color) : ''" />
+            <button class="btn btn-hit" [class.press-a]="moment?.kind === 'hit' && moment!.id % 2" [class.press-b]="moment?.kind === 'hit' && !(moment!.id % 2)" (click)="correctWord()" [disabled]="isPaused"><kbd>C</kbd> Acertó</button>
+          </div>
         </div>
         <div class="live-controls">
           @if (!isPaused) {
@@ -479,7 +508,7 @@
               [class.is-first]="couple.score === endingCouples[0].score"
               [style.animation-delay.ms]="400 + i * 90">
               <span class="num">{{ i + 1 | number:'2.0-0' }}</span>
-              <span class="board-team"><i class="mono mono-sm" [style.background]="couple.color">{{ initials(couple.name) }}</i><span class="board-name">{{ couple.name }}</span></span>
+              <span class="board-team"><i class="mono mono-sm" [style.background]="themes.teamColor(couple.color)">{{ initials(couple.name) }}</i><span class="board-name">{{ couple.name }}</span></span>
               <span class="board-bar"><span [style.width.%]="couple.score / (endingCouples[0].score || 1) * 100"></span></span>
               <span class="board-score">{{ couple.score }}</span>
             </li>
@@ -535,4 +564,22 @@
       <button type="button" class="btn btn-primary" (click)="closeInfo()" autofocus>Entendido</button>
     </div>
   }
+</dialog>
+
+<!-- Elegir tema: se aplica al instante y se recuerda -->
+<dialog #themeDialog class="info-dialog theme-dialog" (click)="onThemesBackdrop($event)" aria-labelledby="theme-title">
+  <h2 id="theme-title" class="display info-title">Elige el tema</h2>
+  <div class="theme-options" role="radiogroup" aria-labelledby="theme-title">
+    @for (t of THEMES; track t.id) {
+      <label class="theme-option" [attr.data-preview]="t.id">
+        <input type="radio" name="theme" [value]="t.id" [ngModel]="themes.current.id" (ngModelChange)="themes.set($event)">
+        <span class="theme-sample" aria-hidden="true"><i>E</i><i>m</i><i>p</i><i>a</i><i>n</i><i>a</i><i>d</i><i>a</i></span>
+        <b>{{ t.name }}</b>
+        <small>{{ t.hint }}</small>
+      </label>
+    }
+  </div>
+  <div class="info-actions">
+    <button type="button" class="btn btn-primary" (click)="closeThemes()">Listo</button>
+  </div>
 </dialog>

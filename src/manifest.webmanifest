@@ -1,8 +1,8 @@
 {
   "name": "Chirrins · Charadas",
   "short_name": "Chirrins",
-  "theme_color": "#121010",
-  "background_color": "#121010",
+  "theme_color": "#c5e7dc",
+  "background_color": "#c5e7dc",
   "display": "standalone",
   "scope": "./",
   "start_url": "./",

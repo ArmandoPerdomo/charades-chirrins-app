@@ -1,0 +1,4 @@
+// Unidad de escenario: 100 u de ancho por 56.25 u de alto en un televisor 16:9, y nunca se sale en otras proporciones.
+@function u($n) {
+  @return calc(var(--u) * #{$n});
+}

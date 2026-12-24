@@ -8,7 +8,18 @@ Juego de charadas por parejas, pensado para jugarse en una laptop proyectada en 
 3. **Categoría** y a jugar: `C` acertó, `S` pasar, `M` activa o silencia el sonido.
 
 Con la regla de **robo**, las palabras que un equipo pasa le salen primero al siguiente equipo.
-Los efectos de sonido se sintetizan con Web Audio (`src/app/sound.service.ts`), sin archivos de audio.
+Cada tema tiene sus propios efectos de sonido; `src/app/sound.service.ts` los toca y, si no cargan, los sintetiza.
+
+## Temas
+
+El botón **Cambiar tema** elige entre imanes en la nevera (por defecto), cartel de béisbol, dominó en el patio,
+arte cinético y Navidad en Caracas. Se recuerda en el navegador; cambiarlo a mitad de ronda la pausa.
+
+- Datos de cada tema: `src/app/theme/themes.ts`. Colores, letras y animaciones: `src/themes/<tema>.scss`.
+- Reacciones comunes (bomba, racha, tomar la punta, ruleta): `src/themes/reacciones.scss`.
+- Sonidos: `src/assets/sounds/<tema>`. Son originales y se fabrican con `python tools/sonidos.py [tema]` (numpy, scipy y ffmpeg).
+- `e2e/temas.spec.ts` revisa en cada tema sus animaciones, que las frases largas quepan y una partida completa.
+  Un tema nuevo se agrega también a su lista `TEMAS`.
 
 Las palabras viven en `src/assets/words/*.json`; la lista de categorías, en `src/app/words.service.ts`.
 
