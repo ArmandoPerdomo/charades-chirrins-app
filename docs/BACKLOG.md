@@ -77,5 +77,5 @@ Objetivo: implementar todo lo pendiente de la lluvia de ideas, cada punto con pr
 - [x] **D1. CI en GitHub Actions** — Corre unitarias, e2e (Chromium en Linux) y build en cada push. *Verde en GitHub: checks rápidos 41 s, e2e en Linux 1 min 40 s.*
 - [x] **D2. PWA** — Manifest e íconos; service worker que deja el juego y las palabras disponibles sin internet.
   - Comprobación: build de producción con `ngsw.json` y el juego cargando sin red.
-- [ ] **D3. Publicar en GitHub Pages** — Workflow de despliegue con `base-href` correcto. *Activar Pages publica el sitio: se confirma con el usuario antes.* Despliegue automático en `.github/workflows/ci.yml` tras los checks rápidos y probado en local bajo `/charades-chirrins-app/`, también sin red; **falta tu confirmación para activarlo**.
+- [x] **D3. Publicar en GitHub Pages** — Workflow de despliegue con `base-href` correcto. *Publicado en https://armandoperdomo.github.io/charades-chirrins-app/ (despliegue automático tras los checks rápidos); comprobado con una partida en línea y sin conexión.*
 - [x] **D4. Actualizar Angular** — De 17 a la última versión que soporte el Node instalado, paso a paso con `ng update`; todas las pruebas en verde después de cada salto. *Hecho: 17 → 18 → 19 → 20 → 21 → 22; CI en Node 24.*
