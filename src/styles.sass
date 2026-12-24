@@ -1,82 +1,126 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap')
-@import "../node_modules/bulma/bulma.sass"
+// Sistema visual: estudio de TV de noche. Un solo acento (luz de estudio) sobre negro cálido.
+:root
+  --ink: #121010
+  --ink-2: #1b1817
+  --ink-3: #26221f
+  --line: #36302b
+  --bone: #f3ede2
+  --mute: #958c80
+  --accent: #ffc531
+  --accent-ink: #1a1400
+  --hit: #7ddc5a
+  --miss: #ff5a36
+  --display: 'Big Shoulders Display', 'Arial Narrow', sans-serif
+  --body: 'Atkinson Hyperlegible', system-ui, sans-serif
+  --radius: 4px
+  --ease: cubic-bezier(.2, .8, .2, 1)
 
-*
+*,
+*::before,
+*::after
   box-sizing: border-box
   margin: 0
   padding: 0
 
+html
+  font-size: clamp(16px, 1.15vw, 22px)
+
 body
-  font-family: 'Poppins', sans-serif
-  overflow-x: hidden
-  background: #0f0c29
-  background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%)
   min-height: 100vh
+  background: var(--ink)
+  color: var(--bone)
+  font-family: var(--body)
+  line-height: 1.4
+  -webkit-font-smoothing: antialiased
+  overflow-x: hidden
 
-// Estilos personalizados para SweetAlert2
-.swal-glass
-  backdrop-filter: blur(20px)
-  -webkit-backdrop-filter: blur(20px)
-  border: 1px solid rgba(255, 255, 255, 0.2)
-  border-radius: 20px !important
-  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.4) !important
+  // Luz de estudio desde arriba + grano, para que el negro no se vea plano en la TV
+  &::before
+    content: ''
+    position: fixed
+    inset: 0
+    z-index: -1
+    pointer-events: none
+    background: radial-gradient(ellipse 70% 55% at 50% -10%, rgba(255, 197, 49, .10), transparent 70%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E")
 
-.swal2-popup
-  font-family: 'Poppins', sans-serif !important
+button,
+input
+  font: inherit
+  color: inherit
 
-.swal2-title
-  font-size: 1.8rem !important
-  font-weight: 700 !important
-  margin-bottom: 1rem !important
+::selection
+  background: var(--accent)
+  color: var(--accent-ink)
 
-.swal2-html-container
-  font-size: 1.1rem !important
-  font-weight: 400 !important
+:focus-visible
+  outline: 2px solid var(--accent)
+  outline-offset: 3px
 
-.swal2-input
-  background: rgba(255, 255, 255, 0.1) !important
-  backdrop-filter: blur(10px) !important
-  border: 2px solid rgba(255, 255, 255, 0.2) !important
-  border-radius: 12px !important
-  color: #ffffff !important
-  font-size: 1.1rem !important
-  padding: 1rem !important
-  font-family: 'Poppins', sans-serif !important
+@media (prefers-reduced-motion: reduce)
+  *,
+  *::before,
+  *::after
+    animation-duration: .01ms !important
+    transition-duration: .01ms !important
+
+// SweetAlert2 con el mismo sistema
+.swal2-popup.swal2-popup
+  background: var(--ink-2)
+  color: var(--bone)
+  border: 1px solid var(--line)
+  border-radius: var(--radius)
+  font-family: var(--body)
+  padding: 2rem
+
+.swal2-title.swal2-title
+  font-family: var(--display)
+  font-weight: 800
+  font-size: 2.2rem
+  text-transform: uppercase
+  letter-spacing: .01em
+  color: var(--bone)
+
+.swal2-html-container.swal2-html-container,
+.swal2-input-label.swal2-input-label
+  color: var(--mute)
+  font-size: 1.05rem
+
+.swal2-input.swal2-input
+  background: var(--ink)
+  border: 0
+  border-bottom: 2px solid var(--line)
+  border-radius: 0
+  box-shadow: none
+  color: var(--bone)
+  font-size: 1.4rem
 
   &:focus
-    border-color: #667eea !important
-    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.3) !important
-    outline: none !important
+    border-color: var(--accent)
+    box-shadow: none
 
-  &::placeholder
-    color: rgba(255, 255, 255, 0.5) !important
+.swal2-actions .swal2-styled.swal2-styled
+  border-radius: var(--radius)
+  font-family: var(--display)
+  font-weight: 800
+  font-size: 1.2rem
+  letter-spacing: .06em
+  text-transform: uppercase
+  padding: .7rem 1.8rem
+  box-shadow: none
 
-.swal-button-confirm,
-.swal-button-cancel
-  border-radius: 12px !important
-  font-weight: 600 !important
-  font-size: 1rem !important
-  padding: 0.8rem 2rem !important
-  text-transform: uppercase !important
-  letter-spacing: 0.5px !important
-  transition: all 0.3s ease !important
-  border: none !important
-  font-family: 'Poppins', sans-serif !important
+.swal2-styled.swal2-confirm
+  background: var(--accent)
+  color: var(--accent-ink)
 
-  &:hover
-    transform: translateY(-2px) !important
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3) !important
+.swal2-styled.swal2-cancel
+  background: transparent
+  color: var(--mute)
+  border: 1px solid var(--line)
 
-.swal2-icon
-  border-color: rgba(255, 255, 255, 0.3) !important
+.swal2-icon.swal2-icon
+  border-color: var(--accent)
+  color: var(--accent)
 
-  &.swal2-warning
-    border-color: #fa709a !important
-    color: #fa709a !important
-
-  &.swal2-question
-    border-color: #4facfe !important
-    color: #4facfe !important
-
-.swal2-styled:focus
-  box-shadow: none !important
+.swal2-validation-message.swal2-validation-message
+  background: var(--ink-3)
+  color: var(--miss)

@@ -1,163 +1,162 @@
-<div class="container">
-  <div class="block">
-    <h1 class="title is-1 has-text-centered">🎭 Chirrins' Charadas 🎉</h1>
-  </div>
-  <div *ngIf="!gameStarted" class="section">
-    <div class="columns is-variable is-5">
-      <div class="column">
-        <div class="box">
-          <div [formGroup]="form" class="has-text-centered">
-            <div class="field">
-              <label class="label">👥 Ingresa nombre de una pareja</label>
-              <input class="input" (keydown.enter)="addCouple()" formControlName="coupleName"
-                     placeholder="Ej: Pedro y Ana, Samuel y Paola">
-            </div>
-            <div class="block has-text-centered">
-              <button type="submit" class="button is-success is-large" (click)="addCouple()">
-                ➕ Añadir Pareja
-              </button>
-            </div>
-          </div>
+<div class="app">
+  <header class="bar">
+    <h1 class="brand"><span class="brand-mark">Chirrins</span> Charadas</h1>
+    <div class="bar-meta" *ngIf="gameStarted && hasSelectedCategory && !roundEnded">
+      <span class="tag">{{ selectedCategory.split('-').join(' ') }}</span>
+      <span class="tag tag-mono">Turno {{ endingCouples.length + 1 }}/{{ endingCouples.length + startingCouples.length + 1 }}</span>
+    </div>
+  </header>
+
+  <!-- Paso 1: parejas -->
+  <main *ngIf="!gameStarted" class="setup">
+    <section class="setup-intro">
+      <p class="eyebrow">Paso 1 · Parejas</p>
+      <h2 class="display setup-title">¿Quién juega<br><em>hoy?</em></h2>
+
+      <form [formGroup]="form" (ngSubmit)="addCouple(); player1.focus()" class="add">
+        <div class="add-players">
+          <label class="field">
+            <span class="eyebrow">Jugador 1</span>
+            <input #player1 formControlName="player1" autocomplete="off" placeholder="Pedro">
+          </label>
+          <span class="add-and" aria-hidden="true">&amp;</span>
+          <label class="field">
+            <span class="eyebrow">Jugador 2</span>
+            <input formControlName="player2" autocomplete="off" placeholder="Ana">
+          </label>
         </div>
-      </div>
-      <div class="column">
-        <div class="box">
-          <div class="block has-text-centered">
-            <h2 class="title is-4">🎯 Participantes Registrados</h2>
-            <div class="content" *ngIf="startingCouples.length > 0">
-              <div *ngFor="let couple of startingCouples" class="participant-item">
-                <span class="participant-name">{{ couple.name }}</span>
-                <div class="participant-actions">
-                  <button class="button is-small is-info" (click)="editCouple(couple)">✏️</button>
-                  <button class="button is-small is-danger" (click)="deleteCouple(couple.id)">🗑️</button>
-                </div>
-              </div>
-            </div>
-            <p *ngIf="startingCouples.length === 0" class="has-text-grey">
-              👻 No hay parejas registradas aún
-            </p>
-          </div>
-          <div class="buttons block is-centered">
-            <button class="button is-success is-large" [disabled]="startingCouples.length <= 1" (click)="startGame()">
-              🚀 Empezar Juego
-            </button>
-            <button class="button is-danger" [disabled]="startingCouples.length <= 1" (click)="reset()">
-              🔄 Reiniciar
-            </button>
-          </div>
+
+        <label class="field">
+          <span class="eyebrow">Nombre del equipo <i>opcional</i></span>
+          <input formControlName="teamName" autocomplete="off" placeholder="Los Chigüires">
+        </label>
+        <div class="suggest">
+          <button type="button" *ngFor="let name of suggestions" class="chip"
+                  [class.is-active]="form.value.teamName === name" (click)="useSuggestion(name)">{{ name }}</button>
+          <button type="button" class="link" (click)="shuffleSuggestions()">Otras</button>
         </div>
-      </div>
-    </div>
-  </div>
 
-  <div *ngIf="gameStarted" class="section">
-    <div *ngIf="!hasSelectedCategory" class="box has-text-centered">
-      <div class="field">
-        <label class="label">📋 Selecciona una Categoría</label>
-        <div class="control">
-          <select class="custom-select" [(ngModel)]="selectedCategory">
-            <option value='' disabled selected>🎲 Elige tu categoría favorita</option>
-            <option *ngFor="let category of categories" [value]="category">{{ category }}</option>
-          </select>
-        </div>
-      </div>
-      <br>
-      <button class="button is-info is-large" (click)="loadWords()" [disabled]="!selectedCategory">
-        ▶️ Continuar
-      </button>
-    </div>
+        <button type="submit" class="btn btn-ghost add-submit">Añadir pareja <kbd>Enter</kbd></button>
+      </form>
+    </section>
 
-    <div *ngIf="currentCouple && !roundEnded" class="box has-text-centered">
-      <h2 *ngIf="!isCouplePlaying" class="title is-2">
-        🎮 Turno de: <span class="has-text-primary">{{currentCouple.name}}</span>
-      </h2>
-      <h3 class="title is-3" *ngIf="isCouplePlaying">
-        ⚡ Jugando: <span class="has-text-primary">{{currentCouple.name}}</span>
-      </h3>
-      <h4 class="subtitle is-4">📂 Categoría: <span class="has-text-warning">{{ selectedCategory }}</span></h4>
-      <br>
-      <h2 class="title is-2">🏆 Puntaje: <span class="has-text-success">{{ currentCouple.score }}</span></h2>
-      <div class="buttons block is-centered">
-        <button [disabled]="isCouplePlaying || isPaused" class="button is-warning is-large" (click)="startRound()">
-          🚀 Comenzar
-        </button>
-        <button *ngIf="isCouplePlaying && !isPaused" class="button is-warning is-large" (click)="pauseGame()">
-          ⏸️ Pausar
-        </button>
-        <button *ngIf="isCouplePlaying && isPaused" class="button is-info is-large" (click)="resumeGame()">
-          ▶️ Reanudar
-        </button>
-        <button *ngIf="isCouplePlaying" class="button is-danger is-large" (click)="resetGame()">
-          🔄 Reiniciar
-        </button>
-      </div>
-    </div>
-
-    <div *ngIf="isCouplePlaying" class="box has-text-centered">
-      <h4 class="subtitle is-4">⏱️ Tiempo Restante: {{ timer$ | async | date:'mm:ss' }}</h4>
-      <div class="block notification is-primary">
-        <h2 class="title is-2 is-capitalized">{{ isPaused ? '⏸️ JUEGO PAUSADO' : words[0] }}</h2>
-      </div>
-      <div class="buttons block is-centered">
-        <button class="button is-success is-large" (click)="correctWord()" [disabled]="isPaused">
-          ✅ ¡Correcto!
-        </button>
-        <button class="button is-danger is-large" (click)="passWord()" [disabled]="isPaused">
-          ⏭️ Siguiente
-        </button>
-      </div>
-    </div>
-
-    <div *ngIf="roundEnded" class="box">
-      <div *ngIf="winner" class="has-text-centered winner-container">
-        <!-- Elementos de confeti -->
-        <div class="confetti"></div>
-        <div class="confetti"></div>
-        <div class="confetti"></div>
-        <div class="confetti"></div>
-        <div class="confetti"></div>
-        <div class="confetti"></div>
-        <div class="confetti"></div>
-        <div class="confetti"></div>
-        <div class="confetti"></div>
-        <div class="confetti"></div>
-        
-        <!-- Elementos de fuegos artificiales -->
-        <div class="firework"></div>
-        <div class="firework"></div>
-        <div class="firework"></div>
-        <div class="firework"></div>
-        
-        <h2 class="title is-2 winner-title">🎊 ¡TENEMOS UN GANADOR! 🎊</h2>
-        <h3 class="title is-4 winner-name">🏆 La pareja ganadora: {{ winner.name }}</h3>
-        <h4 class="subtitle is-5 winner-score">⭐ Puntaje Final: {{ winner.score }} puntos</h4>
+    <section class="roster">
+      <div class="roster-head">
+        <span class="eyebrow">En juego</span>
+        <span class="roster-count">{{ startingCouples.length }}</span>
       </div>
 
-      <div *ngIf="hasATie" class="has-text-centered">
-        <h2 class="title is-2">🤝 ¡Ha habido un empate increíble!</h2>
-      </div>
+      <ol class="roster-list" *ngIf="startingCouples.length; else emptyRoster">
+        <li *ngFor="let couple of startingCouples; let i = index" class="roster-item">
+          <span class="num">{{ i + 1 | number:'2.0-0' }}</span>
+          <span class="roster-name">{{ couple.name }}<small *ngIf="couple.members">{{ couple.members }}</small></span>
+          <button class="link" (click)="editCouple(couple)">Editar</button>
+          <button class="link link-danger" (click)="deleteCouple(couple.id)">Quitar</button>
+        </li>
+      </ol>
+      <ng-template #emptyRoster>
+        <p class="empty">Añade al menos dos parejas para empezar.</p>
+      </ng-template>
 
-      <div class="scores-section">
-        <h3 class="title is-4 scores-title">🏆 Tabla de Clasificación 🏆</h3>
-        <div class="scores-list">
-          <div *ngFor="let couple of endingCouples; let i = index" class="score-item">
-            <div class="score-rank">
-              <span class="rank-number" [class.gold]="i === 0" [class.silver]="i === 1" [class.bronze]="i === 2">
-                {{ i + 1 }}
-              </span>
-            </div>
-            <div class="score-info">
-              <span class="couple-name">{{ couple.name }}</span>
-              <span class="couple-score">{{ couple.score }} pts</span>
-            </div>
-          </div>
-        </div>
+      <div class="roster-actions">
+        <button class="btn btn-primary btn-xl" [disabled]="startingCouples.length <= 1" (click)="startGame()">
+          Empezar partida
+        </button>
+        <button class="link" *ngIf="startingCouples.length" (click)="reset()">Vaciar lista</button>
       </div>
-      <div class="has-text-centered">
-        <button class="button is-primary is-large" (click)="restartGame()">
-          🔁 Nueva Partida
+    </section>
+  </main>
+
+  <main *ngIf="gameStarted" class="game">
+    <!-- Paso 2: categoría -->
+    <section *ngIf="!hasSelectedCategory" class="pick">
+      <p class="eyebrow">Paso 2 · Categoría</p>
+      <h2 class="display display-md">Elige la categoría</h2>
+      <div class="pick-grid">
+        <button *ngFor="let category of categories; let i = index"
+                class="pick-tile" [class.pick-tile-wild]="category === 'ligadito'"
+                [style.animation-delay.ms]="i * 30"
+                (click)="selectedCategory = category; loadWords()">
+          <span class="num">{{ i + 1 | number:'2.0-0' }}</span>
+          <span class="pick-name">{{ category.split('-').join(' ') }}</span>
         </button>
       </div>
-    </div>
-  </div>
+    </section>
+
+    <!-- Antes de la ronda -->
+    <section *ngIf="currentCouple && !roundEnded && !isCouplePlaying" class="ready">
+      <p class="eyebrow">Turno de</p>
+      <h2 class="display ready-name">{{ currentCouple.name }}</h2>
+      <p class="ready-members" *ngIf="currentCouple.members">{{ currentCouple.members }}</p>
+      <p class="ready-meta">{{ REMAINING_TIME_IN_SECONDS }} segundos para adivinar todo lo que puedan</p>
+      <button class="btn btn-primary btn-xl" (click)="startRound()">Comenzar</button>
+      <p class="hint">Durante la ronda: <kbd>C</kbd> acertó · <kbd>S</kbd> pasar</p>
+
+      <ol class="mini-board" *ngIf="endingCouples.length">
+        <li *ngFor="let couple of endingCouples">
+          <span>{{ couple.name }}</span><b>{{ couple.score }}</b>
+        </li>
+      </ol>
+    </section>
+
+    <!-- Ronda en vivo -->
+    <section *ngIf="isCouplePlaying" class="live"
+             [class.is-paused]="isPaused"
+             [class.is-critical]="!isPaused && pausedTimeRemaining <= 10000">
+      <div class="live-progress">
+        <span [style.width.%]="pausedTimeRemaining / (REMAINING_TIME_IN_SECONDS * 10)"></span>
+      </div>
+
+      <div class="live-top">
+        <span class="live-team">{{ currentCouple?.name }}</span>
+        <span class="live-clock">{{ timer$ | async | date:'m:ss' }}</span>
+        <span class="live-score">
+          <small>Puntos</small>
+          <b *ngFor="let s of [currentCouple?.score]">{{ s }}</b>
+        </span>
+      </div>
+
+      <div class="live-stage">
+        <p *ngIf="isPaused" class="live-word live-word-paused">En pausa</p>
+        <ng-container *ngIf="!isPaused">
+          <p *ngFor="let word of [words[0]]" class="live-word">{{ word }}</p>
+        </ng-container>
+      </div>
+
+      <div class="live-actions">
+        <button class="btn btn-pass" (click)="passWord()" [disabled]="isPaused"><kbd>S</kbd> Pasar</button>
+        <button class="btn btn-hit" (click)="correctWord()" [disabled]="isPaused"><kbd>C</kbd> Acertó</button>
+      </div>
+
+      <div class="live-controls">
+        <button class="link" *ngIf="!isPaused" (click)="pauseGame()">Pausar</button>
+        <button class="link" *ngIf="isPaused" (click)="resumeGame()">Reanudar</button>
+        <button class="link link-danger" (click)="resetGame()">Reiniciar partida</button>
+      </div>
+    </section>
+
+    <!-- Resultados -->
+    <section *ngIf="roundEnded" class="results">
+      <div class="confetti" *ngIf="winner" aria-hidden="true">
+        <i *ngFor="let c of [1,2,3,4,5,6,7,8,9,10,11,12,13,14]"></i>
+      </div>
+
+      <p class="eyebrow">{{ winner ? 'Ganadores' : 'Final de infarto' }}</p>
+      <h2 class="display results-title">{{ winner ? winner.name : 'Empate en el primer lugar' }}</h2>
+      <p class="results-sub" *ngIf="winner">{{ winner.members ? winner.members + ' · ' : '' }}{{ winner.score }} puntos</p>
+
+      <ol class="board">
+        <li *ngFor="let couple of endingCouples; let i = index" class="board-row"
+            [class.is-first]="couple.score === endingCouples[0].score"
+            [style.animation-delay.ms]="400 + i * 90">
+          <span class="num">{{ i + 1 | number:'2.0-0' }}</span>
+          <span class="board-name">{{ couple.name }}</span>
+          <span class="board-bar"><span [style.width.%]="couple.score / (endingCouples[0].score || 1) * 100"></span></span>
+          <span class="board-score">{{ couple.score }}</span>
+        </li>
+      </ol>
+
+      <button class="btn btn-primary btn-xl" (click)="restartGame()">Nueva partida</button>
+    </section>
+  </main>
 </div>

@@ -7,7 +7,17 @@ import {map, Observable, takeWhile, timer} from "rxjs";
 import {shuffle} from "../array.utils";
 import Swal from 'sweetalert2';
 
-type Couple = { id: string; name: string, score: number; };
+type Couple = { id: string; name: string; members?: string; score: number; };
+
+/** Nombres de equipo que se sugieren al registrar parejas. */
+const TEAM_NAMES = [
+  'Los Chigüires', 'Las Cachapas Locas', 'Los Tequeños', 'Los Panas', 'Las Arepas Rellenas', 'Los Morrocoyes',
+  'Los Pichirres', 'Los Sifrinos', 'Los Enratonados', 'Las Hallacas', 'Los Cachicamos', 'Los Zamuros',
+  'Los del Guayabo', 'Los Mamadores de Gallo', 'Las Guacamayas', 'Los Turpiales', 'Los Pelúos',
+  'Las Reinas Pepiadas', 'Los Chamos', 'Los Echadores de Cuentos', 'Los Cauchos Espichaos',
+  'Los del Zaperoco', 'Los Papagayos', 'Los Tostones', 'Las Cotufas', 'Las Mandocas', 'Los Bachacos', 'Los Araguatos',
+  'Los Coleadores', 'Los Gaiteros', 'Los Pasapalos', 'Los Llaneros', 'Los Pirulines', 'Las Chupetas'
+];
 
 @Component({
   selector: 'app-game',
@@ -42,10 +52,11 @@ export class GameComponent implements OnInit {
   categories: string[] = [];
   isPaused: boolean = false;
   pausedTimeRemaining: number = 0;
+  suggestions: string[] = [];
 
   @HostListener('window:keydown', ['$event'])
   handleKeyDown(event: KeyboardEvent): void {
-    if (!this.isCouplePlaying) {
+    if (!this.isCouplePlaying || this.isPaused) {
       return;
     }
     // Verificar qué tecla se presionó y ejecutar la acción correspondiente
@@ -69,25 +80,39 @@ export class GameComponent implements OnInit {
   ngOnInit(): void {
     this.categories = this.wordsService.getCategories();
     this.form = this.formBuilder.group({
-      coupleName: ['']
-    })
+      player1: [''],
+      player2: [''],
+      teamName: ['']
+    });
+    this.shuffleSuggestions();
   }
 
+  /** Agrega una pareja: se llama como el equipo, o "Jugador 1 y Jugador 2" si no tiene nombre. */
   addCouple(): void {
-    const coupleName = this.form.get('coupleName')?.value?.trim();
-    if (coupleName) {
-      this.startingCouples.push({
-        id: uuidv4(),
-        name: coupleName,
-        score: 0,
-      });
-      this.form.reset();
+    const { player1, player2, teamName } = this.form.value;
+    const members = [player1, player2].map(p => p?.trim()).filter(Boolean).join(' y ');
+    const team = teamName?.trim();
+    const name = team || members;
+    if (!name) {
+      return;
     }
+    this.startingCouples.push({ id: uuidv4(), name, members: team ? members : '', score: 0 });
+    this.form.reset();
+    this.shuffleSuggestions();
+  }
+
+  shuffleSuggestions(): void {
+    const used = new Set(this.startingCouples.map(c => c.name));
+    this.suggestions = shuffle(TEAM_NAMES.filter(n => !used.has(n))).slice(0, 4);
+  }
+
+  useSuggestion(name: string): void {
+    this.form.patchValue({ teamName: name });
   }
 
   async editCouple(couple: Couple): Promise<void> {
     const { value: newName } = await Swal.fire({
-      title: '✏️ Editar Pareja',
+      title: 'Editar Pareja',
       input: 'text',
       inputLabel: 'Nuevo nombre de la pareja',
       inputValue: couple.name,
@@ -100,10 +125,6 @@ export class GameComponent implements OnInit {
         }
         return null;
       },
-      confirmButtonColor: '#4facfe',
-      cancelButtonColor: '#ff6b6b',
-      background: 'rgba(42, 37, 80, 0.95)',
-      color: '#ffffff',
       customClass: {
         popup: 'swal-glass',
         confirmButton: 'swal-button-confirm',
@@ -124,12 +145,9 @@ export class GameComponent implements OnInit {
     if (this.startingCouples.length <= 1) {
       await Swal.fire({
         icon: 'warning',
-        title: '⚠️ Atención',
+        title: 'Atención',
         text: 'Necesitas al menos 2 parejas para comenzar el juego',
         confirmButtonText: 'Entendido',
-        confirmButtonColor: '#ff6b6b',
-        background: 'rgba(42, 37, 80, 0.95)',
-        color: '#ffffff',
         customClass: {
           popup: 'swal-glass'
         }
@@ -201,15 +219,11 @@ export class GameComponent implements OnInit {
   async resetGame(): Promise<void> {
     const result = await Swal.fire({
       icon: 'question',
-      title: '🔄 Reiniciar Juego',
+      title: 'Reiniciar Juego',
       text: '¿Estás seguro de que deseas reiniciar el juego? Se perderán todos los puntajes actuales.',
       showCancelButton: true,
       confirmButtonText: 'Sí, reiniciar',
       cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#4facfe',
-      cancelButtonColor: '#ff6b6b',
-      background: 'rgba(42, 37, 80, 0.95)',
-      color: '#ffffff',
       customClass: {
         popup: 'swal-glass',
         confirmButton: 'swal-button-confirm',

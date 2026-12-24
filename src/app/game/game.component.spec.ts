@@ -35,11 +35,14 @@ describe('GameComponent', () => {
     fixture.detectChanges();
   });
 
+  function addCouple(player1: string, player2 = '', teamName = '') {
+    game.form.setValue({ player1, player2, teamName });
+    game.addCouple();
+  }
+
+  /** Agrega parejas usando cada nombre como nombre de equipo. */
   function addCouples(...names: string[]) {
-    for (const name of names) {
-      game.form.setValue({ coupleName: name });
-      game.addCouple();
-    }
+    for (const name of names) addCouple('', '', name);
   }
 
   /** Arranca el juego y deja a la primera pareja lista para su ronda. */
@@ -58,11 +61,33 @@ describe('GameComponent', () => {
   });
 
   describe('registro de parejas', () => {
-    it('agrega parejas con el nombre recortado y limpia el input', () => {
-      addCouples('  Los Chirrins  ');
-      expect(game.startingCouples.map(c => c.name)).toEqual(['Los Chirrins']);
+    it('sin nombre de equipo, la pareja se llama "Jugador 1 y Jugador 2"', () => {
+      addCouple('  Pedro ', ' Ana  ');
+      expect(game.startingCouples[0].name).toBe('Pedro y Ana');
+      expect(game.startingCouples[0].members).toBe('');
       expect(game.startingCouples[0].score).toBe(0);
-      expect(game.form.value.coupleName).toBeNull();
+    });
+
+    it('con nombre de equipo, guarda el equipo como nombre y los jugadores aparte', () => {
+      addCouple('Pedro', 'Ana', '  Los Chigüires ');
+      expect(game.startingCouples[0].name).toBe('Los Chigüires');
+      expect(game.startingCouples[0].members).toBe('Pedro y Ana');
+    });
+
+    it('acepta un solo jugador y limpia el formulario al agregar', () => {
+      addCouple('Pedro');
+      expect(game.startingCouples[0].name).toBe('Pedro');
+      expect(game.form.value).toEqual({ player1: null, player2: null, teamName: null });
+    });
+
+    it('sugiere 4 nombres de equipo que no estén usados', () => {
+      expect(game.suggestions.length).toBe(4);
+      const used = game.suggestions[0];
+      game.useSuggestion(used);
+      expect(game.form.value.teamName).toBe(used);
+      game.addCouple();
+      expect(game.startingCouples[0].name).toBe(used);
+      expect(game.suggestions).not.toContain(used);
     });
 
     it('ignora nombres vacíos', () => {
@@ -120,6 +145,18 @@ describe('GameComponent', () => {
       press('s');
       press('c');
       expect(game.currentCouple!.score).toBe(2);
+      finish();
+    }));
+
+    it('en pausa las teclas c y s no hacen nada', fakeAsync(() => {
+      game.startRound();
+      press('c');
+      game.pauseGame();
+      const word = game.words[0];
+      press('c');
+      press('s');
+      expect(game.currentCouple!.score).toBe(1);
+      expect(game.words[0]).toBe(word);
       finish();
     }));
 
