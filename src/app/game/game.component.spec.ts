@@ -281,6 +281,53 @@ describe('GameComponent', () => {
     expect(game.startingCouples.every(c => c.score === 0)).toBeTrue();
   }));
 
+  describe('clicker de presentación', () => {
+    beforeEach(async () => await startWith('A', 'B'));
+
+    it('→ y AvPág comienzan el turno; ← no', fakeAsync(() => {
+      press('ArrowLeft');
+      expect(game.countdown).toBeNull();
+      press('PageDown');
+      tick(3000);
+      expect(game.isCouplePlaying).toBeTrue();
+      finish();
+    }));
+
+    it('en la ronda: → acertó, ← pasar, RePág pasar, mayúsculas también', fakeAsync(() => {
+      begin();
+      press('ArrowRight');
+      press('C');
+      expect(game.currentCouple!.score).toBe(2);
+      const w = game.words[0];
+      press('ArrowLeft');
+      expect(game.words[0]).not.toBe(w);
+      const w2 = game.words[0];
+      press('PageUp');
+      expect(game.words[0]).not.toBe(w2);
+      expect(game.currentCouple!.score).toBe(2);
+      finish();
+    }));
+
+    it('B y punto pausan y reanudan; en pausa → no suma', fakeAsync(() => {
+      begin();
+      press('b');
+      expect(game.isPaused).toBeTrue();
+      press('ArrowRight');
+      expect(game.currentCouple!.score).toBe(0);
+      press('.');
+      expect(game.isPaused).toBeFalse();
+      finish();
+    }));
+
+    it('las flechas no hacen desplazar la página', fakeAsync(() => {
+      begin();
+      const e = new KeyboardEvent('keydown', { key: 'PageDown', cancelable: true });
+      game.handleKeyDown(e);
+      expect(e.defaultPrevented).toBeTrue();
+      finish();
+    }));
+  });
+
   describe('narrador', () => {
     it('anuncia el turno, los 10 s finales y al ganador', fakeAsync(async () => {
       game.config.narrator = true;

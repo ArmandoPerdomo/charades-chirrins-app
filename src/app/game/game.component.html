@@ -251,7 +251,7 @@
         <app-roulette [items]="challengeTexts" [result]="challengeIndex" (finished)="challengeRevealed = true"></app-roulette>
       </div>
       <button class="btn btn-primary btn-xl" [disabled]="!canStartRound" (click)="startRound()">Comenzar</button>
-      <p class="hint">Durante la ronda: <kbd>C</kbd> acertó · <kbd>S</kbd> pasar</p>
+      <p class="hint">Durante la ronda: <kbd>C</kbd> o <kbd>→</kbd> acertó · <kbd>S</kbd> o <kbd>←</kbd> pasar · <kbd>B</kbd> pausa — funciona con un clicker de presentación</p>
 
       <ol class="race" *ngIf="endingCouples.length || lap > 1" aria-label="Marcador">
         <li *ngFor="let couple of standings; let i = index" [class.is-current]="couple === currentCouple">

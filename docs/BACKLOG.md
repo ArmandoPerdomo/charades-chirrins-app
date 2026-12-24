@@ -61,7 +61,7 @@ Objetivo: implementar todo lo pendiente de la lluvia de ideas, cada punto con pr
 
 ## Fase C — Comodidad
 
-- [ ] **C1. Clicker de presentación** — `→`/`PageDown` = comenzar o acertó, `←`/`PageUp` = pasar, `B`/`.` = pausa o reanudar.
+- [x] **C1. Clicker de presentación** — `→`/`PageDown` = comenzar o acertó, `←`/`PageUp` = pasar, `B`/`.` = pausa o reanudar.
   - Unit + E2E: cada tecla hace su acción en cada pantalla.
 - [ ] **C2. Recordar las parejas** — Las parejas de la última partida se cargan al abrir; "Vaciar lista" las borra.
   - E2E: recargar conserva las parejas.

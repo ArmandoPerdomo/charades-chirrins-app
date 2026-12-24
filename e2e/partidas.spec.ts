@@ -77,3 +77,27 @@ test('nueva partida conserva las parejas con puntaje en cero', async ({ page }) 
   await pulsarComenzar(page);
   await expect(page.locator('.live-score b')).toHaveText('0');
 });
+
+test('C1 · partida completa solo con el clicker (→ ← B)', async ({ page }) => {
+  await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
+  await empezar(page, 'animales');
+  for (let turno = 0; turno < 2; turno++) {
+    const nombre = (await page.locator('.ready-name').textContent())!.trim();
+    await page.keyboard.press('PageDown');
+    await page.clock.runFor(3000);
+    await expect(page.locator('.live-team')).toHaveText(nombre);
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.live-score b')).toHaveText('2');
+    const palabra = (await page.locator('.live-word').textContent())!.trim();
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.locator('.live-word')).not.toHaveText(palabra);
+    await page.keyboard.press('b');
+    await expect(page.locator('.live-word-paused')).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('b');
+    await expect(page.locator('.live-score b')).toHaveText('2');
+    await page.clock.runFor(61000);
+  }
+  await expect(page.locator('.results')).toBeVisible();
+});

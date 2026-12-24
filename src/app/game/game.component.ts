@@ -109,18 +109,42 @@ export class GameComponent implements OnInit {
 
   @HostListener('window:keydown', ['$event'])
   handleKeyDown(event: KeyboardEvent): void {
-    if (event.key === 'm' && !(event.target instanceof HTMLInputElement)) {
+    if (event.target instanceof HTMLInputElement) {
+      return;
+    }
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    // Clicker de presentación: avanzar = comenzar / acertó, retroceder = pasar, B o punto = pausa.
+    const next = key === 'ArrowRight' || key === 'PageDown';
+    const back = key === 'ArrowLeft' || key === 'PageUp';
+    const pause = key === 'b' || key === '.';
+    if (key === 'm') {
       this.sound.toggle();
       return;
     }
-    if (!this.isCouplePlaying || this.isPaused) {
+    if (next || back || pause) {
+      event.preventDefault();
+    }
+    if (this.isReadyScreen) {
+      if (next && this.canStartRound) this.startRound();
       return;
     }
-    if (event.key === 'c') {
+    if (!this.isCouplePlaying) {
+      return;
+    }
+    if (pause) {
+      this.isPaused ? this.resumeGame() : this.pauseGame();
+    } else if (this.isPaused) {
+      return;
+    } else if (key === 'c' || next) {
       this.correctWord();
-    } else if (event.key === 's') {
+    } else if (key === 's' || back) {
       this.passWord();
     }
+  }
+
+  /** Pantalla de "Turno de…", antes de pulsar Comenzar. */
+  get isReadyScreen(): boolean {
+    return !!this.currentCouple && this.hasSelectedCategory && !this.roundEnded && !this.isCouplePlaying && !this.countdown;
   }
 
   /** Texto del evento sorpresa mientras está en pantalla (se deriva del reloj, así respeta la pausa). */
