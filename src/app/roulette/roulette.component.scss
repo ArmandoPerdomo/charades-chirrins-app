@@ -1,0 +1,27 @@
+:host { display: block; }
+.reel {
+  position: relative;
+  height: 1.25em;
+  overflow: hidden;
+  font-family: var(--display);
+  font-weight: 800;
+  text-transform: uppercase;
+  border-block: 2px solid var(--line);
+  transition: border-color .3s, color .3s;
+}
+.reel::before, .reel::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: .35em;
+  z-index: 1;
+  pointer-events: none;
+}
+.reel::before { top: 0; background: linear-gradient(var(--ink), transparent); }
+.reel::after { bottom: 0; background: linear-gradient(transparent, var(--ink)); }
+.reel.is-done { border-color: var(--accent); color: var(--accent); }
+.reel.is-done::before, .reel.is-done::after { display: none; }
+ul { list-style: none; will-change: transform; }
+ul.is-spinning { transition: transform 2.4s cubic-bezier(.12, .7, .14, 1); }
+li { height: 1.25em; line-height: 1.25em; white-space: nowrap; }
+.reel-result { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

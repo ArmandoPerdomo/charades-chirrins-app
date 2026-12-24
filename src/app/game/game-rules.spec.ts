@@ -1,5 +1,5 @@
 import {
-  activeRules, canPass, comebackSeconds, DEFAULT_CONFIG, GameConfig, hitPoints, loadConfig, passPoints, rollBomb,
+  activeRules, canPass, CHALLENGES, pickChallenge, comebackSeconds, DEFAULT_CONFIG, GameConfig, hitPoints, loadConfig, passPoints, rollBomb,
   saveConfig
 } from './game-rules';
 
@@ -21,6 +21,16 @@ describe('Reglas de partida', () => {
 
     storage.set('chirrins-config', '{roto');
     expect(loadConfig(fake)).toEqual(DEFAULT_CONFIG);
+  });
+
+  it('ruleta de retos: nunca repite el reto anterior y respeta si se puede hablar', () => {
+    for (let previous = 0; previous < CHALLENGES.length; previous++) {
+      for (const r of [0, 0.5, 0.999]) expect(pickChallenge(previous, true, () => r)).not.toBe(previous);
+    }
+    expect(pickChallenge(null, true, () => 0)).toBe(0);
+    const silent = Array.from({ length: 40 }, (_, i) => pickChallenge(null, false, () => i / 40));
+    expect(silent.every(i => !CHALLENGES[i].voice)).toBeTrue();
+    expect(activeRules(config({ challenges: true }))).toEqual(['Retos']);
   });
 
   it('acierto: 1 punto; con rachas, desde el 4.º seguido vale 2', () => {

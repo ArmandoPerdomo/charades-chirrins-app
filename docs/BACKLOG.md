@@ -20,7 +20,7 @@ Objetivo: implementar todo lo pendiente de la lluvia de ideas, cada punto con pr
 - [x] **A1. Cuenta regresiva 3-2-1-¡YA!** — Siempre activa. Al pulsar Comenzar, overlay a pantalla completa 3 → 2 → 1 → ¡YA! (1 s cada uno) con sonido; el reloj de la ronda arranca al terminar y la palabra no se ve antes.
   - Unit: el turno no empieza hasta 3 s después; C/S no hacen nada durante la cuenta.
   - E2E: se ven 3, 2, 1; el reloj sigue en el tiempo completo hasta el ¡YA!.
-- [ ] **A2. Ruleta de retos** — Regla opcional. Antes de cada turno gira una ruleta con un reto ("solo con una mano", "en cámara lenta", "con acento maracucho"…) y queda visible durante la ronda.
+- [x] **A2. Ruleta de retos** — Regla opcional. Antes de cada turno gira una ruleta con un reto ("solo con una mano", "en cámara lenta", "con acento maracucho"…) y queda visible durante la ronda.
   - Unit: sorteo determinista con `random` inyectado; nunca repite el reto anterior.
   - E2E: con la regla activa aparece la ruleta y el reto sale en la ronda; sin ella no aparece.
 - [ ] **A3. Modos de ronda progresivos** — Regla opcional (requiere 2+ vueltas). Vuelta 1: se puede hablar describiendo. Vuelta 2: solo mímica. Vuelta 3: una sola palabra. Vuelta 4+: solo sonidos. El modo se anuncia antes del turno y se ve en la ronda.

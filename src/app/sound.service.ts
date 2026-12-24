@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 
 export type Sfx =
-  'count' | 'start' | 'tick' | 'tickUrgent' | 'timeUp' | 'hit' | 'pass' | 'streak' |
+  'count' | 'start' | 'spin' | 'reveal' | 'tick' | 'tickUrgent' | 'timeUp' | 'hit' | 'pass' | 'streak' |
   'bombAppear' | 'bombHit' | 'bombPass' | 'stolen' | 'win' | 'tie';
 
 const MUTE_KEY = 'chirrins-muted';
@@ -35,6 +35,19 @@ export class SoundService {
     switch (sfx) {
       case 'count':
         this.tone(440, t, .18, { type: 'square', gain: .12 });
+        break;
+      case 'spin': {
+        // Clics de ruleta que se van espaciando, como si frenara
+        let at = 0;
+        for (let i = 0; i < 22 && at < 2.3; i++) {
+          this.tone(1800, t + at, .02, { type: 'square', gain: .05 });
+          at += .035 * Math.pow(1.17, i);
+        }
+        break;
+      }
+      case 'reveal':
+        this.tone(784, t, .12, { type: 'triangle', gain: .2 });
+        this.tone(1175, t + .1, .3, { type: 'triangle', gain: .2 });
         break;
       case 'start':
         this.tone(660, t, .1, { type: 'square', gain: .12 });

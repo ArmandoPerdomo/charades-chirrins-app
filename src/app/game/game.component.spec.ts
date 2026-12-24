@@ -490,6 +490,26 @@ describe('GameComponent', () => {
       finish();
     }));
 
+    it('ruleta de retos: cada turno trae un reto distinto y no se puede empezar hasta que pare', fakeAsync(async () => {
+      game.config.challenges = true;
+      await startWith('A', 'B', 'C');
+      const first = game.challengeIndex;
+      expect(first).not.toBeNull();
+      expect(game.canStartRound).toBeFalse();
+      game.challengeRevealed = true;
+      expect(game.canStartRound).toBeTrue();
+      playTurn(1);
+      expect(game.challengeIndex).not.toBe(first);
+      expect(game.challengeRevealed).toBeFalse();
+      finish();
+    }));
+
+    it('sin la ruleta de retos no hay reto y se puede empezar de una', async () => {
+      await startWith('A', 'B');
+      expect(game.challenge).toBeNull();
+      expect(game.canStartRound).toBeTrue();
+    });
+
     it('empezar la partida guarda la configuración', async () => {
       game.config.roundSeconds = 30;
       await startWith('A', 'B');

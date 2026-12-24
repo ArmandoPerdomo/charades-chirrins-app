@@ -139,6 +139,11 @@
           <span class="toggle-text"><b>Robo</b><small>Las palabras que un equipo pasa le salen primero al siguiente equipo, para que intente robárselas.</small></span>
         </label>
         <label class="toggle">
+          <input type="checkbox" name="challenges" [(ngModel)]="config.challenges">
+          <span class="toggle-ui" aria-hidden="true"></span>
+          <span class="toggle-text"><b>Ruleta de retos</b><small>Antes de cada turno gira una ruleta con un reto: en cámara lenta, con una mano, cantado…</small></span>
+        </label>
+        <label class="toggle">
           <input type="checkbox" name="comeback" [(ngModel)]="config.comeback">
           <span class="toggle-ui" aria-hidden="true"></span>
           <span class="toggle-text">
@@ -191,7 +196,11 @@
       <p class="ready-rules" *ngIf="activeRules.length">
         <span *ngFor="let rule of activeRules" class="tag">{{ rule }}</span>
       </p>
-      <button class="btn btn-primary btn-xl" (click)="startRound()">Comenzar</button>
+      <div class="ready-challenge" *ngIf="challengeIndex !== null">
+        <span class="eyebrow">Reto de este turno</span>
+        <app-roulette [items]="challengeTexts" [result]="challengeIndex" (finished)="challengeRevealed = true"></app-roulette>
+      </div>
+      <button class="btn btn-primary btn-xl" [disabled]="!canStartRound" (click)="startRound()">Comenzar</button>
       <p class="hint">Durante la ronda: <kbd>C</kbd> acertó · <kbd>S</kbd> pasar</p>
 
       <ol class="mini-board" *ngIf="endingCouples.length || lap > 1">
@@ -228,6 +237,7 @@
         <p class="live-flags" *ngIf="!isPaused">
           <span *ngIf="isBomb" class="flag flag-bomb">Palabra bomba · +3 / −2</span>
           <span *ngIf="config.streaks && streak >= 3" class="flag flag-streak">Racha · cada acierto ×2</span>
+          <span *ngIf="challenge" class="flag flag-challenge">Reto · {{ challenge }}</span>
           <span *ngIf="stolenWordFrom" class="flag flag-stolen">Robada · la pasó {{ stolenWordFrom }}</span>
         </p>
         <p *ngIf="isPaused" class="live-word live-word-paused">En pausa</p>

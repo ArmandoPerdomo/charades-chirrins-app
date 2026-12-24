@@ -11,6 +11,7 @@ export interface GameConfig {
   passMode: PassMode;
   steal: boolean;
   comeback: boolean;
+  challenges: boolean;
 }
 
 export const DEFAULT_CONFIG: GameConfig = {
@@ -21,7 +22,8 @@ export const DEFAULT_CONFIG: GameConfig = {
   bomb: false,
   passMode: 'free',
   steal: false,
-  comeback: false
+  comeback: false,
+  challenges: false
 };
 
 export const ROUND_OPTIONS = [30, 45, 60, 90];
@@ -33,6 +35,32 @@ export const BOMB_CHANCE = 0.15;
 export const BOMB_HIT = 3;
 export const BOMB_PASS = -2;
 export const COMEBACK_SECONDS = 15;
+/** Retos para la ruleta. `voice`: el reto necesita hablar (se omite cuando la ronda es solo mímica). */
+export const CHALLENGES: { text: string; voice?: boolean }[] = [
+  { text: 'Solo con una mano' },
+  { text: 'En cámara lenta' },
+  { text: 'Sin levantarte de la silla' },
+  { text: 'Con acento maracucho', voice: true },
+  { text: 'Con acento gocho', voice: true },
+  { text: 'Todo cantado', voice: true },
+  { text: 'De rodillas' },
+  { text: 'Con los ojos cerrados' },
+  { text: 'Como un robot' },
+  { text: 'Susurrando', voice: true },
+  { text: 'Como narrador de béisbol', voice: true },
+  { text: 'Bailando todo el tiempo' },
+  { text: 'En un solo pie' },
+  { text: 'Con voz de abuelita', voice: true },
+  { text: 'Como en telenovela' },
+  { text: 'Sin mover los pies' }
+];
+
+/** Elige un reto al azar, distinto del anterior. Devuelve su índice en `CHALLENGES`. */
+export function pickChallenge(previous: number | null, allowVoice = true, random: () => number = Math.random): number {
+  const options = CHALLENGES.map((c, i) => i).filter(i => i !== previous && (allowVoice || !CHALLENGES[i].voice));
+  return options[Math.floor(random() * options.length)];
+}
+
 /** Segundos de la cuenta regresiva antes de cada ronda. */
 export const COUNTDOWN_SECONDS = 3;
 
@@ -85,6 +113,7 @@ export function activeRules(config: GameConfig): string[] {
     config.passMode === 'limit' && `Máx. ${PASS_LIMIT} pases`,
     config.passMode === 'penalty' && 'Pasar resta 1',
     config.steal && 'Robo',
-    config.comeback && 'Ventaja al último'
+    config.comeback && 'Ventaja al último',
+    config.challenges && 'Retos'
   ].filter((r): r is string => !!r);
 }

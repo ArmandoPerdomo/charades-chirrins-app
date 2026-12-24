@@ -2,13 +2,14 @@ import {Component, HostListener, OnInit} from '@angular/core';
 import {CommonModule} from "@angular/common";
 import {WordsService} from "../words.service";
 import {SoundService} from "../sound.service";
+import {RouletteComponent} from "../roulette/roulette.component";
 import {FormBuilder, FormGroup, FormsModule, ReactiveFormsModule} from "@angular/forms";
 import {v4 as uuidv4} from 'uuid';
 import {map, Observable, Subscription, takeWhile, timer} from "rxjs";
 import {shuffle} from "../array.utils";
 import Swal from 'sweetalert2';
 import {
-  activeRules, canPass, comebackSeconds, COMEBACK_SECONDS, COUNTDOWN_SECONDS, GameConfig, hitPoints, LAP_OPTIONS, loadConfig,
+  activeRules, canPass, CHALLENGES, pickChallenge, comebackSeconds, COMEBACK_SECONDS, COUNTDOWN_SECONDS, GameConfig, hitPoints, LAP_OPTIONS, loadConfig,
   PASS_LIMIT, passPoints, rollBomb, ROUND_OPTIONS, saveConfig
 } from './game-rules';
 
@@ -30,7 +31,7 @@ const TEAM_NAMES = [
   styleUrls: ['./game.component.sass'],
   standalone: true,
   providers: [WordsService],
-  imports: [CommonModule, FormsModule, ReactiveFormsModule]
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouletteComponent]
 })
 export class GameComponent implements OnInit {
   /**
@@ -70,6 +71,10 @@ export class GameComponent implements OnInit {
   /** Número de la cuenta regresiva en pantalla (0 = "¡YA!"); null si no hay cuenta. */
   countdown: number | null = null;
   private countdownSub?: Subscription;
+  /** Reto del turno (índice en CHALLENGES) y si la ruleta ya terminó de girar. */
+  challengeIndex: number | null = null;
+  challengeRevealed = false;
+  readonly challengeTexts = CHALLENGES.map(c => c.text);
   /** Palabras pasadas en este turno; con robo, le salen primero al siguiente equipo. */
   private passedThisTurn: string[] = [];
   private carryover: { words: string[]; from: string; category: string } | null = null;
@@ -95,6 +100,15 @@ export class GameComponent implements OnInit {
     } else if (event.key === 's') {
       this.passWord();
     }
+  }
+
+  get challenge(): string | null {
+    return this.challengeIndex === null ? null : CHALLENGES[this.challengeIndex].text;
+  }
+
+  /** Se puede pulsar Comenzar: no hay cuenta en curso y, si hay reto, la ruleta ya paró. */
+  get canStartRound(): boolean {
+    return this.countdown === null && (this.challengeIndex === null || this.challengeRevealed);
   }
 
   /** Si la palabra en pantalla la pasó el equipo anterior, su nombre. */
@@ -401,6 +415,8 @@ export class GameComponent implements OnInit {
     this.passesUsed = 0;
     this.bonusSeconds = comebackSeconds(this.config, this.lap, this.currentCouple, this.standings);
     this.turnSeconds = this.config.roundSeconds + this.bonusSeconds;
+    this.challengeIndex = this.config.challenges ? pickChallenge(this.challengeIndex) : null;
+    this.challengeRevealed = false;
     this.dropWord();
 
     // Robo: las palabras que pasó el equipo anterior salen primero (si es la misma categoría).
@@ -416,6 +432,8 @@ export class GameComponent implements OnInit {
   private clearTurnState() {
     this.countdownSub?.unsubscribe();
     this.countdown = null;
+    this.challengeIndex = null;
+    this.challengeRevealed = false;
     this.lap = 1;
     this.streak = 0;
     this.passesUsed = 0;
