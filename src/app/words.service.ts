@@ -24,6 +24,10 @@ export class WordsService {
     'deportes',
     'comida',
     'objetos',
+    'venezolanismos',
+    'famosos',
+    'lugares',
+    'capitales',
     'ligadito'
   ];
 
