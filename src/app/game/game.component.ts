@@ -1,7 +1,7 @@
 import {Component, HostListener, OnInit} from '@angular/core';
 import {CommonModule} from "@angular/common";
 import {WordsService} from "../words.service";
-import {SoundService} from "../sound.service";
+import {musicTempo, SoundService} from "../sound.service";
 import {RouletteComponent} from "../roulette/roulette.component";
 import {initials, nextColor, racePosition} from "./team";
 import {Achievement, achievements, impossibleWords, TurnRecord} from "./summary";
@@ -323,6 +323,7 @@ export class GameComponent implements OnInit {
   }
 
   endRound() {
+    this.sound.stopMusic();
     this.timerRunning = false;
     this.isCouplePlaying = false;
     this.isBomb = false;
@@ -376,6 +377,9 @@ export class GameComponent implements OnInit {
 
     this.timer$.subscribe(n => {
       this.pausedTimeRemaining = n;
+      if (n > 0 && !this.duel) {
+        this.sound.playMusic(musicTempo(n));
+      }
       if (n > 0 && n <= 10000) {
         this.sound.play(n <= 3000 ? 'tickUrgent' : 'tick');
       }
@@ -392,6 +396,7 @@ export class GameComponent implements OnInit {
 
   pauseGame() {
     if (this.isCouplePlaying && this.timerRunning) {
+      this.sound.stopMusic();
       this.isPaused = true;
       this.timerRunning = false;
     }
@@ -544,6 +549,7 @@ export class GameComponent implements OnInit {
   }
 
   private clearTurnState() {
+    this.sound.stopMusic();
     this.countdownSub?.unsubscribe();
     clearTimeout(this.countdownHide);
     this.countdown = null;

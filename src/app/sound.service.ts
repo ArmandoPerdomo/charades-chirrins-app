@@ -5,17 +5,77 @@ export type Sfx =
   'bombAppear' | 'bombHit' | 'bombPass' | 'stolen' | 'alarm' | 'win' | 'tie';
 
 const MUTE_KEY = 'chirrins-muted';
+const MUSIC_KEY = 'chirrins-music';
+
+/** Tempo de la música de fondo: acelera en los últimos 10 s del turno. */
+export function musicTempo(remainingMs: number): number {
+  return remainingMs <= 10000 ? 150 : 108;
+}
 
 /** Efectos de sonido sintetizados con Web Audio: sin archivos que cargar. */
 @Injectable({ providedIn: 'root' })
 export class SoundService {
   muted = localStorage.getItem(MUTE_KEY) === '1';
+  /** Música de fondo durante la ronda (opcional, apagada por defecto). */
+  music = localStorage.getItem(MUSIC_KEY) === '1';
   private ctx?: AudioContext;
+  private beatTimer?: ReturnType<typeof setInterval>;
+  private tempo = 0;
+  private step = 0;
+
+  get musicPlaying(): boolean {
+    return this.beatTimer !== undefined;
+  }
 
   toggle(): void {
     this.muted = !this.muted;
     localStorage.setItem(MUTE_KEY, this.muted ? '1' : '0');
+    if (this.muted) this.stopMusic();
     this.play('hit');
+  }
+
+  toggleMusic(): void {
+    this.music = !this.music;
+    localStorage.setItem(MUSIC_KEY, this.music ? '1' : '0');
+    if (!this.music) this.stopMusic();
+  }
+
+  /** Arranca la base rítmica (o cambia su tempo). No hace nada con la música o el sonido apagados. */
+  playMusic(bpm: number): void {
+    if (!this.music || this.muted) {
+      this.stopMusic();
+      return;
+    }
+    if (this.musicPlaying && bpm === this.tempo) return;
+    this.stopMusic();
+    this.tempo = bpm;
+    this.beatTimer = setInterval(() => this.beat(), 30000 / bpm); // corcheas
+  }
+
+  stopMusic(): void {
+    clearInterval(this.beatTimer);
+    this.beatTimer = undefined;
+    this.tempo = 0;
+    this.step = 0;
+  }
+
+  /** Bombo en los tiempos, platillo en los contratiempos y un bajo cada compás. */
+  private beat(): void {
+    try {
+      this.ctx ??= new AudioContext();
+      const t = this.ctx.currentTime;
+      if (this.step % 2 === 0) {
+        this.tone(140, t, .14, { gain: .3, slideTo: 45 });
+      } else {
+        this.noise(t, .04, .05);
+      }
+      if (this.step % 8 === 0) {
+        this.tone([110, 98, 131, 123][(this.step / 8) % 4], t, .35, { type: 'triangle', gain: .12 });
+      }
+      this.step++;
+    } catch {
+      this.stopMusic();
+    }
   }
 
   /** `level` sube el tono (p. ej. la racha actual). */

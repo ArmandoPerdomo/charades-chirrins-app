@@ -52,7 +52,7 @@ Objetivo: implementar todo lo pendiente de la lluvia de ideas, cada punto con pr
 - [x] **B4. Resumen final y logros** — En resultados: "Palabras imposibles" (pasadas y nunca adivinadas) y logros: más aciertos en un turno, mejor racha, sin pasar ninguna.
   - Unit: cálculo de logros con un historial de turnos.
   - E2E: aparecen los logros con el equipo correcto.
-- [ ] **B5. Música de fondo** — Opción en el sonido: base rítmica sintetizada durante la ronda que acelera en los últimos 10 s y se detiene en pausa o al terminar.
+- [x] **B5. Música de fondo** — Opción en el sonido: base rítmica sintetizada durante la ronda que acelera en los últimos 10 s y se detiene en pausa o al terminar.
   - Unit: tempo según el tiempo restante; se apaga con silencio.
   - E2E: con la música activa se crean sonidos periódicos durante la ronda.
 - [ ] **B6. Narrador con voz** — Opción: la voz del navegador (`speechSynthesis`, español) anuncia el turno, "¡quedan 10 segundos!" y al ganador.

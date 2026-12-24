@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 const sonidos = (page: Page) => page.evaluate(() => (window as any).__sonidos as number);
-const boton = (page: Page) => page.locator('.sound-toggle');
+const boton = (page: Page) => page.locator('.sound-toggle:not(.music-toggle)');
 
 /** Espera a que la acción produzca sonido nuevo. */
 async function suena(page: Page, accion: () => Promise<unknown>) {
@@ -66,4 +66,26 @@ test('la tecla M no silencia mientras se escribe un nombre', async ({ page }) =>
   await page.getByLabel('Jugador 1').pressSequentially('Mmm');
   await expect(page.getByLabel('Jugador 1')).toHaveValue('Mmm');
   await expect(boton(page)).toHaveText(/Sonido activado/);
+});
+
+test('B5 · con la música activada, la ronda tiene base rítmica; apagada, silencio entre acciones', async ({ page }) => {
+  await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
+  const musica = page.locator('.music-toggle');
+  await expect(musica).toHaveText(/Música apagada/);
+  await empezar(page, 'animales');
+  await comenzar(page);
+  const sinMusica = await sonidos(page);
+  await page.clock.runFor(5000);
+  expect(await sonidos(page)).toBe(sinMusica);
+
+  await musica.click();
+  await expect(musica).toHaveText(/Música activada/);
+  const antes = await sonidos(page);
+  await page.clock.runFor(5000);
+  expect(await sonidos(page)).toBeGreaterThan(antes + 10);
+
+  await page.getByRole('button', { name: 'Pausar' }).click();
+  const enPausa = await sonidos(page);
+  await page.clock.runFor(5000);
+  expect(await sonidos(page)).toBe(enPausa);
 });

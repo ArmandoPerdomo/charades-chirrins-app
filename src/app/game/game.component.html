@@ -7,6 +7,10 @@
       <span class="tag tag-mono" *ngIf="config.laps > 1">Vuelta {{ lap }}/{{ config.laps }}</span>
       <span class="tag tag-mono">Turno {{ endingCouples.length + 1 }}/{{ endingCouples.length + startingCouples.length + 1 }}</span>
       </ng-container>
+      <button class="sound-toggle music-toggle" [class.is-muted]="!sound.music || sound.muted" [attr.aria-pressed]="sound.music"
+              [disabled]="sound.muted" (click)="sound.toggleMusic()">
+        Música {{ sound.music ? 'activada' : 'apagada' }}
+      </button>
       <button class="sound-toggle" [class.is-muted]="sound.muted" [attr.aria-pressed]="!sound.muted"
               (click)="sound.toggle()" title="Tecla M">
         <span class="sound-icon" aria-hidden="true"><i></i><i></i><i></i></span>

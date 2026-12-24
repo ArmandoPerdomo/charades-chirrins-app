@@ -28,7 +28,7 @@ describe('GameComponent', () => {
     wordsStub.getWords.and.callFake(() => of([...WORDS]));
 
     // WordsService se provee a nivel de componente, así que se reemplaza ahí.
-    sound = jasmine.createSpyObj('SoundService', ['play', 'toggle'], { muted: false });
+    sound = jasmine.createSpyObj('SoundService', ['play', 'toggle', 'playMusic', 'stopMusic'], { muted: false, music: false });
 
     await TestBed.configureTestingModule({ imports: [GameComponent], providers: [{ provide: SoundService, useValue: sound }] })
       .overrideComponent(GameComponent, {
@@ -277,6 +277,25 @@ describe('GameComponent', () => {
     expect(game.startingCouples.map(c => c.name).sort()).toEqual(['A', 'B', 'C']);
     expect(game.startingCouples.every(c => c.score === 0)).toBeTrue();
   }));
+
+  describe('música de fondo', () => {
+    it('suena durante la ronda, acelera al final y para en pausa y al terminar', fakeAsync(async () => {
+      await startWith('A', 'B');
+      begin();
+      expect(sound.playMusic).toHaveBeenCalledWith(108);
+      tick(1000);
+      game.pauseGame();
+      expect(sound.stopMusic).toHaveBeenCalled();
+      sound.playMusic.calls.reset();
+      game.resumeGame();
+      tick(game.pausedTimeRemaining - 5000);
+      expect(sound.playMusic).toHaveBeenCalledWith(150);
+      sound.stopMusic.calls.reset();
+      tick(6000);
+      expect(sound.stopMusic).toHaveBeenCalled();
+      finish();
+    }));
+  });
 
   describe('resumen final', () => {
     it('registra cada turno y calcula logros y palabras imposibles al final', fakeAsync(async () => {
