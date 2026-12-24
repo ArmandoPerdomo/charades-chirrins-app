@@ -6,6 +6,7 @@ import {NARRATION, NarratorService} from "../narrator.service";
 import {RouletteComponent} from "../roulette/roulette.component";
 import {initials, loadRoster, nextColor, racePosition, saveRoster} from "./team";
 import {Achievement, achievements, impossibleWords, TurnRecord} from "./summary";
+import {championRanking, clearHistory, GameRecord, loadHistory, recordGame} from "./history";
 import {buildCustom, CUSTOM_MIN_WORDS, CUSTOM_PREFIX, loadCustom, saveCustom} from "../custom-categories";
 import {FormBuilder, FormGroup, FormsModule, ReactiveFormsModule} from "@angular/forms";
 import {v4 as uuidv4} from 'uuid';
@@ -96,6 +97,33 @@ export class GameComponent implements OnInit {
   private guessedThisTurn: string[] = [];
   private bestStreak = 0;
   summary: { achievements: Achievement[]; impossible: string[] } | null = null;
+  /** Salón de la fama (pantalla desde el inicio). */
+  showFame = false;
+  history: GameRecord[] = loadHistory();
+
+  get ranking() {
+    return championRanking(this.history);
+  }
+
+  formatDate(iso: string): string {
+    return new Date(iso).toLocaleDateString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+
+  async clearFame(): Promise<void> {
+    const { isConfirmed } = await Swal.fire({
+      icon: 'question',
+      title: 'Borrar historial',
+      text: 'Se borrarán todas las partidas y el ranking de campeones.',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, borrar',
+      cancelButtonText: 'Cancelar',
+      customClass: { popup: 'swal-glass', confirmButton: 'swal-button-confirm', cancelButton: 'swal-button-cancel' }
+    });
+    if (isConfirmed) {
+      clearHistory();
+      this.history = [];
+    }
+  }
   readonly challengeTexts = CHALLENGES.map(c => c.text);
   /** Palabras pasadas en este turno; con robo, le salen primero al siguiente equipo. */
   private passedThisTurn: string[] = [];
@@ -687,6 +715,11 @@ export class GameComponent implements OnInit {
     this.narrate(winner ? NARRATION.winner(winner.name) : NARRATION.tie());
     this.punished = this.config.punishment ? lastPlace(ranked) : [];
     this.summary = { achievements: achievements(this.turns), impossible: impossibleWords(this.turns) };
+    this.history = recordGame({
+      date: new Date().toISOString(),
+      winner: winner?.name ?? null,
+      teams: ranked.map(c => ({ name: c.name, score: c.score }))
+    });
     this.punishmentIndex = Math.floor(Math.random() * PUNISHMENTS.length);
     this.sound.play(winner ? 'win' : 'tie');
   }

@@ -26,6 +26,7 @@ describe('GameComponent', () => {
   beforeEach(async () => {
     localStorage.removeItem('chirrins-config');
     localStorage.removeItem('chirrins-couples');
+    localStorage.removeItem('chirrins-history');
     wordsStub = jasmine.createSpyObj('WordsService', ['getCategories', 'getCustomCategories', 'getWords']);
     wordsStub.getCustomCategories.and.returnValue([]);
     wordsStub.getCategories.and.returnValue(['animales', 'comida']);
@@ -415,6 +416,35 @@ describe('GameComponent', () => {
       expect(game.selectedCategory).toBe('comida');
       expect(game.categoryRoll).toBeNull();
       expect(game.currentCouple).not.toBeNull();
+      finish();
+    }));
+  });
+
+  describe('salón de la fama', () => {
+    it('cada partida terminada se guarda y suma al ranking de campeones', fakeAsync(async () => {
+      await startWith('A', 'B');
+      const first = game.currentCouple!.name;
+      begin(); game.correctWord(); tick(roundTime());
+      begin(); tick(roundTime());
+      expect(game.history.length).toBe(1);
+      expect(game.history[0].winner).toBe(first);
+      expect(game.history[0].teams.map(t => t.score)).toEqual([1, 0]);
+
+      game.restartGame();
+      await game.startGame();
+      game.selectedCategory = 'animales';
+      game.loadWords();
+      begin(); tick(roundTime());
+      begin(); tick(roundTime());
+      expect(game.history.length).toBe(2);
+      expect(game.history[0].winner).toBeNull();
+      expect(game.ranking).toEqual([{ name: first, wins: 1 }]);
+      const fire = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: false } as any);
+      await game.clearFame();
+      expect(game.history.length).toBe(2);
+      fire.and.resolveTo({ isConfirmed: true } as any);
+      await game.clearFame();
+      expect(game.history).toEqual([]);
       finish();
     }));
   });

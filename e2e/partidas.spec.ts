@@ -144,3 +144,29 @@ test('C3 · crear una categoría propia, jugar con ella y borrarla', async ({ pa
   await page.getByRole('button', { name: 'Borrar La familia' }).click();
   await expect(page.getByRole('button', { name: /La familia/ })).toHaveCount(0);
 });
+
+test('C4 · tras dos partidas, el salón de la fama muestra al campeón', async ({ page }) => {
+  await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
+  await page.getByRole('button', { name: 'Salón de la fama' }).click();
+  await expect(page.locator('.fame .empty')).toContainText('Todavía no hay partidas');
+  await page.getByRole('button', { name: 'Volver' }).click();
+
+  await empezar(page, 'animales');
+  const campeon = await jugarTurno(page, 3);
+  await jugarTurno(page, 1);
+  await page.getByRole('button', { name: 'Nueva partida' }).click();
+  await page.getByRole('button', { name: 'Siguiente: reglas' }).click();
+  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await page.getByRole('button', { name: /animales/ }).click();
+  for (let i = 0; i < 2; i++) {
+    const nombre = (await page.locator('.ready-name').textContent())!.trim();
+    await jugarTurno(page, nombre === campeon ? 2 : 0);
+  }
+  await page.getByRole('button', { name: 'Nueva partida' }).click();
+  await page.reload();
+
+  await page.getByRole('button', { name: 'Salón de la fama' }).click();
+  await expect(page.locator('.fame-ranking li').first()).toContainText(campeon);
+  await expect(page.locator('.fame-ranking li').first().locator('b')).toHaveText('2');
+  await expect(page.locator('.fame-games li')).toHaveCount(2);
+});

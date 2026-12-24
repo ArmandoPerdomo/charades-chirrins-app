@@ -870,6 +870,66 @@ kbd
     text-transform: none
     color: var(--mute)
 
+// Salón de la fama
+.fame
+  padding: clamp(1.5rem, 5vh, 3rem) 0 0
+
+  .display
+    margin: .8rem 0 2rem
+
+.fame-cols
+  display: grid
+  grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr))
+  gap: 2rem 4rem
+
+.fame-ranking, .fame-games
+  list-style: none
+
+.fame-ranking li
+  display: grid
+  grid-template-columns: 3rem 1fr auto auto
+  align-items: baseline
+  gap: 1rem
+  padding: .6rem 0
+  border-bottom: 1px solid var(--line)
+
+  b
+    font-family: var(--display)
+    font-size: 2rem
+    line-height: 1
+
+  small
+    color: var(--mute)
+
+  &.is-first
+    .num, .fame-name, b
+      color: var(--accent)
+
+.fame-name
+  font-family: var(--display)
+  font-weight: 800
+  font-size: 1.8rem
+  text-transform: uppercase
+
+.fame-games li
+  display: grid
+  grid-template-columns: 9rem 1fr auto
+  align-items: baseline
+  gap: 1rem
+  padding: .6rem 0
+  border-bottom: 1px solid var(--line)
+
+  small
+    color: var(--mute)
+
+.fame-date
+  color: var(--mute)
+  font-variant-numeric: tabular-nums
+
+.fame-winner
+  font-weight: 700
+  font-size: 1.2rem
+
 .rules-head-sub
   margin-top: 2.2rem
 

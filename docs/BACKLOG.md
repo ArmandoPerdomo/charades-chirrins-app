@@ -68,7 +68,7 @@ Objetivo: implementar todo lo pendiente de la lluvia de ideas, cada punto con pr
 - [x] **C3. Categorías personalizadas** — En la elección de categoría: crear una con nombre y palabras (una por línea), guardada en el navegador; se puede borrar.
   - Unit: validación (nombre, mínimo de palabras, sin duplicados).
   - E2E: crear, jugar con ella y borrarla.
-- [ ] **C4. Salón de la fama** — Al terminar se guarda la partida; desde el inicio se ve el historial y el ranking de campeones.
+- [x] **C4. Salón de la fama** — Al terminar se guarda la partida; desde el inicio se ve el historial y el ranking de campeones.
   - Unit: ranking a partir del historial.
   - E2E: tras dos partidas el ranking muestra al campeón.
 

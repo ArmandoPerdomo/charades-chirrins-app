@@ -20,7 +20,42 @@
   </header>
 
   <!-- Paso 1: parejas -->
-  <main *ngIf="!gameStarted && !showConfig" class="setup">
+  <main *ngIf="!gameStarted && showFame" class="fame">
+    <p class="eyebrow">Historial</p>
+    <h2 class="display display-md">Salón de la fama</h2>
+
+    <div class="fame-cols" *ngIf="history.length; else noFame">
+      <section>
+        <h3 class="rules-head">Campeones</h3>
+        <ol class="fame-ranking" *ngIf="ranking.length; else noChamps">
+          <li *ngFor="let r of ranking; let i = index" [class.is-first]="i === 0">
+            <span class="num">{{ i + 1 | number:'2.0-0' }}</span>
+            <span class="fame-name">{{ r.name }}</span>
+            <b>{{ r.wins }}</b><small>{{ r.wins === 1 ? 'victoria' : 'victorias' }}</small>
+          </li>
+        </ol>
+        <ng-template #noChamps><p class="empty">Hasta ahora, solo empates.</p></ng-template>
+      </section>
+      <section>
+        <h3 class="rules-head">Últimas partidas</h3>
+        <ul class="fame-games">
+          <li *ngFor="let g of history.slice(0, 8)">
+            <span class="fame-date">{{ formatDate(g.date) }}</span>
+            <span class="fame-winner">{{ g.winner ?? 'Empate' }}</span>
+            <small>{{ g.teams.length }} equipos · {{ g.teams[0]?.score ?? 0 }} pts</small>
+          </li>
+        </ul>
+      </section>
+    </div>
+    <ng-template #noFame><p class="empty">Todavía no hay partidas terminadas. ¡A jugar!</p></ng-template>
+
+    <div class="rules-actions">
+      <button class="link link-danger" *ngIf="history.length" (click)="clearFame()">Borrar historial</button>
+      <button class="btn btn-primary btn-xl" (click)="showFame = false">Volver</button>
+    </div>
+  </main>
+
+  <main *ngIf="!gameStarted && !showConfig && !showFame" class="setup">
     <section class="setup-intro">
       <p class="eyebrow">Paso 1 · Parejas</p>
       <h2 class="display setup-title">¿Quién juega<br><em>hoy?</em></h2>
@@ -75,12 +110,13 @@
           Siguiente: reglas
         </button>
         <button class="link" *ngIf="startingCouples.length" (click)="reset()">Vaciar lista</button>
+        <button class="link" (click)="showFame = true">Salón de la fama</button>
       </div>
     </section>
   </main>
 
   <!-- Paso 2: reglas -->
-  <main *ngIf="!gameStarted && showConfig" class="rules">
+  <main *ngIf="!gameStarted && showConfig && !showFame" class="rules">
     <p class="eyebrow">Paso 2 · Reglas</p>
     <h2 class="display display-md">Así se juega hoy</h2>
 
