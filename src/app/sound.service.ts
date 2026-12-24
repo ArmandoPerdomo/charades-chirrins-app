@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 
 export type Sfx =
-  'start' | 'tick' | 'tickUrgent' | 'timeUp' | 'hit' | 'pass' | 'streak' |
+  'count' | 'start' | 'tick' | 'tickUrgent' | 'timeUp' | 'hit' | 'pass' | 'streak' |
   'bombAppear' | 'bombHit' | 'bombPass' | 'stolen' | 'win' | 'tie';
 
 const MUTE_KEY = 'chirrins-muted';
@@ -33,6 +33,9 @@ export class SoundService {
   private render(sfx: Sfx, level: number, t: number): void {
     const up = (f: number) => f * Math.pow(2, Math.min(level, 12) / 12);
     switch (sfx) {
+      case 'count':
+        this.tone(440, t, .18, { type: 'square', gain: .12 });
+        break;
       case 'start':
         this.tone(660, t, .1, { type: 'square', gain: .12 });
         this.tone(990, t + .12, .22, { type: 'square', gain: .14 });

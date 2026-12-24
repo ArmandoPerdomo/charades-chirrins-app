@@ -4,11 +4,11 @@ import {WordsService} from "../words.service";
 import {SoundService} from "../sound.service";
 import {FormBuilder, FormGroup, FormsModule, ReactiveFormsModule} from "@angular/forms";
 import {v4 as uuidv4} from 'uuid';
-import {map, Observable, takeWhile, timer} from "rxjs";
+import {map, Observable, Subscription, takeWhile, timer} from "rxjs";
 import {shuffle} from "../array.utils";
 import Swal from 'sweetalert2';
 import {
-  activeRules, canPass, comebackSeconds, COMEBACK_SECONDS, GameConfig, hitPoints, LAP_OPTIONS, loadConfig,
+  activeRules, canPass, comebackSeconds, COMEBACK_SECONDS, COUNTDOWN_SECONDS, GameConfig, hitPoints, LAP_OPTIONS, loadConfig,
   PASS_LIMIT, passPoints, rollBomb, ROUND_OPTIONS, saveConfig
 } from './game-rules';
 
@@ -67,6 +67,9 @@ export class GameComponent implements OnInit {
   streak = 0;
   passesUsed = 0;
   isBomb = false;
+  /** Número de la cuenta regresiva en pantalla (0 = "¡YA!"); null si no hay cuenta. */
+  countdown: number | null = null;
+  private countdownSub?: Subscription;
   /** Palabras pasadas en este turno; con robo, le salen primero al siguiente equipo. */
   private passedThisTurn: string[] = [];
   private carryover: { words: string[]; from: string; category: string } | null = null;
@@ -212,10 +215,23 @@ export class GameComponent implements OnInit {
     });
   }
 
+  /** Cuenta 3-2-1-¡YA! y luego arranca la ronda. */
   startRound() {
-    this.sound.play('start');
-    this.isCouplePlaying = true;
-    this.startTimer();
+    if (this.countdown !== null) {
+      return;
+    }
+    this.countdown = COUNTDOWN_SECONDS;
+    this.countdownSub = timer(0, 1000).pipe(takeWhile(n => n <= COUNTDOWN_SECONDS)).subscribe(n => {
+      this.countdown = COUNTDOWN_SECONDS - n;
+      if (this.countdown > 0) {
+        this.sound.play('count');
+        return;
+      }
+      this.sound.play('start');
+      this.isCouplePlaying = true;
+      this.startTimer();
+      setTimeout(() => this.countdown = null, 600);
+    });
   }
 
   endRound() {
@@ -398,6 +414,8 @@ export class GameComponent implements OnInit {
   }
 
   private clearTurnState() {
+    this.countdownSub?.unsubscribe();
+    this.countdown = null;
     this.lap = 1;
     this.streak = 0;
     this.passesUsed = 0;

@@ -33,6 +33,8 @@ export const BOMB_CHANCE = 0.15;
 export const BOMB_HIT = 3;
 export const BOMB_PASS = -2;
 export const COMEBACK_SECONDS = 15;
+/** Segundos de la cuenta regresiva antes de cada ronda. */
+export const COUNTDOWN_SECONDS = 3;
 
 const STORAGE_KEY = 'chirrins-config';
 

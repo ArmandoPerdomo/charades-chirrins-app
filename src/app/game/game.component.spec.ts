@@ -59,6 +59,8 @@ describe('GameComponent', () => {
   }
 
   const roundTime = () => game.turnSeconds * 1000;
+  /** Pulsa Comenzar y deja pasar la cuenta regresiva 3-2-1. */
+  const begin = () => { game.startRound(); tick(3000); };
   const press = (key: string) => game.handleKeyDown(new KeyboardEvent('keydown', { key }));
 
   it('carga las categorías del servicio', () => {
@@ -145,7 +147,7 @@ describe('GameComponent', () => {
       press('c');
       expect(game.currentCouple!.score).toBe(0);
 
-      game.startRound();
+      begin();
       press('c');
       press('s');
       press('c');
@@ -154,7 +156,7 @@ describe('GameComponent', () => {
     }));
 
     it('en pausa las teclas c y s no hacen nada', fakeAsync(() => {
-      game.startRound();
+      begin();
       press('c');
       game.pauseGame();
       const word = game.words[0];
@@ -174,7 +176,7 @@ describe('GameComponent', () => {
 
     it('al terminar el tiempo pasa a la siguiente pareja', fakeAsync(() => {
       const first = game.currentCouple;
-      game.startRound();
+      begin();
       tick(roundTime());
       expect(game.endingCouples).toEqual([first!]);
       expect(game.currentCouple).not.toBe(first);
@@ -184,7 +186,7 @@ describe('GameComponent', () => {
 
     it('pausar congela el tiempo y reanudar continúa donde quedó', fakeAsync(() => {
       const first = game.currentCouple;
-      game.startRound();
+      begin();
       tick(1000);
       game.pauseGame();
       tick(roundTime() * 3);
@@ -199,7 +201,7 @@ describe('GameComponent', () => {
 
     it('pausar y reanudar rápido no deja dos timers corriendo', fakeAsync(() => {
       const first = game.currentCouple!;
-      game.startRound();
+      begin();
       tick(1500);
       game.pauseGame();
       game.resumeGame();
@@ -214,7 +216,7 @@ describe('GameComponent', () => {
   describe('final del juego', () => {
     /** Juega una ronda completa acertando `hits` palabras. */
     function playRound(hits: number) {
-      game.startRound();
+      begin();
       for (let i = 0; i < hits; i++) game.correctWord();
       tick(roundTime());
     }
@@ -260,10 +262,10 @@ describe('GameComponent', () => {
   it('reiniciar a mitad de partida recupera todas las parejas en cero', fakeAsync(async () => {
     spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);
     await startWith('A', 'B', 'C');
-    game.startRound();
+    begin();
     game.correctWord();
     tick(roundTime());
-    game.startRound();
+    begin();
     game.correctWord();
 
     await game.resetGame();
@@ -275,11 +277,54 @@ describe('GameComponent', () => {
     expect(game.startingCouples.every(c => c.score === 0)).toBeTrue();
   }));
 
+  describe('cuenta regresiva', () => {
+    beforeEach(async () => await startWith('A', 'B'));
+
+    it('la ronda arranca 3 s después de pulsar Comenzar, con 3-2-1-¡YA!', fakeAsync(() => {
+      game.startRound();
+      expect(game.countdown).toBe(3);
+      expect(game.isCouplePlaying).toBeFalse();
+      tick(1000);
+      expect(game.countdown).toBe(2);
+      tick(1000);
+      expect(game.countdown).toBe(1);
+      expect(game.isCouplePlaying).toBeFalse();
+      tick(1000);
+      expect(game.countdown).toBe(0);
+      expect(game.isCouplePlaying).toBeTrue();
+      expect(game.pausedTimeRemaining).toBe(roundTime());
+      tick(600);
+      expect(game.countdown).toBeNull();
+      finish();
+    }));
+
+    it('durante la cuenta las teclas no suman ni pasan', fakeAsync(() => {
+      game.startRound();
+      const word = game.words[0];
+      press('c');
+      press('s');
+      tick(2000);
+      press('c');
+      expect(game.currentCouple!.score).toBe(0);
+      expect(game.words[0]).toBe(word);
+      finish();
+    }));
+
+    it('pulsar Comenzar dos veces no inicia dos cuentas', fakeAsync(() => {
+      game.startRound();
+      tick(500);
+      game.startRound();
+      tick(2500);
+      expect(sound.play.calls.allArgs().filter(([x]) => x === 'start').length).toBe(1);
+      finish();
+    }));
+  });
+
   describe('reglas de partida', () => {
     /** Juega el turno actual acertando `hits` palabras y deja correr el tiempo. */
     function playTurn(hits: number) {
       const time = roundTime();
-      game.startRound();
+      begin();
       for (let i = 0; i < hits; i++) game.correctWord();
       tick(time);
     }
@@ -325,7 +370,7 @@ describe('GameComponent', () => {
     it('rachas: 5 aciertos seguidos dan 7 puntos', fakeAsync(async () => {
       game.config.streaks = true;
       await startWith('A', 'B');
-      game.startRound();
+      begin();
       for (let i = 0; i < 5; i++) press('c');
       expect(game.currentCouple!.score).toBe(7);
       press('s');
@@ -338,7 +383,7 @@ describe('GameComponent', () => {
       spyOn(Math, 'random').and.returnValue(0);
       game.config.bomb = true;
       await startWith('A', 'B');
-      game.startRound();
+      begin();
       expect(game.isBomb).toBeTrue();
       press('c');
       expect(game.currentCouple!.score).toBe(3);
@@ -352,7 +397,7 @@ describe('GameComponent', () => {
     it('límite de pases: después de 3, pasar no hace nada', fakeAsync(async () => {
       game.config.passMode = 'limit';
       await startWith('A', 'B');
-      game.startRound();
+      begin();
       press('s');
       press('s');
       press('s');
@@ -366,7 +411,7 @@ describe('GameComponent', () => {
     it('pasar con penalización resta 1, sin bajar de 0', fakeAsync(async () => {
       game.config.passMode = 'penalty';
       await startWith('A', 'B');
-      game.startRound();
+      begin();
       press('c');
       press('c');
       press('s');
@@ -381,7 +426,7 @@ describe('GameComponent', () => {
       game.config.steal = true;
       await startWith('A', 'B', 'C');
       const first = game.currentCouple!;
-      game.startRound();
+      begin();
       const passed = [game.words[0], game.words[1]];
       press('s');
       press('s');
@@ -390,7 +435,7 @@ describe('GameComponent', () => {
 
       expect(game.words.slice(0, 2)).toEqual(passed);
       expect(game.stolenWordFrom).toBe(first.name);
-      game.startRound();
+      begin();
       press('c');
       expect(game.stolenWordFrom).toBe(first.name);
       press('s'); // la vuelve a pasar: ahora la hereda el tercer equipo
@@ -407,7 +452,7 @@ describe('GameComponent', () => {
       game.config.steal = true;
       game.config.categoryPerTurn = true;
       await startWith('A', 'B');
-      game.startRound();
+      begin();
       press('s');
       tick(roundTime());
       game.selectedCategory = 'comida';
@@ -418,7 +463,7 @@ describe('GameComponent', () => {
 
     it('sin robo, pasar no traslada palabras', fakeAsync(async () => {
       await startWith('A', 'B');
-      game.startRound();
+      begin();
       const passed = game.words[0];
       press('s');
       tick(roundTime());
@@ -458,10 +503,10 @@ describe('GameComponent', () => {
 
     it('arranque, acierto, pase, tic-tac final y bocina', fakeAsync(async () => {
       await startWith('A', 'B');
-      game.startRound();
+      begin();
       press('c');
       press('s');
-      expect(played()).toEqual(['start', 'hit', 'pass']);
+      expect(played()).toEqual(['count', 'count', 'count', 'start', 'hit', 'pass']);
 
       sound.play.calls.reset();
       tick(roundTime());
@@ -475,11 +520,11 @@ describe('GameComponent', () => {
     it('la racha sube el tono y avisa al llegar a 3', fakeAsync(async () => {
       game.config.streaks = true;
       await startWith('A', 'B');
-      game.startRound();
+      begin();
       press('c');
       press('c');
       press('c');
-      expect(sound.play.calls.allArgs()).toEqual([['start'], ['hit', 0], ['hit', 1], ['hit', 2], ['streak']]);
+      expect(sound.play.calls.allArgs()).toEqual([['count'], ['count'], ['count'], ['start'], ['hit', 0], ['hit', 1], ['hit', 2], ['streak']]);
       finish();
     }));
 
@@ -487,17 +532,17 @@ describe('GameComponent', () => {
       spyOn(Math, 'random').and.returnValue(0);
       game.config.bomb = true;
       await startWith('A', 'B');
-      game.startRound();
+      begin();
       press('c');
       press('s');
-      expect(played()).toEqual(['start', 'bombHit', 'bombAppear', 'bombPass', 'bombAppear']);
+      expect(played()).toEqual(['count', 'count', 'count', 'start', 'bombHit', 'bombAppear', 'bombPass', 'bombAppear']);
       finish();
     }));
 
     it('al final suena la fanfarria si hay ganador y otra cosa si hay empate', fakeAsync(async () => {
       await startWith('A', 'B');
-      game.startRound(); press('c'); tick(roundTime());
-      game.startRound(); tick(roundTime());
+      begin(); press('c'); tick(roundTime());
+      begin(); tick(roundTime());
       finish();
       expect(played()).toContain('win');
     }));

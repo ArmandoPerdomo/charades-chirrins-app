@@ -1,0 +1,81 @@
+# Backlog — Chirrins · Charadas
+
+Objetivo: implementar todo lo pendiente de la lluvia de ideas, cada punto con pruebas acotadas.
+
+**Reglas de diseño**
+- Se juega en laptop + TV: todo legible de lejos y usable con teclado o clicker.
+- Solo adivina la pareja que juega; el público no interviene.
+- Lo que cambia el puntaje o el ritmo es **opcional** y se activa en el paso de Reglas (apagado por defecto).
+
+**Definición de hecho (cada punto)**
+1. Lógica pura en `game-rules.ts` (u otro archivo propio) con test unitario.
+2. Flujo en pantalla cubierto por un e2e en `e2e/` (Playwright + reloj falso).
+3. `npm test`, `npm run e2e` y `ng build` en verde. Revisión visual a 1920×1080 si cambia la UI.
+4. Commit propio.
+
+---
+
+## Fase A — Ritmo y caos
+
+- [x] **A1. Cuenta regresiva 3-2-1-¡YA!** — Siempre activa. Al pulsar Comenzar, overlay a pantalla completa 3 → 2 → 1 → ¡YA! (1 s cada uno) con sonido; el reloj de la ronda arranca al terminar y la palabra no se ve antes.
+  - Unit: el turno no empieza hasta 3 s después; C/S no hacen nada durante la cuenta.
+  - E2E: se ven 3, 2, 1; el reloj sigue en el tiempo completo hasta el ¡YA!.
+- [ ] **A2. Ruleta de retos** — Regla opcional. Antes de cada turno gira una ruleta con un reto ("solo con una mano", "en cámara lenta", "con acento maracucho"…) y queda visible durante la ronda.
+  - Unit: sorteo determinista con `random` inyectado; nunca repite el reto anterior.
+  - E2E: con la regla activa aparece la ruleta y el reto sale en la ronda; sin ella no aparece.
+- [ ] **A3. Modos de ronda progresivos** — Regla opcional (requiere 2+ vueltas). Vuelta 1: se puede hablar describiendo. Vuelta 2: solo mímica. Vuelta 3: una sola palabra. Vuelta 4+: solo sonidos. El modo se anuncia antes del turno y se ve en la ronda.
+  - Unit: modo correcto para cada vuelta.
+  - E2E: 2 parejas y 3 vueltas: cambia el modo en cada vuelta.
+- [ ] **A4. Evento sorpresa** — Regla opcional. Una vez por turno, en un momento aleatorio del tercio central, suena una alarma y aparece un evento ("¡Cambio de actor!", "¡De espaldas!", "¡Sin manos!"…) durante 5 s. No cambia el puntaje.
+  - Unit: el instante cae en el tercio central; un solo evento por turno.
+  - E2E: con `Math.random` fijo, el aviso aparece en el segundo esperado y desaparece.
+- [ ] **A5. Ronda relámpago final** — Regla opcional (requiere 2+ vueltas). En la última vuelta los turnos duran la mitad y cada acierto vale doble.
+  - Unit: tiempo y puntos de la última vuelta.
+  - E2E: el aviso "Relámpago" sale en la última vuelta y los aciertos suman 2.
+- [ ] **A6. Muerte súbita** — Regla opcional. Si hay empate en el primer lugar, los equipos empatados juegan un duelo: una palabra cada uno y gana quien la adivine más rápido. Si nadie acierta, otra ronda.
+  - Unit: elige al más rápido, repite si nadie acierta.
+  - E2E: un empate lleva al duelo y termina con un ganador.
+- [ ] **A7. Castigo para el último lugar** — Regla opcional. En los resultados gira una ruleta con un castigo divertido para el último lugar.
+  - Unit: castigo para el último (o los últimos, si empatan).
+  - E2E: aparece en resultados solo con la regla activa.
+
+## Fase B — Espectáculo
+
+- [ ] **B1. Color y monograma por equipo** — Cada pareja recibe un color de una paleta legible (sin repetir hasta agotarla) y un monograma con sus iniciales. Su turno tiñe el acento de la pantalla.
+  - Unit: colores únicos e iniciales correctas.
+  - E2E: el color del equipo se aplica en su turno.
+- [ ] **B2. Marcador tipo carrera** — Antes de cada turno, una pista horizontal con el monograma de cada equipo avanzando según sus puntos.
+  - Unit: posición proporcional al líder.
+  - E2E: el líder va adelante.
+- [ ] **B3. Ruleta de categoría** — Botón "Ruleta" en la elección de categoría: gira y elige una al azar.
+  - E2E: con `Math.random` fijo, la ruleta elige la categoría esperada y arranca el turno.
+- [ ] **B4. Resumen final y logros** — En resultados: "Palabras imposibles" (pasadas y nunca adivinadas) y logros: más aciertos en un turno, mejor racha, sin pasar ninguna.
+  - Unit: cálculo de logros con un historial de turnos.
+  - E2E: aparecen los logros con el equipo correcto.
+- [ ] **B5. Música de fondo** — Opción en el sonido: base rítmica sintetizada durante la ronda que acelera en los últimos 10 s y se detiene en pausa o al terminar.
+  - Unit: tempo según el tiempo restante; se apaga con silencio.
+  - E2E: con la música activa se crean sonidos periódicos durante la ronda.
+- [ ] **B6. Narrador con voz** — Opción: la voz del navegador (`speechSynthesis`, español) anuncia el turno, "¡quedan 10 segundos!" y al ganador.
+  - Unit: textos del narrador.
+  - E2E: con un `speechSynthesis` falso se anuncian los textos esperados.
+
+## Fase C — Comodidad
+
+- [ ] **C1. Clicker de presentación** — `→`/`PageDown` = comenzar o acertó, `←`/`PageUp` = pasar, `B`/`.` = pausa o reanudar.
+  - Unit + E2E: cada tecla hace su acción en cada pantalla.
+- [ ] **C2. Recordar las parejas** — Las parejas de la última partida se cargan al abrir; "Vaciar lista" las borra.
+  - E2E: recargar conserva las parejas.
+- [ ] **C3. Categorías personalizadas** — En la elección de categoría: crear una con nombre y palabras (una por línea), guardada en el navegador; se puede borrar.
+  - Unit: validación (nombre, mínimo de palabras, sin duplicados).
+  - E2E: crear, jugar con ella y borrarla.
+- [ ] **C4. Salón de la fama** — Al terminar se guarda la partida; desde el inicio se ve el historial y el ranking de campeones.
+  - Unit: ranking a partir del historial.
+  - E2E: tras dos partidas el ranking muestra al campeón.
+
+## Fase D — Técnico
+
+- [ ] **D1. CI en GitHub Actions** — Corre unitarias, e2e (Chromium en Linux) y build en cada push.
+- [ ] **D2. PWA** — Manifest e íconos; service worker que deja el juego y las palabras disponibles sin internet.
+  - Comprobación: build de producción con `ngsw.json` y el juego cargando sin red.
+- [ ] **D3. Publicar en GitHub Pages** — Workflow de despliegue con `base-href` correcto. *Activar Pages publica el sitio: se confirma con el usuario antes.*
+- [ ] **D4. Actualizar Angular** — De 17 a la última versión que soporte el Node instalado, paso a paso con `ng update`; todas las pruebas en verde después de cada salto.

@@ -44,3 +44,6 @@ Thumbs.db
 # Playwright
 /test-results/
 /playwright-report/
+
+# Scripts temporales locales
+*.tmp.mjs

@@ -933,6 +933,46 @@ input:focus-visible + .toggle-ui
   letter-spacing: .06em
   opacity: .7
 
+// ---------- Cuenta regresiva ----------
+.countdown
+  position: fixed
+  inset: 0
+  z-index: 10
+  display: grid
+  place-items: center
+  background: rgba(18, 16, 16, .94)
+  pointer-events: none
+
+  span
+    font-family: var(--display)
+    font-weight: 900
+    font-size: clamp(14rem, 38vw, 40rem)
+    line-height: 1
+    color: var(--bone)
+    animation: count-in .9s var(--ease) both
+
+  .is-go
+    color: var(--accent)
+    font-size: clamp(10rem, 26vw, 28rem)
+    animation: go-out .6s var(--ease) both
+
+@keyframes count-in
+  from
+    opacity: 0
+    transform: scale(1.6)
+  70%
+    opacity: 1
+  to
+    opacity: .85
+    transform: scale(1)
+
+@keyframes go-out
+  from
+    transform: scale(.7)
+  to
+    transform: scale(1.25)
+    opacity: 0
+
 // ---------- Animaciones ----------
 @keyframes rise
   from

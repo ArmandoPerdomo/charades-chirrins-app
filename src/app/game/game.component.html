@@ -201,6 +201,11 @@
       </ol>
     </section>
 
+    <!-- Cuenta regresiva -->
+    <div class="countdown" *ngIf="countdown !== null" aria-live="assertive">
+      <span *ngFor="let n of [countdown]" [class.is-go]="n === 0">{{ n || '¡YA!' }}</span>
+    </div>
+
     <!-- Ronda en vivo -->
     <section *ngIf="isCouplePlaying" class="live"
              [class.is-paused]="isPaused"

@@ -1,7 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 import {
-  comenzar, elegirCategoria, empezar, jugarTurno, marcador, puntos, registrar, tablaFinal, terminarTurno, texto
-} from './helpers';
+  comenzar, elegirCategoria, empezar, jugarTurno, marcador, puntos, registrar, tablaFinal, terminarTurno, texto, pulsarComenzar } from './helpers';
 
 const regla = (page: Page, nombre: string | RegExp) => page.getByRole('checkbox', { name: nombre });
 const opcion = (page: Page, nombre: string) => page.getByRole('radio', { name: nombre, exact: true });
@@ -23,7 +22,7 @@ test('por defecto: 60 s, 1 vuelta, sin reglas de puntaje', async ({ page }) => {
   await expect(page.locator('.ready-meta')).toContainText('60 segundos');
   await expect(page.locator('.ready-rules')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Comenzar' }).click();
+  await pulsarComenzar(page);
   await expect(page.locator('.live-clock')).toHaveText('1:00');
   await page.clock.runFor(30_000);
   await expect(page.locator('.live-clock')).toHaveText('0:30');

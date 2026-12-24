@@ -32,11 +32,17 @@ export const texto = async (page: Page, selector: string) => (await page.locator
 
 export const puntos = (page: Page) => page.locator('.live-score b');
 
+/** Pulsa Comenzar y deja pasar la cuenta regresiva 3-2-1. */
+export async function pulsarComenzar(page: Page) {
+  await page.getByRole('button', { name: 'Comenzar' }).click();
+  await page.clock.runFor(3000);
+}
+
 /** Arranca el turno que está en pantalla. Devuelve el nombre de la pareja y la duración del turno. */
 export async function comenzar(page: Page) {
   const nombre = await texto(page, '.ready-name');
   const segundos = Number((await texto(page, '.ready-meta')).match(/\d+/)![0]);
-  await page.getByRole('button', { name: 'Comenzar' }).click();
+  await pulsarComenzar(page);
   await expect(page.locator('.live-team')).toHaveText(nombre);
   await expect(page.locator('.live-word')).not.toBeEmpty();
   return { nombre, segundos };

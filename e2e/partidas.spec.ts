@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { empezar, jugarTurno, registrar, tablaFinal } from './helpers';
+import { empezar, jugarTurno, registrar, tablaFinal, pulsarComenzar } from './helpers';
 
 test('2 parejas: partida completa con ganador', async ({ page }) => {
   await registrar(page, [['Pedro', 'Ana'], ['Samuel', 'Paola', 'Los Chigüires']]);
@@ -53,7 +53,7 @@ test('4 parejas: reiniciar a mitad de partida vuelve al registro con todas', asy
   await empezar(page, 'animales');
   await jugarTurno(page, 2);
 
-  await page.getByRole('button', { name: 'Comenzar' }).click();
+  await pulsarComenzar(page);
   await page.keyboard.press('c');
   await page.getByRole('button', { name: 'Reiniciar partida' }).click();
   await page.getByRole('button', { name: 'Sí, reiniciar' }).click();
@@ -74,6 +74,6 @@ test('nueva partida conserva las parejas con puntaje en cero', async ({ page }) 
   await page.getByRole('button', { name: 'Nueva partida' }).click();
   await expect(page.locator('.roster-count')).toHaveText('2');
   await empezar(page, 'deportes');
-  await page.getByRole('button', { name: 'Comenzar' }).click();
+  await pulsarComenzar(page);
   await expect(page.locator('.live-score b')).toHaveText('0');
 });
