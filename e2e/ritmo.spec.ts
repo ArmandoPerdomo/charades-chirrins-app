@@ -171,3 +171,25 @@ test.describe('A6 · muerte súbita', () => {
     await expect(page.locator('.board-name').nth(1)).toHaveText(lento);
   });
 });
+
+test.describe('A7 · castigo al último', () => {
+  test('aparece en resultados con la ruleta, para el último', async ({ page }) => {
+    await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
+    await empezar(page, 'animales', p => p.getByRole('checkbox', { name: /Castigo al último/ }).check());
+    await jugarTurno(page, 3);
+    const ultimo = await jugarTurno(page, 1);
+
+    await expect(page.locator('.punishment')).toContainText(`Castigo para el último: ${ultimo}`);
+    await page.clock.runFor(2600);
+    await expect(page.locator('.punishment .reel-result')).not.toBeEmpty();
+  });
+
+  test('sin la regla no hay castigo', async ({ page }) => {
+    await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
+    await empezar(page, 'animales');
+    await jugarTurno(page, 3);
+    await jugarTurno(page, 1);
+    await expect(page.locator('.results')).toBeVisible();
+    await expect(page.locator('.punishment')).toHaveCount(0);
+  });
+});

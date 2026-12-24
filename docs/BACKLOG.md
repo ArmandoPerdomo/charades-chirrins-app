@@ -35,7 +35,7 @@ Objetivo: implementar todo lo pendiente de la lluvia de ideas, cada punto con pr
 - [x] **A6. Muerte súbita** — Regla opcional. Si hay empate en el primer lugar, los equipos empatados juegan un duelo: una palabra cada uno y gana quien la adivine más rápido. Si nadie acierta, otra ronda.
   - Unit: elige al más rápido, repite si nadie acierta.
   - E2E: un empate lleva al duelo y termina con un ganador.
-- [ ] **A7. Castigo para el último lugar** — Regla opcional. En los resultados gira una ruleta con un castigo divertido para el último lugar.
+- [x] **A7. Castigo para el último lugar** — Regla opcional. En los resultados gira una ruleta con un castigo divertido para el último lugar.
   - Unit: castigo para el último (o los últimos, si empatan).
   - E2E: aparece en resultados solo con la regla activa.
 

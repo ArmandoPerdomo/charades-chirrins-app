@@ -164,6 +164,11 @@
           <span class="toggle-text"><b>Muerte súbita</b><small>Si hay empate en el primer lugar, cada equipo empatado juega una palabra: gana quien la adivine más rápido.</small></span>
         </label>
         <label class="toggle">
+          <input type="checkbox" name="punishment" [(ngModel)]="config.punishment">
+          <span class="toggle-ui" aria-hidden="true"></span>
+          <span class="toggle-text"><b>Castigo al último</b><small>Al final gira una ruleta con un castigo divertido para quien quedó de último.</small></span>
+        </label>
+        <label class="toggle">
           <input type="checkbox" name="comeback" [(ngModel)]="config.comeback">
           <span class="toggle-ui" aria-hidden="true"></span>
           <span class="toggle-text">
@@ -314,6 +319,11 @@
           <span class="board-score">{{ couple.score }}</span>
         </li>
       </ol>
+
+      <div class="punishment" *ngIf="punished.length">
+        <span class="eyebrow">Castigo para {{ punished.length > 1 ? 'los últimos' : 'el último' }}: <b>{{ punishedNames }}</b></span>
+        <app-roulette [items]="punishments" [result]="punishmentIndex"></app-roulette>
+      </div>
 
       <button class="btn btn-primary btn-xl" (click)="restartGame()">Nueva partida</button>
     </section>

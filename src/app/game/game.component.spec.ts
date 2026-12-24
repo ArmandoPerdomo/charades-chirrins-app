@@ -611,6 +611,25 @@ describe('GameComponent', () => {
       }));
     });
 
+    it('castigo al último: en resultados, para el de menor puntaje', fakeAsync(async () => {
+      game.config.punishment = true;
+      await startWith('A', 'B');
+      const first = game.currentCouple!.name;
+      playTurn(2);
+      playTurn(0);
+      expect(game.roundEnded).toBeTrue();
+      expect(game.punished.map(c => c.name)).toEqual([first === 'A' ? 'B' : 'A']);
+      finish();
+    }));
+
+    it('sin castigo al último no hay castigo', fakeAsync(async () => {
+      await startWith('A', 'B');
+      playTurn(2);
+      playTurn(0);
+      expect(game.punished).toEqual([]);
+      finish();
+    }));
+
     it('sin la ruleta de retos no hay reto y se puede empezar de una', async () => {
       await startWith('A', 'B');
       expect(game.challenge).toBeNull();

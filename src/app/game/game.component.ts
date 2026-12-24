@@ -9,7 +9,7 @@ import {map, Observable, Subscription, takeWhile, timer} from "rxjs";
 import {shuffle} from "../array.utils";
 import Swal from 'sweetalert2';
 import {
-  activeRules, canPass, CHALLENGES, pickChallenge, roundMode, RoundMode, SURPRISE_EVENTS, SURPRISE_SECONDS, surpriseAt, baseSeconds, isLightning, DUEL_SECONDS, duelWinners, comebackSeconds, COMEBACK_SECONDS, COUNTDOWN_SECONDS, GameConfig, hitPoints, LAP_OPTIONS, loadConfig,
+  activeRules, canPass, CHALLENGES, pickChallenge, roundMode, RoundMode, SURPRISE_EVENTS, SURPRISE_SECONDS, surpriseAt, baseSeconds, isLightning, DUEL_SECONDS, duelWinners, lastPlace, PUNISHMENTS, comebackSeconds, COMEBACK_SECONDS, COUNTDOWN_SECONDS, GameConfig, hitPoints, LAP_OPTIONS, loadConfig,
   PASS_LIMIT, passPoints, rollBomb, ROUND_OPTIONS, saveConfig
 } from './game-rules';
 
@@ -83,6 +83,10 @@ export class GameComponent implements OnInit {
   /** Tiempo con el que se ganó la muerte súbita, en ms. */
   duelWinTime: number | null = null;
   private turnStartedAt = 0;
+  /** Castigo al último: quiénes lo pagan y cuál salió en la ruleta. */
+  punished: Couple[] = [];
+  punishmentIndex = 0;
+  readonly punishments = PUNISHMENTS;
   readonly challengeTexts = CHALLENGES.map(c => c.text);
   /** Palabras pasadas en este turno; con robo, le salen primero al siguiente equipo. */
   private passedThisTurn: string[] = [];
@@ -119,6 +123,10 @@ export class GameComponent implements OnInit {
     }
     const left = this.pausedTimeRemaining / 1000;
     return left <= at && left > at - SURPRISE_SECONDS ? SURPRISE_EVENTS[this.surpriseIndex] : null;
+  }
+
+  get punishedNames(): string {
+    return this.punished.map(c => c.name).join(' · ');
   }
 
   get lightning(): boolean {
@@ -502,6 +510,7 @@ export class GameComponent implements OnInit {
     this.surpriseSecond = null;
     this.duel = null;
     this.duelWinTime = null;
+    this.punished = [];
     this.lap = 1;
     this.streak = 0;
     this.passesUsed = 0;
@@ -549,6 +558,8 @@ export class GameComponent implements OnInit {
     this.endingCouples = ranked;
     this.winner = winner;
     this.hasATie = !winner;
+    this.punished = this.config.punishment ? lastPlace(ranked) : [];
+    this.punishmentIndex = Math.floor(Math.random() * PUNISHMENTS.length);
     this.sound.play(winner ? 'win' : 'tie');
   }
 

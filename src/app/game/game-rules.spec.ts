@@ -1,5 +1,5 @@
 import {
-  activeRules, canPass, CHALLENGES, pickChallenge, roundMode, surpriseAt, baseSeconds, isLightning, duelWinners, comebackSeconds, DEFAULT_CONFIG, GameConfig, hitPoints, loadConfig, passPoints, rollBomb,
+  activeRules, canPass, CHALLENGES, pickChallenge, roundMode, surpriseAt, baseSeconds, isLightning, duelWinners, lastPlace, comebackSeconds, DEFAULT_CONFIG, GameConfig, hitPoints, loadConfig, passPoints, rollBomb,
   saveConfig
 } from './game-rules';
 
@@ -68,6 +68,13 @@ describe('Reglas de partida', () => {
     expect(duelWinners(new Map([['a', 4000], ['b', null], ['c', 2500]]))).toEqual(['c']);
     expect(duelWinners(new Map([['a', 3000], ['b', 3000], ['c', 9000]]))).toEqual(['a', 'b']);
     expect(duelWinners(new Map<string, number | null>([['a', null], ['b', null]]))).toEqual(['a', 'b']);
+  });
+
+  it('castigo al último: el de menor puntaje, los empatados abajo, nadie si todos empatan', () => {
+    const c = (name: string, score: number) => ({ name, score });
+    expect(lastPlace([c('a', 5), c('b', 3), c('c', 1)]).map(x => x.name)).toEqual(['c']);
+    expect(lastPlace([c('a', 5), c('b', 1), c('c', 1)]).map(x => x.name)).toEqual(['b', 'c']);
+    expect(lastPlace([c('a', 2), c('b', 2)])).toEqual([]);
   });
 
   it('acierto: 1 punto; con rachas, desde el 4.º seguido vale 2', () => {

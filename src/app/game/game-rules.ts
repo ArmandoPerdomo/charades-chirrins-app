@@ -16,6 +16,7 @@ export interface GameConfig {
   surprises: boolean;
   lightning: boolean;
   suddenDeath: boolean;
+  punishment: boolean;
 }
 
 export const DEFAULT_CONFIG: GameConfig = {
@@ -31,7 +32,8 @@ export const DEFAULT_CONFIG: GameConfig = {
   roundModes: false,
   surprises: false,
   lightning: false,
-  suddenDeath: false
+  suddenDeath: false,
+  punishment: false
 };
 
 export const ROUND_OPTIONS = [30, 45, 60, 90];
@@ -138,6 +140,26 @@ export function duelWinners(times: Map<string, number | null>): string[] {
   return guessed.filter(([, t]) => t === best).map(([id]) => id);
 }
 
+export const PUNISHMENTS = [
+  'Imitar a alguien de la sala',
+  'Cantar el coro de una gaita',
+  'Bailar 20 segundos sin música',
+  'Contar un chiste malo',
+  'Hablar como locutor de radio',
+  'Hacer 10 sentadillas',
+  'Servir los refrescos',
+  'Declamar un poema inventado',
+  'Imitar a un animal elegido por el ganador',
+  'Hacer el baile del ganador'
+];
+
+/** Quienes quedaron de últimos (empatados incluidos). Nadie si todos empataron. */
+export function lastPlace<T extends { score: number }>(ranked: T[]): T[] {
+  const min = Math.min(...ranked.map(c => c.score));
+  const last = ranked.filter(c => c.score === min);
+  return last.length === ranked.length ? [] : last;
+}
+
 /** Segundos de la cuenta regresiva antes de cada ronda. */
 export const COUNTDOWN_SECONDS = 3;
 
@@ -195,6 +217,7 @@ export function activeRules(config: GameConfig): string[] {
     config.roundModes && config.laps > 1 && 'Modos por vuelta',
     config.surprises && 'Eventos sorpresa',
     config.lightning && config.laps > 1 && 'Relámpago final',
-    config.suddenDeath && 'Muerte súbita'
+    config.suddenDeath && 'Muerte súbita',
+    config.punishment && 'Castigo al último'
   ].filter((r): r is string => !!r);
 }
