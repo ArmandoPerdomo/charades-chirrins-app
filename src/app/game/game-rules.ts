@@ -1,4 +1,5 @@
 /** Configuración de partida y reglas de puntaje. Funciones puras para poder probarlas sin la UI. */
+import { ACTING_MODES, ActingMode, ActingStyle, PER_LAP } from './acting';
 
 export type PassMode = 'free' | 'limit' | 'penalty';
 
@@ -12,7 +13,7 @@ export interface GameConfig {
   steal: boolean;
   comeback: boolean;
   challenges: boolean;
-  roundModes: boolean;
+  acting: ActingStyle;
   lightning: boolean;
   suddenDeath: boolean;
   narrator: boolean;
@@ -28,7 +29,7 @@ export const DEFAULT_CONFIG: GameConfig = {
   steal: false,
   comeback: false,
   challenges: false,
-  roundModes: false,
+  acting: 'mimeVoice',
   lightning: false,
   suddenDeath: false,
   narrator: false
@@ -43,53 +44,34 @@ export const BOMB_CHANCE = 0.15;
 export const BOMB_HIT = 3;
 export const BOMB_PASS = -2;
 export const COMEBACK_SECONDS = 15;
-/** Retos para la ruleta. `voice`: el reto necesita hablar (se omite cuando la ronda es solo mímica). */
-export const CHALLENGES: { text: string; voice?: boolean }[] = [
-  { text: 'Solo con una mano' },
-  { text: 'En cámara lenta' },
+/**
+ * Retos para la ruleta. `needs`: qué tiene que permitir el turno para poder cumplirlo
+ * ('speech' = hablar, 'gestures' = gesticular). Sin `needs` (posturas y estilos) sirven siempre.
+ */
+export const CHALLENGES: { text: string; needs?: 'speech' | 'gestures' }[] = [
+  { text: 'Solo con una mano', needs: 'gestures' },
+  { text: 'En cámara lenta', needs: 'gestures' },
   { text: 'Sin levantarte de la silla' },
-  { text: 'Con acento maracucho', voice: true },
-  { text: 'Con acento gocho', voice: true },
-  { text: 'Todo cantado', voice: true },
+  { text: 'Con acento maracucho', needs: 'speech' },
+  { text: 'Con acento gocho', needs: 'speech' },
+  { text: 'Todo cantado', needs: 'speech' },
   { text: 'De rodillas' },
   { text: 'Con los ojos cerrados' },
   { text: 'Como un robot' },
-  { text: 'Susurrando', voice: true },
-  { text: 'Como narrador de béisbol', voice: true },
+  { text: 'Susurrando', needs: 'speech' },
+  { text: 'Como narrador de béisbol', needs: 'speech' },
   { text: 'Bailando todo el tiempo' },
   { text: 'En un solo pie' },
-  { text: 'Con voz de abuelita', voice: true },
+  { text: 'Con voz de abuelita', needs: 'speech' },
   { text: 'Como en telenovela' },
   { text: 'Sin mover los pies' }
 ];
 
-/** Elige un reto al azar, distinto del anterior. Devuelve su índice en `CHALLENGES`. */
-export function pickChallenge(previous: number | null, allowVoice = true, random: () => number = Math.random): number {
-  const options = CHALLENGES.map((c, i) => i).filter(i => i !== previous && (allowVoice || !CHALLENGES[i].voice));
+/** Elige un reto al azar que se pueda cumplir en este modo, distinto del anterior. Devuelve su índice en `CHALLENGES`. */
+export function pickChallenge(previous: number | null, mode: ActingMode = ACTING_MODES.mimeVoice, random: () => number = Math.random): number {
+  const ok = (c: (typeof CHALLENGES)[number]) => !c.needs || mode[c.needs];
+  const options = CHALLENGES.map((c, i) => i).filter(i => i !== previous && ok(CHALLENGES[i]));
   return options[Math.floor(random() * options.length)];
-}
-
-export interface RoundMode {
-  name: string;
-  hint: string;
-  /** Se puede hablar (decide si la ruleta ofrece retos de voz). */
-  voice: boolean;
-}
-
-/** Modos de ronda progresivos: uno por vuelta; desde la 4.ª se repite el último. */
-export const ROUND_MODES: RoundMode[] = [
-  { name: 'Descripción', hint: 'Se puede hablar, sin decir la palabra', voice: true },
-  { name: 'Solo mímica', hint: 'Sin hablar ni hacer sonidos', voice: false },
-  { name: 'Una sola palabra', hint: 'Quien actúa solo puede decir una palabra', voice: true },
-  { name: 'Solo sonidos', hint: 'Nada de palabras: ruidos, tarareos y sonidos', voice: true }
-];
-
-/** Modo de la vuelta, o null si la regla está apagada o la partida tiene una sola vuelta. */
-export function roundMode(config: GameConfig, lap: number): RoundMode | null {
-  if (!config.roundModes || config.laps < 2) {
-    return null;
-  }
-  return ROUND_MODES[Math.min(lap, ROUND_MODES.length) - 1];
 }
 
 /** Ronda relámpago: la última vuelta (con 2+ vueltas) dura la mitad y cada acierto vale doble. */
@@ -125,7 +107,11 @@ const STORAGE_KEY = 'chirrins-config';
 
 export function loadConfig(storage: Storage = localStorage): GameConfig {
   try {
-    return { ...DEFAULT_CONFIG, ...JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}') };
+    const stored = JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}');
+    // Antes existía el interruptor «Modos por vuelta»: equivale a «Cambia cada vuelta»
+    if (stored.roundModes && !stored.acting) stored.acting = 'perLap';
+    delete stored.roundModes;
+    return { ...DEFAULT_CONFIG, ...stored };
   } catch {
     return { ...DEFAULT_CONFIG };
   }
@@ -172,7 +158,6 @@ export function activeRules(config: GameConfig): string[] {
     config.steal && 'Robo',
     config.comeback && 'Ventaja al último',
     config.challenges && 'Retos',
-    config.roundModes && config.laps > 1 && 'Modos por vuelta',
     config.lightning && config.laps > 1 && 'Relámpago final',
     config.suddenDeath && 'Muerte súbita'
   ].filter((r): r is string => !!r);
@@ -186,7 +171,7 @@ export interface RuleInfo {
   items?: { text: string; note?: string }[];
 }
 
-export type RuleInfoKey = 'challenges' | 'roundModes' | 'suddenDeath' | 'streaks' | 'bomb' | 'steal' | 'lightning' | 'comeback';
+export type RuleInfoKey = 'challenges' | 'acting' | 'suddenDeath' | 'streaks' | 'bomb' | 'steal' | 'lightning' | 'comeback';
 
 // Los textos usan las mismas constantes que el juego, así no se desactualizan.
 export const RULE_INFO: Record<RuleInfoKey, RuleInfo> = {
@@ -195,19 +180,22 @@ export const RULE_INFO: Record<RuleInfoKey, RuleInfo> = {
     paragraphs: [
       'Antes de cada turno gira una ruleta y sale un reto para quien actúa. El reto dura todo el turno.',
       'No cambia el puntaje: solo lo hace más difícil y más cómico. El botón Comenzar se habilita cuando la ruleta se detiene.',
-      'Nunca sale el mismo reto dos turnos seguidos. En las vueltas de solo mímica no salen los retos que necesitan hablar.'
+      'Nunca sale el mismo reto dos turnos seguidos. Solo salen retos que se puedan cumplir: los de voz si se puede hablar y los de mímica si se puede gesticular.'
     ],
     listTitle: `Los ${CHALLENGES.length} retos`,
-    items: CHALLENGES.map(c => ({ text: c.text, note: c.voice ? 'con voz' : undefined }))
+    items: CHALLENGES.map(c => ({ text: c.text, note: c.needs === 'speech' ? 'con voz' : c.needs === 'gestures' ? 'con mímica' : undefined }))
   },
-  roundModes: {
-    title: 'Modos por vuelta',
+  acting: {
+    title: 'Cómo se actúa',
     paragraphs: [
-      'Cada vuelta tiene su propia forma de actuar: las categorías son las mismas, pero cada vuelta es más difícil.',
-      `Necesita 2 vueltas o más. Desde la vuelta ${ROUND_MODES.length + 1} se repite el último modo.`
+      `${ACTING_MODES.mimeVoice.name}: ${ACTING_MODES.mimeVoice.hint.toLowerCase()}.`,
+      `${ACTING_MODES.voice.name}: ${ACTING_MODES.voice.hint.toLowerCase()}.`,
+      `${ACTING_MODES.mime.name}: charadas clásicas, ${ACTING_MODES.mime.hint.toLowerCase()}.`,
+      'Cambia cada vuelta: cada vuelta tiene su forma de actuar, de la más fácil a la más difícil. Necesita 2 vueltas o más.',
+      'Las categorías que no encajan se deshabilitan y dicen por qué (por ejemplo, capitales sin palabras), y la ruleta de retos solo ofrece retos que se puedan cumplir.'
     ],
-    listTitle: 'Vuelta por vuelta',
-    items: ROUND_MODES.map(m => ({ text: m.name, note: m.hint }))
+    listTitle: 'Cambia cada vuelta',
+    items: PER_LAP.map(m => ({ text: m.name, note: m.hint }))
   },
   suddenDeath: {
     title: 'Muerte súbita',
@@ -247,7 +235,8 @@ export const RULE_INFO: Record<RuleInfoKey, RuleInfo> = {
     paragraphs: [
       'Solo en la última vuelta, así que necesita 2 vueltas o más.',
       'Los turnos duran la mitad (por ejemplo, 30 s en vez de 60 s) y cada acierto vale el doble: 2 puntos, 4 con racha y 6 con bomba.',
-      'Pasar resta lo mismo de siempre.'
+      'Pasar resta lo mismo de siempre.',
+      'Con «Cambia cada vuelta», la última vuelta ya es la más difícil: el relámpago la hace todavía más dura.'
     ]
   },
   comeback: {

@@ -8,13 +8,14 @@ import {initials, loadRoster, nextColor, racePosition, saveRoster} from "./team"
 import {Achievement, achievements, impossibleWords, TurnRecord} from "./summary";
 import {championRanking, clearHistory, GameRecord, loadHistory, recordGame} from "./history";
 import {buildCustom, CUSTOM_MIN_WORDS, CUSTOM_PREFIX, loadCustom, saveCustom} from "../custom-categories";
+import {ACTING_STYLES, ActingMode, actingMode, categoryBlock, ligaditoExclusions, modesInGame, PER_LAP} from "./acting";
 import {FormBuilder, FormGroup, FormsModule, ReactiveFormsModule} from "@angular/forms";
 import {v4 as uuidv4} from 'uuid';
 import {map, Observable, Subscription, takeWhile, timer} from "rxjs";
 import {shuffle} from "../array.utils";
 import Swal from 'sweetalert2';
 import {
-  activeRules, canPass, CHALLENGES, pickChallenge, roundMode, RoundMode, RULE_INFO, RuleInfo, RuleInfoKey, baseSeconds, isLightning, DUEL_SECONDS, duelWinners, comebackSeconds, COMEBACK_SECONDS, COUNTDOWN_SECONDS, GameConfig, hitPoints, LAP_OPTIONS, loadConfig,
+  activeRules, canPass, CHALLENGES, pickChallenge, RULE_INFO, RuleInfo, RuleInfoKey, baseSeconds, isLightning, DUEL_SECONDS, duelWinners, comebackSeconds, COMEBACK_SECONDS, COUNTDOWN_SECONDS, GameConfig, hitPoints, LAP_OPTIONS, loadConfig,
   PASS_LIMIT, passPoints, rollBomb, ROUND_OPTIONS, saveConfig
 } from './game-rules';
 
@@ -191,8 +192,9 @@ export class GameComponent implements OnInit {
     return !this.duel && isLightning(this.config, this.lap);
   }
 
-  get mode(): RoundMode | null {
-    return this.duel ? null : roundMode(this.config, this.lap);
+  /** Cómo se actúa en este turno (el desempate se juega como la primera vuelta). */
+  get mode(): ActingMode {
+    return actingMode(this.config.acting, this.duel ? 1 : this.lap);
   }
 
   get challenge(): string | null {
@@ -368,9 +370,29 @@ export class GameComponent implements OnInit {
   /** Nombres para la ruleta. Arreglo fijo: si cambiara en cada detección de cambios, la ruleta se reiniciaría. */
   categoryLabels: string[] = [];
 
+  readonly ACTING_STYLES = ACTING_STYLES;
+  readonly PER_LAP = PER_LAP;
+
+  /** Modos con los que se jugará la categoría que se elige ahora: el del turno, o todos los de la partida. */
+  private get pickModes(): ActingMode[] {
+    return this.config.categoryPerTurn ? [this.mode] : modesInGame(this.config.acting, this.config.laps);
+  }
+
+  /** Por qué no se puede elegir esta categoría con cómo se actúa (null = sí se puede). */
+  blockReason(category: string): string | null {
+    return this.isCustom(category) ? null : categoryBlock(category, this.pickModes);
+  }
+
+  /** Categorías que Ligadito deja fuera, para decirlo en su tarjeta. */
+  get ligaditoLeftOut(): string {
+    return ligaditoExclusions(this.pickModes).map(c => this.categoryLabel(c)).join(', ');
+  }
+
+  /** La ruleta solo cae en categorías que se pueden jugar. */
   spinCategory() {
     if (this.categoryRoll === null) {
-      this.categoryRoll = Math.floor(Math.random() * this.categories.length);
+      const open = this.categories.map((c, i) => i).filter(i => !this.blockReason(this.categories[i]));
+      this.categoryRoll = open[Math.floor(Math.random() * open.length)];
     }
   }
 
@@ -384,8 +406,10 @@ export class GameComponent implements OnInit {
   }
 
   loadWords() {
-    this.hasSelectedCategory = true;
-    this.wordsService.getWords(this.selectedCategory).subscribe(words => {
+    this.wordsService.getWords(this.selectedCategory, ligaditoExclusions(this.pickModes)).subscribe(words => {
+      // Recién aquí: si se marcara antes, mientras cargan las palabras la ficha de turno
+      // mostraría a la pareja que acaba de jugar.
+      this.hasSelectedCategory = true;
       this.words = words;
       this.nextCouple();
     });
@@ -628,7 +652,7 @@ export class GameComponent implements OnInit {
       this.dropWord();
       return;
     }
-    this.challengeIndex = this.config.challenges ? pickChallenge(this.challengeIndex, this.mode?.voice ?? true) : null;
+    this.challengeIndex = this.config.challenges ? pickChallenge(this.challengeIndex, this.mode) : null;
     this.challengeRevealed = false;
     this.dropWord();
 

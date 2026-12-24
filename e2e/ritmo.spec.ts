@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, Page, test } from '@playwright/test';
 import { comenzar, empezar, jugarTurno, registrar } from './helpers';
 
 test.describe('A1 · cuenta regresiva', () => {
@@ -60,16 +60,21 @@ test.describe('A2 · ruleta de retos', () => {
   });
 });
 
-test.describe('A3 · modos por vuelta', () => {
-  test('2 parejas y 3 vueltas: descripción, mímica y una sola palabra', async ({ page }) => {
+/** Tarjeta de categoría por su nombre exacto (Ligadito puede mencionar otras en su nota). */
+const tarjeta = (page: Page, nombre: string) =>
+  page.locator('.pick-tile', { has: page.locator('.pick-name', { hasText: new RegExp(`^${nombre}$`) }) });
+
+test.describe('Cómo se actúa', () => {
+  test('cambia cada vuelta: 2 parejas y 3 vueltas van de mímica y voz a solo voz y a mímica y sonidos', async ({ page }) => {
     await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
     await empezar(page, 'animales', async p => {
       await p.getByRole('radio', { name: '3', exact: true }).check();
-      await p.getByRole('checkbox', { name: /Modos por vuelta/ }).check();
+      await p.getByRole('radio', { name: 'Cambia cada vuelta' }).check();
     });
 
-    for (const modo of ['Descripción', 'Solo mímica', 'Una sola palabra']) {
+    for (const [vuelta, modo] of [[1, 'Mímica y voz'], [2, 'Solo voz'], [3, 'Mímica y sonidos']] as const) {
       for (let turno = 0; turno < 2; turno++) {
+        await expect(page.locator('.ready-mode .eyebrow')).toContainText(`Vuelta ${vuelta}`);
         await expect(page.locator('.ready-mode b')).toHaveText(modo);
         await comenzar(page);
         await expect(page.locator('.flag-mode')).toHaveText(modo);
@@ -80,12 +85,36 @@ test.describe('A3 · modos por vuelta', () => {
     await expect(page.locator('.results')).toBeVisible();
   });
 
-  test('con una sola vuelta no hay modos', async ({ page }) => {
+  test('por defecto se juega con mímica y voz, y partes del cuerpo sale deshabilitada con su motivo', async ({ page }) => {
     await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
-    await empezar(page, 'animales', p => p.getByRole('checkbox', { name: /Modos por vuelta/ }).check());
-    await expect(page.locator('.ready-mode')).toHaveCount(0);
-    await comenzar(page);
-    await expect(page.locator('.flag-mode')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Siguiente: reglas' }).click();
+    await expect(page.getByRole('radio', { name: 'Mímica y voz' })).toBeChecked();
+    await page.getByRole('button', { name: 'Empezar partida' }).click();
+    const cuerpo = tarjeta(page, 'partes del cuerpo');
+    await expect(cuerpo).toBeDisabled();
+    await expect(cuerpo).toContainText('basta con señalar');
+    await expect(tarjeta(page, 'capitales')).toBeEnabled();
+    await expect(tarjeta(page, 'ligadito')).toContainText('Sin partes del cuerpo');
+  });
+
+  test('solo mímica: capitales y famosos deshabilitadas, con su motivo', async ({ page }) => {
+    await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
+    await page.getByRole('button', { name: 'Siguiente: reglas' }).click();
+    await page.getByRole('radio', { name: 'Solo mímica' }).check();
+    await page.getByRole('button', { name: 'Empezar partida' }).click();
+    await expect(tarjeta(page, 'capitales')).toBeDisabled();
+    await expect(tarjeta(page, 'capitales')).toContainText('una ciudad casi no se puede actuar');
+    await expect(tarjeta(page, 'famosos')).toBeDisabled();
+    await page.getByRole('button', { name: /animales/ }).click();
+    await expect(page.locator('.ready-mode b')).toHaveText('Solo mímica');
+  });
+
+  test('solo voz: todas las categorías disponibles', async ({ page }) => {
+    await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
+    await page.getByRole('button', { name: 'Siguiente: reglas' }).click();
+    await page.getByRole('radio', { name: 'Solo voz' }).check();
+    await page.getByRole('button', { name: 'Empezar partida' }).click();
+    await expect(page.locator('.pick-tile:disabled')).toHaveCount(0);
   });
 });
 

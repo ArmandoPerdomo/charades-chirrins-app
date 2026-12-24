@@ -14,7 +14,7 @@ interface LigaditoConfig {
   providedIn: 'root'
 })
 export class WordsService {
-  private wordsCache: Map<string, Observable<string[]>> = new Map();
+  private cache = new Map<string, Observable<unknown>>();
   private categories: string[] = [
     'animales',
     'profesiones',
@@ -43,59 +43,29 @@ export class WordsService {
     return loadCustom().map(c => CUSTOM_PREFIX + c.name);
   }
 
-  getWords(category: string): Observable<string[]> {
+  /**
+   * Palabras de la categoría, barajadas. Ligadito combina las categorías de su config,
+   * menos las de `exclude` (las que no encajan con cómo se actúa).
+   */
+  getWords(category: string, exclude: string[] = []): Observable<string[]> {
     if (category.startsWith(CUSTOM_PREFIX)) {
       const custom = loadCustom().find(c => CUSTOM_PREFIX + c.name === category);
       return of(shuffle([...(custom?.words ?? [])]));
     }
+    const words$ = category === 'ligadito'
+      ? this.load<LigaditoConfig>('ligadito').pipe(
+          switchMap(config => forkJoin(config.categories.filter(c => !exclude.includes(c)).map(c => this.load<string[]>(c)))),
+          map(lists => lists.flat())
+        )
+      : this.load<string[]>(category);
+    return words$.pipe(map(words => shuffle([...words])));
+  }
 
-    // Check if already cached
-    if (this.wordsCache.has(category)) {
-      return this.wordsCache.get(category)!.pipe(
-        map(words => shuffle([...words]))
-      );
+  /** Un JSON de assets/words, pedido una sola vez. */
+  private load<T>(name: string): Observable<T> {
+    if (!this.cache.has(name)) {
+      this.cache.set(name, this.http.get<T>(`assets/words/${name}.json`).pipe(shareReplay(1)));
     }
-
-    // Load words from JSON file
-    const url = `assets/words/${category}.json`;
-    
-    // Handle special "ligadito" category that combines all others
-    if (category === 'ligadito') {
-      const ligaditoObservable = this.http.get<LigaditoConfig>(url).pipe(
-        switchMap(config => {
-          if (config.type === 'combined' && config.categories) {
-            // Load all categories and combine them
-            const categoryObservables = config.categories.map(cat =>
-              this.http.get<string[]>(`assets/words/${cat}.json`)
-            );
-            
-            return forkJoin(categoryObservables).pipe(
-              map(allWords => {
-                const combined: string[] = [];
-                allWords.forEach(words => combined.push(...words));
-                return combined;
-              })
-            );
-          }
-          return of([]);
-        }),
-        shareReplay(1)
-      );
-
-      this.wordsCache.set(category, ligaditoObservable);
-      return ligaditoObservable.pipe(
-        map(words => shuffle([...words]))
-      );
-    }
-
-    // Load regular category
-    const wordsObservable = this.http.get<string[]>(url).pipe(
-      shareReplay(1)
-    );
-
-    this.wordsCache.set(category, wordsObservable);
-    return wordsObservable.pipe(
-      map(words => shuffle([...words]))
-    );
+    return this.cache.get(name) as Observable<T>;
   }
 }

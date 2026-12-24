@@ -456,6 +456,30 @@ kbd
   line-height: .95
   text-transform: uppercase
 
+// Categoría que no encaja con cómo se actúa: se ve, pero apagada y con el motivo
+.pick-tile-off
+  cursor: not-allowed
+
+  .num, .pick-name
+    color: var(--mute)
+    opacity: .55
+
+  &:hover
+    background: var(--ink)
+    color: inherit
+
+    .num, .pick-name
+      color: var(--mute)
+
+.pick-why
+  font-size: .95rem
+  line-height: 1.3
+  color: var(--miss)
+  margin-top: -1.8rem
+
+.pick-why-soft
+  color: var(--mute)
+
 .pick-tile-wild
   background: var(--ink-2)
 

@@ -1,6 +1,6 @@
 import { CHALLENGES } from './game-rules';
 import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, flush, tick } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import Swal from 'sweetalert2';
 
 import { GameComponent } from './game.component';
@@ -134,7 +134,7 @@ describe('GameComponent', () => {
     beforeEach(async () => await startWith('A', 'B'));
 
     it('al elegir categoría pasa a la primera pareja y muestra una palabra', () => {
-      expect(wordsStub.getWords).toHaveBeenCalledWith('animales');
+      expect(wordsStub.getWords).toHaveBeenCalledWith('animales', jasmine.any(Array));
       expect(game.currentCouple).not.toBeNull();
       expect(game.startingCouples.length).toBe(1);
       expect(game.words.length).toBeGreaterThan(0);
@@ -559,9 +559,25 @@ describe('GameComponent', () => {
 
       game.selectedCategory = 'comida';
       game.loadWords();
-      expect(wordsStub.getWords).toHaveBeenCalledWith('comida');
+      expect(wordsStub.getWords).toHaveBeenCalledWith('comida', jasmine.any(Array));
       expect(game.endingCouples.length).toBe(1);
       expect(game.currentCouple).not.toBe(game.endingCouples[0]);
+      finish();
+    }));
+
+    it('con categoría por turno, mientras cargan las palabras no se muestra el turno de la pareja anterior', fakeAsync(async () => {
+      game.config.categoryPerTurn = true;
+      await startWith('A', 'B');
+      const played = game.currentCouple!;
+      playTurn(0);
+      const slow = new Subject<string[]>();
+      wordsStub.getWords.and.returnValue(slow);
+      game.selectedCategory = 'comida';
+      game.loadWords();
+      expect(game.hasSelectedCategory).toBeFalse(); // sigue la pantalla de categorías
+      slow.next([...WORDS]);
+      expect(game.hasSelectedCategory).toBeTrue();
+      expect(game.currentCouple).not.toBe(played);
       finish();
     }));
 
@@ -716,17 +732,37 @@ describe('GameComponent', () => {
       finish();
     }));
 
-    it('modos por vuelta: cambia el modo al cambiar de vuelta y la mímica no trae retos de voz', fakeAsync(async () => {
-      game.config = { ...game.config, roundModes: true, challenges: true, laps: 2 };
+    it('cambia cada vuelta: cambia el modo con la vuelta y solo voz no trae retos de mímica', fakeAsync(async () => {
+      game.config = { ...game.config, acting: 'perLap', challenges: true, laps: 4 };
       await startWith('A', 'B');
-      expect(game.mode!.name).toBe('Descripción');
+      expect(game.mode.name).toBe('Mímica y voz');
       playTurn(0);
       playTurn(0);
       expect(game.lap).toBe(2);
-      expect(game.mode!.name).toBe('Solo mímica');
-      expect(CHALLENGES[game.challengeIndex!].voice).toBeFalsy();
+      expect(game.mode.name).toBe('Solo voz');
+      expect(CHALLENGES[game.challengeIndex!].needs).not.toBe('gestures');
       finish();
     }));
+
+    it('categorías que no encajan: deshabilitadas con su motivo, fuera de Ligadito y de la ruleta', async () => {
+      wordsStub.getCategories.and.returnValue(['animales', 'capitales', 'famosos', 'ligadito']);
+      game.ngOnInit();
+      game.config.acting = 'mime';
+      expect(game.blockReason('capitales')).toContain('ciudad');
+      expect(game.blockReason('animales')).toBeNull();
+      expect(game.blockReason('ligadito')).toBeNull();
+      expect(game.ligaditoLeftOut).toContain('capitales');
+      spyOn(Math, 'random').and.returnValue(0.99);
+      game.spinCategory();
+      expect(['animales', 'ligadito']).toContain(game.categories[game.categoryRoll!]);
+      game.categoryRoll = null;
+      game.startingCouples = [{ id: 'x', name: 'X', score: 0, color: '#fff' }];
+      game.selectedCategory = 'ligadito';
+      game.loadWords();
+      expect(wordsStub.getWords).toHaveBeenCalledWith('ligadito', jasmine.arrayContaining(['capitales', 'famosos']));
+      game.config.acting = 'voice';
+      expect(game.blockReason('capitales')).toBeNull();
+    });
 
     it('relámpago final: la última vuelta dura la mitad y cada acierto vale doble', fakeAsync(async () => {
       game.config = { ...game.config, lightning: true, laps: 2, roundSeconds: 60 };
@@ -801,7 +837,7 @@ describe('GameComponent', () => {
     it('detalles: abre el panel con la regla y no activa el interruptor; se cierra', async () => {
       game.showConfig = true;
       fixture.detectChanges();
-      const btn: HTMLButtonElement = fixture.nativeElement.querySelector('.info-btn');
+      const btn = [...fixture.nativeElement.querySelectorAll('.info-btn')].find((b: HTMLButtonElement) => b.textContent!.includes('retos')) as HTMLButtonElement;
       expect(btn.textContent).toContain('Ver los 16 retos');
       btn.click();
       fixture.detectChanges();

@@ -178,6 +178,18 @@
               </label>
             </div>
           </fieldset>
+          <fieldset class="opt">
+            <legend class="eyebrow">Cómo se actúa <button type="button" class="info-btn" aria-haspopup="dialog" (click)="showInfo('acting', $event)">Detalles</button></legend>
+            <div class="seg">
+              @for (st of ACTING_STYLES; track st.id) {
+                <label>
+                  <input type="radio" name="acting" [value]="st.id" [(ngModel)]="config.acting">
+                  <span>{{ st.label }}</span>
+                </label>
+              }
+            </div>
+            <p class="opt-help">@if (config.acting === 'perLap') {Vuelta 1 mímica y voz, 2 solo voz, 3 mímica y sonidos, 4 solo mímica.@if (config.laps < 2) {<em> Necesita 2 vueltas o más.</em>}} @else {{{ mode.hint }}.}</p>
+          </fieldset>
           <label class="toggle">
             <input type="checkbox" name="narrator" [(ngModel)]="config.narrator">
             <span class="toggle-ui" aria-hidden="true"></span>
@@ -188,11 +200,6 @@
             <input type="checkbox" name="challenges" [(ngModel)]="config.challenges">
             <span class="toggle-ui" aria-hidden="true"></span>
             <span class="toggle-text"><b>Ruleta de retos <button type="button" class="info-btn" aria-haspopup="dialog" (click)="showInfo('challenges', $event)">Ver los {{ challengeTexts.length }} retos</button></b><small>Antes de cada turno gira una ruleta con un reto: en cámara lenta, con una mano, cantado…</small></span>
-          </label>
-          <label class="toggle">
-            <input type="checkbox" name="roundModes" [(ngModel)]="config.roundModes">
-            <span class="toggle-ui" aria-hidden="true"></span>
-            <span class="toggle-text"><b>Modos por vuelta <button type="button" class="info-btn" aria-haspopup="dialog" (click)="showInfo('roundModes', $event)">Detalles</button></b><small>Vuelta 1 descripción, 2 solo mímica, 3 una sola palabra, 4 solo sonidos.@if (config.roundModes && config.laps < 2) {<em> Necesita 2 vueltas o más.</em>}</small></span>
           </label>
           <label class="toggle">
             <input type="checkbox" name="suddenDeath" [(ngModel)]="config.suddenDeath">
@@ -288,11 +295,18 @@
           <div class="pick-grid">
             @for (category of categories; track category; let i = $index) {
               <div class="pick-cell">
+                @let why = blockReason(category);
                 <button class="pick-tile" [class.pick-tile-wild]="category === 'ligadito'" [class.pick-tile-custom]="isCustom(category)"
+                  [class.pick-tile-off]="why" [disabled]="!!why"
                   [style.animation-delay.ms]="i * 30"
                   (click)="selectedCategory = category; loadWords()">
                   <span class="num">{{ i + 1 | number:'2.0-0' }}</span>
                   <span class="pick-name">{{ categoryLabel(category) }}</span>
+                  @if (why) {
+                    <small class="pick-why">{{ why }}</small>
+                  } @else if (category === 'ligadito' && ligaditoLeftOut) {
+                    <small class="pick-why pick-why-soft">Sin {{ ligaditoLeftOut }}</small>
+                  }
                 </button>
                 @if (isCustom(category)) {
                   <button class="link link-danger pick-delete" (click)="deleteCustomCategory(category)"
@@ -318,13 +332,11 @@
         @if (lightning) {
           <p class="ready-lightning">Ronda relámpago · mitad de tiempo, cada acierto vale doble</p>
         }
-        @if (mode; as m) {
-          <div class="ready-mode">
-            <span class="eyebrow">Vuelta {{ lap }} · modo</span>
-            <b>{{ m.name }}</b>
-            <small>{{ m.hint }}</small>
-          </div>
-        }
+        <div class="ready-mode">
+          <span class="eyebrow">{{ config.acting === 'perLap' && !duel ? 'Vuelta ' + lap + ' · ' : '' }}Cómo se actúa</span>
+          <b>{{ mode.name }}</b>
+          <small>{{ mode.hint }}</small>
+        </div>
         <p class="ready-meta">{{ turnSeconds }} segundos para adivinar todo lo que puedan</p>
         @if (bonusSeconds) {
           <p class="ready-bonus">+{{ bonusSeconds }} s de ventaja por ir de último</p>
@@ -396,9 +408,7 @@
               @if (lightning) {
                 <span class="flag flag-lightning">Relámpago · ×2</span>
               }
-              @if (mode) {
-                <span class="flag flag-mode">{{ mode.name }}</span>
-              }
+              <span class="flag flag-mode">{{ mode.name }}</span>
               @if (isBomb) {
                 <span class="flag flag-bomb">Palabra bomba · +3 / −2</span>
               }

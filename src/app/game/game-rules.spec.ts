@@ -1,7 +1,8 @@
 import {
-  activeRules, canPass, CHALLENGES, pickChallenge, roundMode, ROUND_MODES, RULE_INFO, baseSeconds, isLightning, duelWinners, comebackSeconds, DEFAULT_CONFIG, GameConfig, hitPoints, loadConfig, passPoints, rollBomb,
+  activeRules, canPass, CHALLENGES, pickChallenge, RULE_INFO, baseSeconds, isLightning, duelWinners, comebackSeconds, DEFAULT_CONFIG, GameConfig, hitPoints, loadConfig, passPoints, rollBomb,
   saveConfig
 } from './game-rules';
+import { ACTING_MODES, ActingMode } from './acting';
 
 const config = (over: Partial<GameConfig> = {}): GameConfig => ({ ...DEFAULT_CONFIG, ...over });
 
@@ -25,23 +26,18 @@ describe('Reglas de partida', () => {
 
   it('ruleta de retos: nunca repite el reto anterior y respeta si se puede hablar', () => {
     for (let previous = 0; previous < CHALLENGES.length; previous++) {
-      for (const r of [0, 0.5, 0.999]) expect(pickChallenge(previous, true, () => r)).not.toBe(previous);
+      for (const r of [0, 0.5, 0.999]) expect(pickChallenge(previous, ACTING_MODES.mimeVoice, () => r)).not.toBe(previous);
     }
-    expect(pickChallenge(null, true, () => 0)).toBe(0);
-    const silent = Array.from({ length: 40 }, (_, i) => pickChallenge(null, false, () => i / 40));
-    expect(silent.every(i => !CHALLENGES[i].voice)).toBeTrue();
+    expect(pickChallenge(null, ACTING_MODES.mimeVoice, () => 0)).toBe(0);
+    const sample = (m: ActingMode) => Array.from({ length: 60 }, (_, i) => CHALLENGES[pickChallenge(null, m, () => i / 60)]);
+    expect(sample(ACTING_MODES.mime).some(c => c.needs === 'speech')).toBeFalse();
+    expect(sample(ACTING_MODES.mime).some(c => c.needs === 'gestures')).toBeTrue();
+    expect(sample(ACTING_MODES.voice).some(c => c.needs === 'gestures')).toBeFalse();
+    expect(sample(ACTING_MODES.voice).some(c => c.needs === 'speech')).toBeTrue();
+    expect(sample(ACTING_MODES.voice).some(c => !c.needs)).toBeTrue(); // posturas: sirven siempre
     expect(activeRules(config({ challenges: true }))).toEqual(['Retos']);
   });
 
-  it('modos por vuelta: uno por vuelta, el último se repite, y solo con 2+ vueltas', () => {
-    const cfg = config({ roundModes: true, laps: 5 });
-    expect([1, 2, 3, 4, 5].map(lap => roundMode(cfg, lap)!.name))
-      .toEqual(['Descripción', 'Solo mímica', 'Una sola palabra', 'Solo sonidos', 'Solo sonidos']);
-    expect(roundMode(config({ roundModes: true, laps: 1 }), 1)).toBeNull();
-    expect(roundMode(config({ laps: 3 }), 2)).toBeNull();
-    expect(activeRules(config({ roundModes: true, laps: 1 }))).toEqual([]);
-    expect(activeRules(cfg)).toEqual(['Modos por vuelta']);
-  });
 
   it('relámpago final: solo la última vuelta, con 2+ vueltas, a mitad de tiempo', () => {
     const cfg = config({ lightning: true, laps: 3, roundSeconds: 45 });
@@ -60,11 +56,19 @@ describe('Reglas de partida', () => {
 
   it('detalles de reglas: la ruleta lista todos los retos (marca los de voz) y los modos van vuelta por vuelta', () => {
     expect(RULE_INFO.challenges.items!.map(i => i.text)).toEqual(CHALLENGES.map(c => c.text));
-    expect(RULE_INFO.challenges.items!.filter(i => i.note === 'con voz').length).toBe(CHALLENGES.filter(c => c.voice).length);
+    expect(RULE_INFO.challenges.items!.filter(i => i.note === 'con voz').length).toBe(CHALLENGES.filter(c => c.needs === 'speech').length);
+    expect(RULE_INFO.challenges.items!.filter(i => i.note === 'con mímica').length).toBe(CHALLENGES.filter(c => c.needs === 'gestures').length);
     expect(RULE_INFO.challenges.listTitle).toBe(`Los ${CHALLENGES.length} retos`);
-    expect(RULE_INFO.roundModes.items!.length).toBe(ROUND_MODES.length);
-    expect(RULE_INFO.roundModes.items![1].text).toBe('Solo mímica');
+    expect(RULE_INFO.acting.items!.map(i => i.text)).toEqual(['Mímica y voz', 'Solo voz', 'Mímica y sonidos', 'Solo mímica']);
     for (const info of Object.values(RULE_INFO)) expect(info.paragraphs.length).toBeGreaterThan(0);
+  });
+
+  it('«Modos por vuelta» guardado de antes pasa a «Cambia cada vuelta»; por defecto, mímica y voz', () => {
+    const data = new Map([['chirrins-config', JSON.stringify({ roundModes: true })]]);
+    const fake = { getItem: (k: string) => data.get(k) ?? null } as unknown as Storage;
+    expect(loadConfig(fake).acting).toBe('perLap');
+    expect('roundModes' in loadConfig(fake)).toBeFalse();
+    expect(DEFAULT_CONFIG.acting).toBe('mimeVoice');
   });
 
   it('la configuración guardada de versiones anteriores sigue cargando', () => {

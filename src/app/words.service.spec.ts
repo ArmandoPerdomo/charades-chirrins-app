@@ -44,6 +44,14 @@ describe('WordsService', () => {
     localStorage.removeItem('chirrins-custom-categories');
   });
 
+  it('ligadito deja fuera las categorías excluidas (ni siquiera las pide)', () => {
+    let result: string[] = [];
+    service.getWords('ligadito', ['comida']).subscribe(w => result = w);
+    http.expectOne('assets/words/ligadito.json').flush({ type: 'combined', categories: ['animales', 'comida'] });
+    http.expectOne('assets/words/animales.json').flush(['Perro', 'Gato']);
+    expect(result.sort()).toEqual(['Gato', 'Perro']);
+  });
+
   it('ligadito combina las categorías que lista su config', () => {
     let result: string[] = [];
     service.getWords('ligadito').subscribe(w => result = w);
