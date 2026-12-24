@@ -6,6 +6,7 @@ import Swal from 'sweetalert2';
 import { GameComponent } from './game.component';
 import { WordsService } from '../words.service';
 import { SoundService } from '../sound.service';
+import { NarratorService } from '../narrator.service';
 
 /** Cierra un test fakeAsync: corre timeouts pendientes y descarta el intervalo del timer, que muere un tic tarde. */
 function finish() {
@@ -20,6 +21,7 @@ describe('GameComponent', () => {
   let game: GameComponent;
   let wordsStub: jasmine.SpyObj<WordsService>;
   let sound: jasmine.SpyObj<SoundService>;
+  let narrator: jasmine.SpyObj<NarratorService>;
 
   beforeEach(async () => {
     localStorage.removeItem('chirrins-config');
@@ -28,9 +30,10 @@ describe('GameComponent', () => {
     wordsStub.getWords.and.callFake(() => of([...WORDS]));
 
     // WordsService se provee a nivel de componente, así que se reemplaza ahí.
+    narrator = jasmine.createSpyObj('NarratorService', ['say']);
     sound = jasmine.createSpyObj('SoundService', ['play', 'toggle', 'playMusic', 'stopMusic'], { muted: false, music: false });
 
-    await TestBed.configureTestingModule({ imports: [GameComponent], providers: [{ provide: SoundService, useValue: sound }] })
+    await TestBed.configureTestingModule({ imports: [GameComponent], providers: [{ provide: SoundService, useValue: sound }, { provide: NarratorService, useValue: narrator }] })
       .overrideComponent(GameComponent, {
         set: { providers: [{ provide: WordsService, useValue: wordsStub }] }
       })
@@ -277,6 +280,31 @@ describe('GameComponent', () => {
     expect(game.startingCouples.map(c => c.name).sort()).toEqual(['A', 'B', 'C']);
     expect(game.startingCouples.every(c => c.score === 0)).toBeTrue();
   }));
+
+  describe('narrador', () => {
+    it('anuncia el turno, los 10 s finales y al ganador', fakeAsync(async () => {
+      game.config.narrator = true;
+      await startWith('A', 'B');
+      const first = game.currentCouple!.name;
+      expect(narrator.say).toHaveBeenCalledWith(`¡Turno de ${first}!`);
+      begin();
+      game.correctWord();
+      tick(roundTime());
+      expect(narrator.say).toHaveBeenCalledWith('¡Quedan diez segundos!');
+      begin();
+      tick(roundTime());
+      expect(narrator.say).toHaveBeenCalledWith(`¡Ganan ${first}!`);
+      finish();
+    }));
+
+    it('apagado no dice nada', fakeAsync(async () => {
+      await startWith('A', 'B');
+      begin();
+      tick(roundTime());
+      expect(narrator.say).not.toHaveBeenCalled();
+      finish();
+    }));
+  });
 
   describe('música de fondo', () => {
     it('suena durante la ronda, acelera al final y para en pausa y al terminar', fakeAsync(async () => {

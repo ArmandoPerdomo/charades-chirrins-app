@@ -2,6 +2,7 @@ import {Component, HostListener, OnInit} from '@angular/core';
 import {CommonModule} from "@angular/common";
 import {WordsService} from "../words.service";
 import {musicTempo, SoundService} from "../sound.service";
+import {NARRATION, NarratorService} from "../narrator.service";
 import {RouletteComponent} from "../roulette/roulette.component";
 import {initials, nextColor, racePosition} from "./team";
 import {Achievement, achievements, impossibleWords, TurnRecord} from "./summary";
@@ -175,8 +176,8 @@ export class GameComponent implements OnInit {
   constructor(
     private wordsService: WordsService,
     private formBuilder: FormBuilder,
-    public sound: SoundService
-  ) {
+    public sound: SoundService,
+    private narrator: NarratorService) {
   }
 
   ngOnInit(): void {
@@ -383,6 +384,9 @@ export class GameComponent implements OnInit {
       if (n > 0 && n <= 10000) {
         this.sound.play(n <= 3000 ? 'tickUrgent' : 'tick');
       }
+      if (n === 10000) {
+        this.narrate(NARRATION.tenSeconds());
+      }
       if (n === (this.surpriseSecond ?? -1) * 1000) {
         this.sound.play('alarm');
       }
@@ -516,8 +520,15 @@ export class GameComponent implements OnInit {
     this.isBomb = rollBomb(this.config);
   }
 
+  private narrate(text: string) {
+    if (this.config.narrator) {
+      this.narrator.say(text);
+    }
+  }
+
   private nextCouple() {
     this.currentCouple = this.startingCouples.shift() as Couple;
+    this.narrate((this.duel ? NARRATION.duel() + ' ' : '') + NARRATION.turn(this.currentCouple.name));
     this.streak = 0;
     this.passesUsed = 0;
     this.bonusSeconds = comebackSeconds(this.config, this.lap, this.currentCouple, this.standings);
@@ -611,6 +622,7 @@ export class GameComponent implements OnInit {
     this.endingCouples = ranked;
     this.winner = winner;
     this.hasATie = !winner;
+    this.narrate(winner ? NARRATION.winner(winner.name) : NARRATION.tie());
     this.punished = this.config.punishment ? lastPlace(ranked) : [];
     this.summary = { achievements: achievements(this.turns), impossible: impossibleWords(this.turns) };
     this.punishmentIndex = Math.floor(Math.random() * PUNISHMENTS.length);

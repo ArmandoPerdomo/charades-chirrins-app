@@ -123,6 +123,12 @@
           </div>
         </fieldset>
 
+        <label class="toggle">
+          <input type="checkbox" name="narrator" [(ngModel)]="config.narrator">
+          <span class="toggle-ui" aria-hidden="true"></span>
+          <span class="toggle-text"><b>Narrador con voz</b><small>La voz del navegador anuncia cada turno, los últimos 10 segundos y al ganador.</small></span>
+        </label>
+
         <h3 class="rules-head rules-head-sub">Caos <i>no cambia el puntaje</i></h3>
         <label class="toggle">
           <input type="checkbox" name="challenges" [(ngModel)]="config.challenges">

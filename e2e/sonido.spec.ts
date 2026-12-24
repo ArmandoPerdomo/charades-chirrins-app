@@ -89,3 +89,26 @@ test('B5 · con la música activada, la ronda tiene base rítmica; apagada, sile
   await page.clock.runFor(5000);
   expect(await sonidos(page)).toBe(enPausa);
 });
+
+test('B6 · el narrador anuncia turno, últimos 10 s y ganador', async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as any).__dichos = [];
+    speechSynthesis.speak = (u: SpeechSynthesisUtterance) => { (window as any).__dichos.push(u.text); };
+  });
+  const dichos = () => page.evaluate(() => (window as any).__dichos as string[]);
+  await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
+  await empezar(page, 'animales', p => p.getByRole('checkbox', { name: /Narrador con voz/ }).check());
+
+  const { nombre, segundos } = await comenzar(page);
+  await page.keyboard.press('c');
+  await page.clock.runFor((segundos - 9) * 1000);
+  await terminarTurno(page, 10);
+  const segundo = await comenzar(page);
+  await terminarTurno(page, segundo.segundos);
+
+  expect(await dichos()).toEqual([
+    `¡Turno de ${nombre}!`, '¡Quedan diez segundos!',
+    `¡Turno de ${segundo.nombre}!`, '¡Quedan diez segundos!',
+    `¡Ganan ${nombre}!`
+  ]);
+});

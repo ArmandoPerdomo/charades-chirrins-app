@@ -55,7 +55,7 @@ Objetivo: implementar todo lo pendiente de la lluvia de ideas, cada punto con pr
 - [x] **B5. Música de fondo** — Opción en el sonido: base rítmica sintetizada durante la ronda que acelera en los últimos 10 s y se detiene en pausa o al terminar.
   - Unit: tempo según el tiempo restante; se apaga con silencio.
   - E2E: con la música activa se crean sonidos periódicos durante la ronda.
-- [ ] **B6. Narrador con voz** — Opción: la voz del navegador (`speechSynthesis`, español) anuncia el turno, "¡quedan 10 segundos!" y al ganador.
+- [x] **B6. Narrador con voz** — Opción: la voz del navegador (`speechSynthesis`, español) anuncia el turno, "¡quedan 10 segundos!" y al ganador.
   - Unit: textos del narrador.
   - E2E: con un `speechSynthesis` falso se anuncian los textos esperados.
 

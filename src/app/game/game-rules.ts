@@ -17,6 +17,7 @@ export interface GameConfig {
   lightning: boolean;
   suddenDeath: boolean;
   punishment: boolean;
+  narrator: boolean;
 }
 
 export const DEFAULT_CONFIG: GameConfig = {
@@ -33,7 +34,8 @@ export const DEFAULT_CONFIG: GameConfig = {
   surprises: false,
   lightning: false,
   suddenDeath: false,
-  punishment: false
+  punishment: false,
+  narrator: false
 };
 
 export const ROUND_OPTIONS = [30, 45, 60, 90];
