@@ -356,6 +356,13 @@ for (const tema of TEMAS) {
         return [...tapas];
       }, boton);
 
+      // La ficha de turno sale cuando cargan las palabras; se reinicia su entrada para revisarla completa
+      await expect(page.locator('.ready .btn-xl')).toBeVisible();
+      await page.locator('.ready-name').evaluate(el => {
+        el.style.animation = 'none';
+        void el.offsetWidth;
+        el.style.animation = '';
+      });
       expect(await tapado('.ready .btn-xl')).toEqual([]);
       await pulsarComenzar(page);
       await page.clock.runFor(700); // se va el cartel de ¡YA!
