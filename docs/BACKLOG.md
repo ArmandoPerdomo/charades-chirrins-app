@@ -47,7 +47,7 @@ Objetivo: implementar todo lo pendiente de la lluvia de ideas, cada punto con pr
 - [x] **B2. Marcador tipo carrera** — Antes de cada turno, una pista horizontal con el monograma de cada equipo avanzando según sus puntos.
   - Unit: posición proporcional al líder.
   - E2E: el líder va adelante.
-- [ ] **B3. Ruleta de categoría** — Botón "Ruleta" en la elección de categoría: gira y elige una al azar.
+- [x] **B3. Ruleta de categoría** — Botón "Ruleta" en la elección de categoría: gira y elige una al azar.
   - E2E: con `Math.random` fijo, la ruleta elige la categoría esperada y arranca el turno.
 - [ ] **B4. Resumen final y logros** — En resultados: "Palabras imposibles" (pasadas y nunca adivinadas) y logros: más aciertos en un turno, mejor racha, sin pasar ninguna.
   - Unit: cálculo de logros con un historial de turnos.

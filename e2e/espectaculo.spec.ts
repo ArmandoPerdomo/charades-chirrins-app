@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { empezar, jugarTurno, registrar } from './helpers';
+import { comenzar, empezar, jugarTurno, registrar } from './helpers';
 
 const color = (page: import('@playwright/test').Page, sel: string) =>
   page.locator(sel).evaluate(el => getComputedStyle(el).color);
@@ -35,5 +35,22 @@ test.describe('B2 · marcador tipo carrera', () => {
     await expect(page.locator('.race-name').first()).toHaveText(lider);
     expect(await pos(lider)).toBe('100%');
     expect(await pos(segundo)).toBe('50%');
+  });
+});
+
+test.describe('B3 · ruleta de categoría', () => {
+  test('con el azar fijo, la ruleta elige la categoría esperada y arranca el turno', async ({ page }) => {
+    await page.addInitScript(() => { Math.random = () => 0; });
+    await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
+    await page.getByRole('button', { name: 'Siguiente: reglas' }).click();
+    await page.getByRole('button', { name: 'Empezar partida' }).click();
+    const primera = (await page.locator('.pick-name').first().textContent())!.trim();
+
+    await page.getByRole('button', { name: /Ruleta/ }).click();
+    await expect(page.locator('.pick-grid')).toHaveCount(0);
+    await expect(page.locator('.pick-roll')).toBeVisible();
+    await page.clock.runFor(3600);
+    await expect(page.locator('.bar .tag').first()).toHaveText(primera);
+    await comenzar(page);
   });
 });

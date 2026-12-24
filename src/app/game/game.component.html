@@ -3,7 +3,7 @@
     <h1 class="brand"><span class="brand-mark">Chirrins</span> Charadas</h1>
     <div class="bar-meta">
       <ng-container *ngIf="gameStarted && hasSelectedCategory && !roundEnded">
-      <span class="tag">{{ selectedCategory.split('-').join(' ') }}</span>
+      <span class="tag">{{ categoryLabel(selectedCategory) }}</span>
       <span class="tag tag-mono" *ngIf="config.laps > 1">Vuelta {{ lap }}/{{ config.laps }}</span>
       <span class="tag tag-mono">Turno {{ endingCouples.length + 1 }}/{{ endingCouples.length + startingCouples.length + 1 }}</span>
       </ng-container>
@@ -200,15 +200,21 @@
     <!-- Paso 2: categoría -->
     <section *ngIf="!hasSelectedCategory" class="pick">
       <p class="eyebrow">{{ config.categoryPerTurn && (lap > 1 || endingCouples.length) ? 'Siguiente turno' : 'Paso 3 · Categoría' }}</p>
-      <h2 class="display display-md">Elige la categoría</h2>
+      <div class="pick-head">
+        <h2 class="display display-md">Elige la categoría</h2>
+        <button class="btn btn-ghost" (click)="spinCategory()" [disabled]="categoryRoll !== null">Ruleta · que decida la suerte</button>
+      </div>
+      <div class="pick-roll" *ngIf="categoryRoll !== null">
+        <app-roulette [items]="categoryLabels" [result]="categoryRoll" (finished)="categoryRolled()"></app-roulette>
+      </div>
       <p class="pick-for" *ngIf="config.categoryPerTurn">Elige <b>{{ startingCouples[0].name }}</b></p>
-      <div class="pick-grid">
+      <div class="pick-grid" *ngIf="categoryRoll === null">
         <button *ngFor="let category of categories; let i = index"
                 class="pick-tile" [class.pick-tile-wild]="category === 'ligadito'"
                 [style.animation-delay.ms]="i * 30"
                 (click)="selectedCategory = category; loadWords()">
           <span class="num">{{ i + 1 | number:'2.0-0' }}</span>
-          <span class="pick-name">{{ category.split('-').join(' ') }}</span>
+          <span class="pick-name">{{ categoryLabel(category) }}</span>
         </button>
       </div>
     </section>

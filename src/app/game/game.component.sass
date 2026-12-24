@@ -329,6 +329,28 @@ kbd
     margin: .8rem 0 2.5rem
     animation: rise .6s var(--ease) both
 
+.pick-head
+  display: flex
+  flex-wrap: wrap
+  align-items: center
+  justify-content: space-between
+  gap: 1rem 2rem
+  margin-bottom: 2.5rem
+
+  .display
+    margin: .8rem 0 0
+
+.pick-roll
+  display: grid
+  place-items: center
+  min-height: 40vh
+  border-top: 1px solid var(--line)
+
+  app-roulette
+    font-size: clamp(4rem, 9vw, 9rem)
+    min-width: min(90vw, 9em)
+    text-align: center
+
 .pick-grid
   display: grid
   grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr))

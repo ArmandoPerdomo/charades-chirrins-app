@@ -278,6 +278,25 @@ describe('GameComponent', () => {
     expect(game.startingCouples.every(c => c.score === 0)).toBeTrue();
   }));
 
+  describe('ruleta de categoría', () => {
+    it('gira, elige la categoría que salió y arranca el turno', fakeAsync(async () => {
+      addCouples('A', 'B');
+      await game.startGame();
+      spyOn(Math, 'random').and.returnValue(0.99);
+      game.spinCategory();
+      expect(game.categoryRoll).toBe(1);
+      game.spinCategory(); // un segundo clic mientras gira no cambia nada
+      expect(game.categoryRoll).toBe(1);
+      game.categoryRolled();
+      expect(game.hasSelectedCategory).toBeFalse();
+      tick(900);
+      expect(game.selectedCategory).toBe('comida');
+      expect(game.categoryRoll).toBeNull();
+      expect(game.currentCouple).not.toBeNull();
+      finish();
+    }));
+  });
+
   describe('identidad de equipo', () => {
     it('cada pareja recibe un color distinto y lo conserva en la nueva partida', fakeAsync(async () => {
       await startWith('A', 'B', 'C');

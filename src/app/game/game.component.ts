@@ -175,6 +175,7 @@ export class GameComponent implements OnInit {
 
   ngOnInit(): void {
     this.categories = this.wordsService.getCategories();
+    this.categoryLabels = this.categories.map(c => this.categoryLabel(c));
     this.form = this.formBuilder.group({
       player1: [''],
       player2: [''],
@@ -259,6 +260,31 @@ export class GameComponent implements OnInit {
     this.showConfig = false;
     this.lap = 1;
     this.gameStarted = true;
+  }
+
+  /** Ruleta de categoría: índice que salió (null = no está girando). */
+  categoryRoll: number | null = null;
+
+  categoryLabel(category: string): string {
+    return category.split('-').join(' ');
+  }
+
+  /** Nombres para la ruleta. Arreglo fijo: si cambiara en cada detección de cambios, la ruleta se reiniciaría. */
+  categoryLabels: string[] = [];
+
+  spinCategory() {
+    if (this.categoryRoll === null) {
+      this.categoryRoll = Math.floor(Math.random() * this.categories.length);
+    }
+  }
+
+  /** Al parar la ruleta, se deja ver el resultado un momento y arranca. */
+  categoryRolled() {
+    setTimeout(() => {
+      this.selectedCategory = this.categories[this.categoryRoll!];
+      this.categoryRoll = null;
+      this.loadWords();
+    }, 900);
   }
 
   loadWords() {
