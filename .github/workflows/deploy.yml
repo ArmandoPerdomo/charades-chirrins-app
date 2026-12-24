@@ -1,0 +1,41 @@
+name: Publicar en GitHub Pages
+
+# Solo a mano (pestaña Actions → "Publicar en GitHub Pages" → Run workflow).
+# Requiere activar Pages con origen "GitHub Actions" en Settings → Pages.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      # El sitio vive en /<repo>/, no en la raíz del dominio
+      - run: npx ng build --base-href "/${{ github.event.repository.name }}/"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/charades-chirrins-app/browser
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
