@@ -35,6 +35,15 @@ describe('WordsService', () => {
     expect(second).toEqual(['Arepa']);
   });
 
+  it('categorías personalizadas: salen del navegador, sin red', () => {
+    localStorage.setItem('chirrins-custom-categories', JSON.stringify([{ name: 'Familia', words: ['Tía', 'Tío'] }]));
+    expect(service.getCustomCategories()).toEqual(['custom:Familia']);
+    let words: string[] = [];
+    service.getWords('custom:Familia').subscribe(w => words = w);
+    expect(words.sort()).toEqual(['Tía', 'Tío']);
+    localStorage.removeItem('chirrins-custom-categories');
+  });
+
   it('ligadito combina las categorías que lista su config', () => {
     let result: string[] = [];
     service.getWords('ligadito').subscribe(w => result = w);

@@ -212,20 +212,42 @@
       <p class="eyebrow">{{ config.categoryPerTurn && (lap > 1 || endingCouples.length) ? 'Siguiente turno' : 'Paso 3 · Categoría' }}</p>
       <div class="pick-head">
         <h2 class="display display-md">Elige la categoría</h2>
-        <button class="btn btn-ghost" (click)="spinCategory()" [disabled]="categoryRoll !== null">Ruleta · que decida la suerte</button>
+        <div class="pick-actions">
+          <button class="btn btn-ghost" (click)="customForm = { name: '', words: '' }" [disabled]="categoryRoll !== null || customForm">Crear categoría</button>
+          <button class="btn btn-ghost" (click)="spinCategory()" [disabled]="categoryRoll !== null || customForm">Ruleta · que decida la suerte</button>
+        </div>
       </div>
       <div class="pick-roll" *ngIf="categoryRoll !== null">
         <app-roulette [items]="categoryLabels" [result]="categoryRoll" (finished)="categoryRolled()"></app-roulette>
       </div>
       <p class="pick-for" *ngIf="config.categoryPerTurn">Elige <b>{{ startingCouples[0].name }}</b></p>
-      <div class="pick-grid" *ngIf="categoryRoll === null">
-        <button *ngFor="let category of categories; let i = index"
-                class="pick-tile" [class.pick-tile-wild]="category === 'ligadito'"
+      <form class="custom-form" *ngIf="customForm as f" (ngSubmit)="saveCustomCategory()">
+        <label class="field">
+          <span class="eyebrow">Nombre</span>
+          <input name="customName" [(ngModel)]="f.name" placeholder="La familia" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="eyebrow">Palabras · una por línea <i>{{ customWordCount }} de mínimo {{ CUSTOM_MIN_WORDS }}</i></span>
+          <textarea name="customWords" [(ngModel)]="f.words" rows="8" placeholder="Tía Rosa&#10;El perro Toby&#10;La arepa del domingo"></textarea>
+        </label>
+        <p class="custom-error" *ngIf="f.error" role="alert">{{ f.error }}</p>
+        <div class="custom-actions">
+          <button type="button" class="link" (click)="customForm = null">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar categoría</button>
+        </div>
+      </form>
+
+      <div class="pick-grid" *ngIf="categoryRoll === null && !customForm">
+        <div *ngFor="let category of categories; let i = index" class="pick-cell">
+        <button class="pick-tile" [class.pick-tile-wild]="category === 'ligadito'" [class.pick-tile-custom]="isCustom(category)"
                 [style.animation-delay.ms]="i * 30"
                 (click)="selectedCategory = category; loadWords()">
           <span class="num">{{ i + 1 | number:'2.0-0' }}</span>
           <span class="pick-name">{{ categoryLabel(category) }}</span>
         </button>
+        <button *ngIf="isCustom(category)" class="link link-danger pick-delete" (click)="deleteCustomCategory(category)"
+                [attr.aria-label]="'Borrar ' + categoryLabel(category)">Borrar</button>
+        </div>
       </div>
     </section>
 

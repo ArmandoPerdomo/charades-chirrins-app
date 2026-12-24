@@ -6,6 +6,7 @@ import {NARRATION, NarratorService} from "../narrator.service";
 import {RouletteComponent} from "../roulette/roulette.component";
 import {initials, loadRoster, nextColor, racePosition, saveRoster} from "./team";
 import {Achievement, achievements, impossibleWords, TurnRecord} from "./summary";
+import {buildCustom, CUSTOM_MIN_WORDS, CUSTOM_PREFIX, loadCustom, saveCustom} from "../custom-categories";
 import {FormBuilder, FormGroup, FormsModule, ReactiveFormsModule} from "@angular/forms";
 import {v4 as uuidv4} from 'uuid';
 import {map, Observable, Subscription, takeWhile, timer} from "rxjs";
@@ -109,7 +110,7 @@ export class GameComponent implements OnInit {
 
   @HostListener('window:keydown', ['$event'])
   handleKeyDown(event: KeyboardEvent): void {
-    if (event.target instanceof HTMLInputElement) {
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
       return;
     }
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
@@ -205,9 +206,8 @@ export class GameComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.categories = this.wordsService.getCategories();
+    this.refreshCategories();
     this.startingCouples = loadRoster().map(t => ({ ...t, score: 0 }));
-    this.categoryLabels = this.categories.map(c => this.categoryLabel(c));
     this.form = this.formBuilder.group({
       player1: [''],
       player2: [''],
@@ -301,7 +301,41 @@ export class GameComponent implements OnInit {
   categoryRoll: number | null = null;
 
   categoryLabel(category: string): string {
-    return category.split('-').join(' ');
+    return category.startsWith(CUSTOM_PREFIX) ? category.slice(CUSTOM_PREFIX.length) : category.split('-').join(' ');
+  }
+
+  isCustom(category: string): boolean {
+    return category.startsWith(CUSTOM_PREFIX);
+  }
+
+  private refreshCategories() {
+    this.categories = [...this.wordsService.getCategories(), ...this.wordsService.getCustomCategories()];
+    this.categoryLabels = this.categories.map(c => this.categoryLabel(c));
+  }
+
+  /** Formulario de categoría personalizada (null = cerrado). */
+  customForm: { name: string; words: string; error?: string } | null = null;
+  readonly CUSTOM_MIN_WORDS = CUSTOM_MIN_WORDS;
+
+  get customWordCount(): number {
+    return new Set((this.customForm?.words ?? '').split('\n').map(w => w.trim().toLowerCase()).filter(Boolean)).size;
+  }
+
+  saveCustomCategory() {
+    const form = this.customForm!;
+    const { category, error } = buildCustom(form.name, form.words, this.categoryLabels);
+    if (!category) {
+      form.error = error;
+      return;
+    }
+    saveCustom([...loadCustom(), category]);
+    this.customForm = null;
+    this.refreshCategories();
+  }
+
+  deleteCustomCategory(category: string) {
+    saveCustom(loadCustom().filter(c => CUSTOM_PREFIX + c.name !== category));
+    this.refreshCategories();
   }
 
   /** Nombres para la ruleta. Arreglo fijo: si cambiara en cada detección de cambios, la ruleta se reiniciaría. */

@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, forkJoin, of } from 'rxjs';
 import { map, shareReplay, switchMap } from 'rxjs/operators';
 import { shuffle } from './array.utils';
+import { CUSTOM_PREFIX, loadCustom } from './custom-categories';
 
 interface LigaditoConfig {
   type: string;
@@ -37,7 +38,17 @@ export class WordsService {
     return this.categories;
   }
 
+  /** Ids de las categorías personalizadas (`custom:<nombre>`). */
+  getCustomCategories(): string[] {
+    return loadCustom().map(c => CUSTOM_PREFIX + c.name);
+  }
+
   getWords(category: string): Observable<string[]> {
+    if (category.startsWith(CUSTOM_PREFIX)) {
+      const custom = loadCustom().find(c => CUSTOM_PREFIX + c.name === category);
+      return of(shuffle([...(custom?.words ?? [])]));
+    }
+
     // Check if already cached
     if (this.wordsCache.has(category)) {
       return this.wordsCache.get(category)!.pipe(

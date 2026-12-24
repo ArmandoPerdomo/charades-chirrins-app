@@ -111,3 +111,36 @@ test('C2 · recargar conserva las parejas; "Vaciar lista" las borra', async ({ p
   await page.reload();
   await expect(page.locator('.roster-item')).toHaveCount(0);
 });
+
+test('C3 · crear una categoría propia, jugar con ella y borrarla', async ({ page }) => {
+  await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
+  await page.getByRole('button', { name: 'Siguiente: reglas' }).click();
+  await page.getByRole('button', { name: 'Empezar partida' }).click();
+
+  await page.getByRole('button', { name: 'Crear categoría' }).click();
+  await page.locator('input[name=customName]').fill('La familia');
+  await page.locator('textarea[name=customWords]').fill('Tía Rosa\nAbuelo Juan\ntía rosa');
+  await page.getByRole('button', { name: 'Guardar categoría' }).click();
+  await expect(page.locator('.custom-error')).toContainText('llevas 2');
+
+  const palabras = ['Tía Rosa', 'Abuelo Juan', 'El perro Toby', 'Madrina', 'Primo Luis'];
+  await page.locator('textarea[name=customWords]').fill(palabras.join('\n'));
+  await page.getByRole('button', { name: 'Guardar categoría' }).click();
+  await expect(page.locator('.custom-form')).toHaveCount(0);
+
+  await page.reload(); // sigue ahí tras recargar
+  await page.getByRole('button', { name: 'Siguiente: reglas' }).click();
+  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await page.getByRole('button', { name: /La familia/ }).first().click();
+  await expect(page.locator('.bar .tag').first()).toHaveText('La familia');
+  await page.getByRole('button', { name: 'Comenzar' }).click();
+  await page.clock.runFor(3000);
+  expect(palabras).toContain((await page.locator('.live-word').textContent())!.trim());
+
+  await page.getByRole('button', { name: 'Reiniciar partida' }).click();
+  await page.getByRole('button', { name: 'Sí, reiniciar' }).click();
+  await page.getByRole('button', { name: 'Siguiente: reglas' }).click();
+  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await page.getByRole('button', { name: 'Borrar La familia' }).click();
+  await expect(page.getByRole('button', { name: /La familia/ })).toHaveCount(0);
+});

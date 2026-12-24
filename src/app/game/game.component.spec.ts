@@ -26,7 +26,8 @@ describe('GameComponent', () => {
   beforeEach(async () => {
     localStorage.removeItem('chirrins-config');
     localStorage.removeItem('chirrins-couples');
-    wordsStub = jasmine.createSpyObj('WordsService', ['getCategories', 'getWords']);
+    wordsStub = jasmine.createSpyObj('WordsService', ['getCategories', 'getCustomCategories', 'getWords']);
+    wordsStub.getCustomCategories.and.returnValue([]);
     wordsStub.getCategories.and.returnValue(['animales', 'comida']);
     wordsStub.getWords.and.callFake(() => of([...WORDS]));
 

@@ -340,6 +340,74 @@ kbd
   .display
     margin: .8rem 0 0
 
+.pick-actions
+  display: flex
+  flex-wrap: wrap
+  gap: .8rem
+
+.pick-cell
+  position: relative
+  display: grid
+  min-width: 0
+
+  .pick-tile
+    min-width: 0
+    overflow: hidden
+
+.pick-delete
+  position: absolute
+  top: 1rem
+  right: 1.2rem
+
+.pick-tile-custom .num::after
+  content: ' · tuya'
+  color: var(--accent)
+
+.custom-form
+  display: grid
+  gap: 1.2rem
+  max-width: 48rem
+  padding-top: 1.5rem
+  border-top: 1px solid var(--line)
+
+  .field
+    display: grid
+    gap: .5rem
+
+  i
+    font-style: normal
+    text-transform: none
+    letter-spacing: 0
+    color: var(--mute)
+
+  input, textarea
+    width: 100%
+    font: inherit
+    font-size: 1.4rem
+    color: var(--bone)
+    background: var(--ink-2)
+    border: 1px solid var(--line)
+    border-radius: var(--radius)
+    padding: .7rem .9rem
+
+    &:focus
+      outline: none
+      border-color: var(--accent)
+
+  textarea
+    resize: vertical
+    line-height: 1.5
+
+.custom-error
+  color: var(--miss)
+  font-weight: 700
+
+.custom-actions
+  display: flex
+  justify-content: flex-end
+  align-items: center
+  gap: 1.5rem
+
 .pick-roll
   display: grid
   place-items: center
