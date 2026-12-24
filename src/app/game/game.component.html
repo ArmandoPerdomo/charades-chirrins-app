@@ -159,6 +159,11 @@
           <span class="toggle-text"><b>Relámpago final</b><small>En la última vuelta los turnos duran la mitad y cada acierto vale doble.<em *ngIf="config.lightning && config.laps < 2"> Necesita 2 vueltas o más.</em></small></span>
         </label>
         <label class="toggle">
+          <input type="checkbox" name="suddenDeath" [(ngModel)]="config.suddenDeath">
+          <span class="toggle-ui" aria-hidden="true"></span>
+          <span class="toggle-text"><b>Muerte súbita</b><small>Si hay empate en el primer lugar, cada equipo empatado juega una palabra: gana quien la adivine más rápido.</small></span>
+        </label>
+        <label class="toggle">
           <input type="checkbox" name="comeback" [(ngModel)]="config.comeback">
           <span class="toggle-ui" aria-hidden="true"></span>
           <span class="toggle-text">
@@ -206,6 +211,7 @@
       <p class="eyebrow">Turno de</p>
       <h2 class="display ready-name">{{ currentCouple.name }}</h2>
       <p class="ready-members" *ngIf="currentCouple.members">{{ currentCouple.members }}</p>
+      <p class="ready-lightning" *ngIf="duel">Muerte súbita{{ duel.round > 1 ? ' · ronda ' + duel.round : '' }} · una palabra, gana quien la adivine más rápido</p>
       <p class="ready-lightning" *ngIf="lightning">Ronda relámpago · mitad de tiempo, cada acierto vale doble</p>
       <div class="ready-mode" *ngIf="mode as m">
         <span class="eyebrow">Vuelta {{ lap }} · modo</span>
@@ -256,6 +262,7 @@
 
       <div class="live-stage">
         <p class="live-flags" *ngIf="!isPaused">
+          <span *ngIf="duel" class="flag flag-lightning">Muerte súbita · una palabra</span>
           <span *ngIf="lightning" class="flag flag-lightning">Relámpago · ×2</span>
           <span *ngIf="mode" class="flag flag-mode">{{ mode.name }}</span>
           <span *ngIf="isBomb" class="flag flag-bomb">Palabra bomba · +3 / −2</span>
@@ -294,7 +301,8 @@
 
       <p class="eyebrow">{{ winner ? 'Ganadores' : 'Final de infarto' }}</p>
       <h2 class="display results-title">{{ winner ? winner.name : 'Empate en el primer lugar' }}</h2>
-      <p class="results-sub" *ngIf="winner">{{ winner.members ? winner.members + ' · ' : '' }}{{ winner.score }} puntos</p>
+      <p class="results-sub" *ngIf="winner">{{ winner.members ? winner.members + ' · ' : '' }}{{ winner.score }} {{ winner.score === 1 ? 'punto' : 'puntos' }}</p>
+      <p class="results-duel" *ngIf="winner && duelWinTime !== null">Desempate por muerte súbita: la adivinaron en {{ (duelWinTime / 1000).toFixed(1).replace('.', ',') }} s</p>
 
       <ol class="board">
         <li *ngFor="let couple of endingCouples; let i = index" class="board-row"

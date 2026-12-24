@@ -9,7 +9,7 @@ import {map, Observable, Subscription, takeWhile, timer} from "rxjs";
 import {shuffle} from "../array.utils";
 import Swal from 'sweetalert2';
 import {
-  activeRules, canPass, CHALLENGES, pickChallenge, roundMode, RoundMode, SURPRISE_EVENTS, SURPRISE_SECONDS, surpriseAt, baseSeconds, isLightning, comebackSeconds, COMEBACK_SECONDS, COUNTDOWN_SECONDS, GameConfig, hitPoints, LAP_OPTIONS, loadConfig,
+  activeRules, canPass, CHALLENGES, pickChallenge, roundMode, RoundMode, SURPRISE_EVENTS, SURPRISE_SECONDS, surpriseAt, baseSeconds, isLightning, DUEL_SECONDS, duelWinners, comebackSeconds, COMEBACK_SECONDS, COUNTDOWN_SECONDS, GameConfig, hitPoints, LAP_OPTIONS, loadConfig,
   PASS_LIMIT, passPoints, rollBomb, ROUND_OPTIONS, saveConfig
 } from './game-rules';
 
@@ -71,12 +71,18 @@ export class GameComponent implements OnInit {
   /** Número de la cuenta regresiva en pantalla (0 = "¡YA!"); null si no hay cuenta. */
   countdown: number | null = null;
   private countdownSub?: Subscription;
+  private countdownHide?: ReturnType<typeof setTimeout>;
   /** Reto del turno (índice en CHALLENGES) y si la ruleta ya terminó de girar. */
   challengeIndex: number | null = null;
   challengeRevealed = false;
   /** Evento sorpresa del turno: segundo (restante) en que salta y cuál es. */
   private surpriseSecond: number | null = null;
   private surpriseIndex = 0;
+  /** Muerte súbita en curso: ronda, tiempos de cada pareja (ms; null = no adivinó) y tabla al empatar. */
+  duel: { round: number; times: Map<string, number | null>; standings: Couple[] } | null = null;
+  /** Tiempo con el que se ganó la muerte súbita, en ms. */
+  duelWinTime: number | null = null;
+  private turnStartedAt = 0;
   readonly challengeTexts = CHALLENGES.map(c => c.text);
   /** Palabras pasadas en este turno; con robo, le salen primero al siguiente equipo. */
   private passedThisTurn: string[] = [];
@@ -116,11 +122,11 @@ export class GameComponent implements OnInit {
   }
 
   get lightning(): boolean {
-    return isLightning(this.config, this.lap);
+    return !this.duel && isLightning(this.config, this.lap);
   }
 
   get mode(): RoundMode | null {
-    return roundMode(this.config, this.lap);
+    return this.duel ? null : roundMode(this.config, this.lap);
   }
 
   get challenge(): string | null {
@@ -129,7 +135,7 @@ export class GameComponent implements OnInit {
 
   /** Se puede pulsar Comenzar: no hay cuenta en curso y, si hay reto, la ruleta ya paró. */
   get canStartRound(): boolean {
-    return this.countdown === null && (this.challengeIndex === null || this.challengeRevealed);
+    return !this.countdown && (this.challengeIndex === null || this.challengeRevealed);
   }
 
   /** Si la palabra en pantalla la pasó el equipo anterior, su nombre. */
@@ -252,9 +258,10 @@ export class GameComponent implements OnInit {
 
   /** Cuenta 3-2-1-¡YA! y luego arranca la ronda. */
   startRound() {
-    if (this.countdown !== null) {
+    if (this.countdown || this.isCouplePlaying) {
       return;
     }
+    clearTimeout(this.countdownHide);
     this.countdown = COUNTDOWN_SECONDS;
     this.countdownSub = timer(0, 1000).pipe(takeWhile(n => n <= COUNTDOWN_SECONDS)).subscribe(n => {
       this.countdown = COUNTDOWN_SECONDS - n;
@@ -263,9 +270,10 @@ export class GameComponent implements OnInit {
         return;
       }
       this.sound.play('start');
+      this.turnStartedAt = Date.now();
       this.isCouplePlaying = true;
       this.startTimer();
-      setTimeout(() => this.countdown = null, 600);
+      this.countdownHide = setTimeout(() => this.countdown = null, 600);
     });
   }
 
@@ -273,7 +281,10 @@ export class GameComponent implements OnInit {
     this.timerRunning = false;
     this.isCouplePlaying = false;
     this.isBomb = false;
-    this.carryover = this.config.steal && this.passedThisTurn.length
+    if (this.duel && !this.duel.times.has(this.currentCouple!.id)) {
+      this.duel.times.set(this.currentCouple!.id, null);
+    }
+    this.carryover = !this.duel && this.config.steal && this.passedThisTurn.length
       ? { words: [...new Set(this.passedThisTurn)], from: this.currentCouple!.name, category: this.selectedCategory }
       : null;
     this.passedThisTurn = [];
@@ -282,6 +293,10 @@ export class GameComponent implements OnInit {
 
   /** Tras cada ronda: siguiente pareja, nueva vuelta o fin de la partida. */
   private afterRound() {
+    if (this.duel) {
+      this.startingCouples.length ? this.nextCouple() : this.resolveDuel();
+      return;
+    }
     if (this.startingCouples.length === 0) {
       if (this.lap >= this.config.laps) {
         this.endGame();
@@ -386,6 +401,13 @@ export class GameComponent implements OnInit {
 
   correctWord() {
     const couple = this.currentCouple as Couple;
+    if (this.duel) {
+      this.duel.times.set(couple.id, Date.now() - this.turnStartedAt);
+      this.sound.play('hit');
+      this.endRound();
+      this.afterRound();
+      return;
+    }
     couple.score += hitPoints(this.config, this.streak, this.isBomb) * (this.lightning ? 2 : 1);
     this.sound.play(this.isBomb ? 'bombHit' : 'hit', this.streak);
     this.streak++;
@@ -397,6 +419,12 @@ export class GameComponent implements OnInit {
   }
 
   passWord() {
+    if (this.duel) {
+      this.sound.play('pass');
+      this.endRound();
+      this.afterRound();
+      return;
+    }
     if (!this.canPassWord) {
       return;
     }
@@ -439,6 +467,16 @@ export class GameComponent implements OnInit {
     this.passesUsed = 0;
     this.bonusSeconds = comebackSeconds(this.config, this.lap, this.currentCouple, this.standings);
     this.turnSeconds = baseSeconds(this.config, this.lap) + this.bonusSeconds;
+    if (this.duel) {
+      this.bonusSeconds = 0;
+      this.turnSeconds = DUEL_SECONDS;
+      this.challengeIndex = null;
+      this.surpriseSecond = null;
+      this.carryover = null;
+      this.stolenFrom.clear();
+      this.dropWord();
+      return;
+    }
     this.challengeIndex = this.config.challenges ? pickChallenge(this.challengeIndex, this.mode?.voice ?? true) : null;
     this.challengeRevealed = false;
     this.surpriseSecond = this.config.surprises ? surpriseAt(this.turnSeconds) : null;
@@ -457,10 +495,13 @@ export class GameComponent implements OnInit {
 
   private clearTurnState() {
     this.countdownSub?.unsubscribe();
+    clearTimeout(this.countdownHide);
     this.countdown = null;
     this.challengeIndex = null;
     this.challengeRevealed = false;
     this.surpriseSecond = null;
+    this.duel = null;
+    this.duelWinTime = null;
     this.lap = 1;
     this.streak = 0;
     this.passesUsed = 0;
@@ -473,26 +514,42 @@ export class GameComponent implements OnInit {
   }
 
   private endGame() {
-    // Calculate the winner and display scores
+    const ranked = [...this.endingCouples].sort((x, y) => y.score - x.score);
+    const top = ranked.filter(c => c.score === ranked[0].score);
+    if (top.length > 1 && this.config.suddenDeath) {
+      this.duel = { round: 1, times: new Map(), standings: ranked };
+      this.endingCouples = [];
+      this.startingCouples = top;
+      this.nextCouple();
+      return;
+    }
+    this.showResults(ranked, top.length === 1 ? top[0] : null);
+  }
+
+  /** Muerte súbita: si alguien fue el más rápido gana; si no, otra ronda entre los mejores. */
+  private resolveDuel() {
+    const duel = this.duel!;
+    const ids = duelWinners(duel.times);
+    if (ids.length === 1) {
+      const winner = duel.standings.find(c => c.id === ids[0])!;
+      this.duelWinTime = duel.times.get(ids[0])!;
+      this.showResults([winner, ...duel.standings.filter(c => c !== winner)], winner);
+      return;
+    }
+    duel.round++;
+    duel.times = new Map();
+    this.startingCouples = duel.standings.filter(c => ids.includes(c.id));
+    this.endingCouples = [];
+    this.nextCouple();
+  }
+
+  private showResults(ranked: Couple[], winner: Couple | null) {
     this.roundEnded = true;
-    let maxScore = 0;
-    for (const couple of this.endingCouples) {
-      if (couple.score > maxScore) {
-        maxScore = couple.score;
-        this.winner = couple;
-      }
-    }
-
-    const tie = this.endingCouples.some(couple => couple.score === maxScore && couple !== this.winner);
-    if (tie) {
-      this.winner = null;
-      this.hasATie = true;
-    }
-
     this.isCouplePlaying = false;
-    this.endingCouples.sort((a, b) => b.score - a.score);
-    
-    this.sound.play(this.winner ? 'win' : 'tie');
+    this.endingCouples = ranked;
+    this.winner = winner;
+    this.hasATie = !winner;
+    this.sound.play(winner ? 'win' : 'tie');
   }
 
   reset() {

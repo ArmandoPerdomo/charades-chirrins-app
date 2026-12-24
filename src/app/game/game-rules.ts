@@ -15,6 +15,7 @@ export interface GameConfig {
   roundModes: boolean;
   surprises: boolean;
   lightning: boolean;
+  suddenDeath: boolean;
 }
 
 export const DEFAULT_CONFIG: GameConfig = {
@@ -29,7 +30,8 @@ export const DEFAULT_CONFIG: GameConfig = {
   challenges: false,
   roundModes: false,
   surprises: false,
-  lightning: false
+  lightning: false,
+  suddenDeath: false
 };
 
 export const ROUND_OPTIONS = [30, 45, 60, 90];
@@ -120,6 +122,22 @@ export function baseSeconds(config: GameConfig, lap: number): number {
   return isLightning(config, lap) ? Math.ceil(config.roundSeconds / 2) : config.roundSeconds;
 }
 
+/** Tiempo máximo de cada turno de la muerte súbita. */
+export const DUEL_SECONDS = 30;
+
+/**
+ * Muerte súbita: ids de quienes adivinaron más rápido (ms, null = no adivinó).
+ * Un solo id = ganador; varios = vuelven a jugar. Si nadie adivinó, vuelven todos.
+ */
+export function duelWinners(times: Map<string, number | null>): string[] {
+  const guessed = [...times].filter((e): e is [string, number] => e[1] !== null);
+  if (!guessed.length) {
+    return [...times.keys()];
+  }
+  const best = Math.min(...guessed.map(([, t]) => t));
+  return guessed.filter(([, t]) => t === best).map(([id]) => id);
+}
+
 /** Segundos de la cuenta regresiva antes de cada ronda. */
 export const COUNTDOWN_SECONDS = 3;
 
@@ -176,6 +194,7 @@ export function activeRules(config: GameConfig): string[] {
     config.challenges && 'Retos',
     config.roundModes && config.laps > 1 && 'Modos por vuelta',
     config.surprises && 'Eventos sorpresa',
-    config.lightning && config.laps > 1 && 'Relámpago final'
+    config.lightning && config.laps > 1 && 'Relámpago final',
+    config.suddenDeath && 'Muerte súbita'
   ].filter((r): r is string => !!r);
 }

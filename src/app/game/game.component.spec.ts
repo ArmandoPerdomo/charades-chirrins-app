@@ -557,6 +557,60 @@ describe('GameComponent', () => {
       finish();
     }));
 
+    describe('muerte súbita', () => {
+      /** Termina 1–1 entre A y B (C con 0) y devuelve el componente en el duelo. */
+      async function tieAB() {
+        game.config.suddenDeath = true;
+        await startWith('A', 'B', 'C');
+        for (let i = 0; i < 3; i++) playTurn(game.currentCouple!.name === 'C' ? 0 : 1);
+      }
+
+      it('un empate arriba lleva al duelo solo entre los empatados, a 30 s', fakeAsync(async () => {
+        await tieAB();
+        expect(game.roundEnded).toBeFalse();
+        expect(game.duel!.round).toBe(1);
+        expect(game.turnSeconds).toBe(30);
+        expect(['A', 'B']).toContain(game.currentCouple!.name);
+        finish();
+      }));
+
+      it('gana quien adivina más rápido y queda primero en la tabla', fakeAsync(async () => {
+        await tieAB();
+        const first = game.currentCouple!.name;
+        begin(); tick(5000); game.correctWord();          // 5 s
+        begin(); tick(2000); game.correctWord();          // 2 s: gana el segundo
+        const second = first === 'A' ? 'B' : 'A';
+        expect(game.roundEnded).toBeTrue();
+        expect(game.winner!.name).toBe(second);
+        expect(game.hasATie).toBeFalse();
+        expect(game.duelWinTime).toBe(2000);
+        expect(game.endingCouples.map(c => c.name)).toEqual([second, first, 'C']);
+        expect(game.endingCouples.map(c => c.score)).toEqual([1, 1, 0]);
+        finish();
+      }));
+
+      it('si nadie adivina, se juega otra ronda', fakeAsync(async () => {
+        await tieAB();
+        begin(); game.passWord();
+        begin(); tick(game.turnSeconds * 1000);
+        expect(game.roundEnded).toBeFalse();
+        expect(game.duel!.round).toBe(2);
+        begin(); game.correctWord();
+        begin(); game.passWord();
+        expect(game.roundEnded).toBeTrue();
+        finish();
+      }));
+
+      it('sin la regla, el empate termina la partida como antes', fakeAsync(async () => {
+        await startWith('A', 'B');
+        playTurn(1); playTurn(1);
+        expect(game.roundEnded).toBeTrue();
+        expect(game.hasATie).toBeTrue();
+        expect(game.duel).toBeNull();
+        finish();
+      }));
+    });
+
     it('sin la ruleta de retos no hay reto y se puede empezar de una', async () => {
       await startWith('A', 'B');
       expect(game.challenge).toBeNull();

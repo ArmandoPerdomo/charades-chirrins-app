@@ -1,5 +1,5 @@
 import {
-  activeRules, canPass, CHALLENGES, pickChallenge, roundMode, surpriseAt, baseSeconds, isLightning, comebackSeconds, DEFAULT_CONFIG, GameConfig, hitPoints, loadConfig, passPoints, rollBomb,
+  activeRules, canPass, CHALLENGES, pickChallenge, roundMode, surpriseAt, baseSeconds, isLightning, duelWinners, comebackSeconds, DEFAULT_CONFIG, GameConfig, hitPoints, loadConfig, passPoints, rollBomb,
   saveConfig
 } from './game-rules';
 
@@ -62,6 +62,12 @@ describe('Reglas de partida', () => {
     expect(isLightning(config({ lightning: true, laps: 1 }), 1)).toBeFalse();
     expect(isLightning(config({ laps: 2 }), 2)).toBeFalse();
     expect(activeRules(config({ lightning: true, laps: 1 }))).toEqual([]);
+  });
+
+  it('muerte súbita: gana el más rápido; empate de tiempos o nadie acierta = otra ronda', () => {
+    expect(duelWinners(new Map([['a', 4000], ['b', null], ['c', 2500]]))).toEqual(['c']);
+    expect(duelWinners(new Map([['a', 3000], ['b', 3000], ['c', 9000]]))).toEqual(['a', 'b']);
+    expect(duelWinners(new Map<string, number | null>([['a', null], ['b', null]]))).toEqual(['a', 'b']);
   });
 
   it('acierto: 1 punto; con rachas, desde el 4.º seguido vale 2', () => {

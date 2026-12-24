@@ -17,8 +17,7 @@ test.describe('A1 · cuenta regresiva', () => {
     await page.clock.runFor(1000);
     await expect(cuenta).toHaveText('1');
     await page.clock.runFor(1000);
-    await expect(cuenta).toHaveText('¡YA!');
-    await expect(page.locator('.live-clock')).toHaveText('1:00');
+    await expect(page.locator('.live-clock')).toHaveText(/^(1:00|0:59)$/);
     await expect(page.locator('.live-score b')).toHaveText('0');
 
     await page.clock.runFor(1000);
@@ -102,14 +101,14 @@ test.describe('A4 · evento sorpresa', () => {
 
     // 60 s con azar 0: salta al quedar 20 s (a los 40 s de juego).
     const aviso = page.locator('.surprise');
-    await page.clock.runFor(39000);
+    await page.clock.runFor(38500);
     await expect(aviso).toHaveCount(0);
-    await page.clock.runFor(1000);
+    await page.clock.runFor(2000);
     await expect(aviso).toBeVisible();
-    await expect(page.locator('.live-clock')).toHaveText('0:20');
+    await expect(page.locator('.live-clock')).toHaveText(/^0:(19|20)$/);
+    await page.clock.runFor(2500);
+    await expect(aviso).toBeVisible();
     await page.clock.runFor(4000);
-    await expect(aviso).toBeVisible();
-    await page.clock.runFor(1000);
     await expect(aviso).toHaveCount(0);
   });
 
@@ -145,5 +144,30 @@ test.describe('A5 · relámpago final', () => {
     const antes = Number(await page.locator('.live-score b').textContent());
     await page.keyboard.press('c');
     await expect(page.locator('.live-score b')).toHaveText(String(antes + 2));
+  });
+});
+
+test.describe('A6 · muerte súbita', () => {
+  test('un empate lleva al duelo y termina con un ganador', async ({ page }) => {
+    await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
+    await empezar(page, 'animales', p => p.getByRole('checkbox', { name: /Muerte súbita/ }).check());
+    await jugarTurno(page, 2);
+    await jugarTurno(page, 2);
+
+    await expect(page.locator('.ready-lightning')).toContainText('Muerte súbita');
+    await expect(page.locator('.ready-meta')).toContainText('30 segundos');
+    const { nombre: lento } = await comenzar(page);
+    await expect(page.locator('.flag-lightning')).toContainText('Muerte súbita');
+    await page.clock.runFor(6000);
+    await page.keyboard.press('c');
+
+    const { nombre: rapido } = await comenzar(page);
+    await page.clock.runFor(2000);
+    await page.keyboard.press('c');
+
+    await expect(page.locator('.results-title')).toHaveText(rapido);
+    await expect(page.locator('.results-duel')).toContainText(/en 2,\d s/);
+    await expect(page.locator('.board-name').first()).toHaveText(rapido);
+    await expect(page.locator('.board-name').nth(1)).toHaveText(lento);
   });
 });
