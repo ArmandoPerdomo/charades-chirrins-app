@@ -9,7 +9,7 @@ import {map, Observable, Subscription, takeWhile, timer} from "rxjs";
 import {shuffle} from "../array.utils";
 import Swal from 'sweetalert2';
 import {
-  activeRules, canPass, CHALLENGES, pickChallenge, roundMode, RoundMode, comebackSeconds, COMEBACK_SECONDS, COUNTDOWN_SECONDS, GameConfig, hitPoints, LAP_OPTIONS, loadConfig,
+  activeRules, canPass, CHALLENGES, pickChallenge, roundMode, RoundMode, SURPRISE_EVENTS, SURPRISE_SECONDS, surpriseAt, comebackSeconds, COMEBACK_SECONDS, COUNTDOWN_SECONDS, GameConfig, hitPoints, LAP_OPTIONS, loadConfig,
   PASS_LIMIT, passPoints, rollBomb, ROUND_OPTIONS, saveConfig
 } from './game-rules';
 
@@ -74,6 +74,9 @@ export class GameComponent implements OnInit {
   /** Reto del turno (índice en CHALLENGES) y si la ruleta ya terminó de girar. */
   challengeIndex: number | null = null;
   challengeRevealed = false;
+  /** Evento sorpresa del turno: segundo (restante) en que salta y cuál es. */
+  private surpriseSecond: number | null = null;
+  private surpriseIndex = 0;
   readonly challengeTexts = CHALLENGES.map(c => c.text);
   /** Palabras pasadas en este turno; con robo, le salen primero al siguiente equipo. */
   private passedThisTurn: string[] = [];
@@ -100,6 +103,16 @@ export class GameComponent implements OnInit {
     } else if (event.key === 's') {
       this.passWord();
     }
+  }
+
+  /** Texto del evento sorpresa mientras está en pantalla (se deriva del reloj, así respeta la pausa). */
+  get surprise(): string | null {
+    const at = this.surpriseSecond;
+    if (at === null || !this.isCouplePlaying) {
+      return null;
+    }
+    const left = this.pausedTimeRemaining / 1000;
+    return left <= at && left > at - SURPRISE_SECONDS ? SURPRISE_EVENTS[this.surpriseIndex] : null;
   }
 
   get mode(): RoundMode | null {
@@ -297,6 +310,9 @@ export class GameComponent implements OnInit {
       if (n > 0 && n <= 10000) {
         this.sound.play(n <= 3000 ? 'tickUrgent' : 'tick');
       }
+      if (n === (this.surpriseSecond ?? -1) * 1000) {
+        this.sound.play('alarm');
+      }
       if (n === 0) {
         this.sound.play('timeUp');
         this.endRound();
@@ -421,6 +437,8 @@ export class GameComponent implements OnInit {
     this.turnSeconds = this.config.roundSeconds + this.bonusSeconds;
     this.challengeIndex = this.config.challenges ? pickChallenge(this.challengeIndex, this.mode?.voice ?? true) : null;
     this.challengeRevealed = false;
+    this.surpriseSecond = this.config.surprises ? surpriseAt(this.turnSeconds) : null;
+    this.surpriseIndex = Math.floor(Math.random() * SURPRISE_EVENTS.length);
     this.dropWord();
 
     // Robo: las palabras que pasó el equipo anterior salen primero (si es la misma categoría).
@@ -438,6 +456,7 @@ export class GameComponent implements OnInit {
     this.countdown = null;
     this.challengeIndex = null;
     this.challengeRevealed = false;
+    this.surpriseSecond = null;
     this.lap = 1;
     this.streak = 0;
     this.passesUsed = 0;

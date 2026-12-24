@@ -1,5 +1,5 @@
 import {
-  activeRules, canPass, CHALLENGES, pickChallenge, roundMode, comebackSeconds, DEFAULT_CONFIG, GameConfig, hitPoints, loadConfig, passPoints, rollBomb,
+  activeRules, canPass, CHALLENGES, pickChallenge, roundMode, surpriseAt, comebackSeconds, DEFAULT_CONFIG, GameConfig, hitPoints, loadConfig, passPoints, rollBomb,
   saveConfig
 } from './game-rules';
 
@@ -41,6 +41,18 @@ describe('Reglas de partida', () => {
     expect(roundMode(config({ laps: 3 }), 2)).toBeNull();
     expect(activeRules(config({ roundModes: true, laps: 1 }))).toEqual([]);
     expect(activeRules(cfg)).toEqual(['Modos por vuelta']);
+  });
+
+  it('evento sorpresa: siempre cae en el tercio central del turno', () => {
+    for (const secs of [30, 45, 60, 75, 90]) {
+      for (const r of [0, 0.25, 0.5, 0.999]) {
+        const at = surpriseAt(secs, () => r);
+        expect(at).toBeGreaterThanOrEqual(secs / 3);
+        expect(at).toBeLessThanOrEqual(secs * 2 / 3);
+      }
+    }
+    expect(surpriseAt(60, () => 0)).toBe(20);
+    expect(surpriseAt(60, () => 0.999)).toBe(40);
   });
 
   it('acierto: 1 punto; con rachas, desde el 4.º seguido vale 2', () => {

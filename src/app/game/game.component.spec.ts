@@ -517,6 +517,30 @@ describe('GameComponent', () => {
       finish();
     }));
 
+    it('evento sorpresa: salta una vez en el tercio central, dura 5 s y suena la alarma', fakeAsync(async () => {
+      game.config.surprises = true;
+      await startWith('A', 'B');
+      const total = game.turnSeconds;
+      begin();
+      const seen: number[] = [];
+      for (let left = total; left > 0; left--) {
+        if (game.surprise) seen.push(left);
+        tick(1000);
+      }
+      expect(seen.length).toBe(5);
+      expect(seen[0]).toBeGreaterThanOrEqual(total / 3);
+      expect(seen[0]).toBeLessThanOrEqual(total * 2 / 3);
+      expect(sound.play.calls.allArgs().filter(([x]) => x === 'alarm').length).toBe(1);
+      finish();
+    }));
+
+    it('sin eventos sorpresa nunca salta nada', fakeAsync(async () => {
+      await startWith('A', 'B');
+      begin();
+      for (let i = 0; i < game.turnSeconds; i++) { expect(game.surprise).toBeNull(); tick(1000); }
+      finish();
+    }));
+
     it('sin la ruleta de retos no hay reto y se puede empezar de una', async () => {
       await startWith('A', 'B');
       expect(game.challenge).toBeNull();

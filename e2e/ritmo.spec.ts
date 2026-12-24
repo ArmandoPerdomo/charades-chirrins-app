@@ -91,3 +91,36 @@ test.describe('A3 · modos por vuelta', () => {
     await expect(page.locator('.flag-mode')).toHaveCount(0);
   });
 });
+
+test.describe('A4 · evento sorpresa', () => {
+  test('con el azar fijo, el aviso sale en el segundo esperado y se va a los 5 s', async ({ page }) => {
+    await page.addInitScript(() => { Math.random = () => 0; });
+    await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
+    await empezar(page, 'animales', p => p.getByRole('checkbox', { name: /Eventos sorpresa/ }).check());
+    await expect(page.locator('.ready-rules')).toContainText('Eventos sorpresa');
+    await comenzar(page);
+
+    // 60 s con azar 0: salta al quedar 20 s (a los 40 s de juego).
+    const aviso = page.locator('.surprise');
+    await page.clock.runFor(39000);
+    await expect(aviso).toHaveCount(0);
+    await page.clock.runFor(1000);
+    await expect(aviso).toBeVisible();
+    await expect(page.locator('.live-clock')).toHaveText('0:20');
+    await page.clock.runFor(4000);
+    await expect(aviso).toBeVisible();
+    await page.clock.runFor(1000);
+    await expect(aviso).toHaveCount(0);
+  });
+
+  test('en pausa no se ve el aviso', async ({ page }) => {
+    await page.addInitScript(() => { Math.random = () => 0; });
+    await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
+    await empezar(page, 'animales', p => p.getByRole('checkbox', { name: /Eventos sorpresa/ }).check());
+    await comenzar(page);
+    await page.clock.runFor(41000);
+    await expect(page.locator('.surprise')).toBeVisible();
+    await page.getByRole('button', { name: 'Pausar' }).click();
+    await expect(page.locator('.surprise')).toHaveCount(0);
+  });
+});

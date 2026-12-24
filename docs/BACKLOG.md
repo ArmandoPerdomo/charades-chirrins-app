@@ -26,7 +26,7 @@ Objetivo: implementar todo lo pendiente de la lluvia de ideas, cada punto con pr
 - [x] **A3. Modos de ronda progresivos** — Regla opcional (requiere 2+ vueltas). Vuelta 1: se puede hablar describiendo. Vuelta 2: solo mímica. Vuelta 3: una sola palabra. Vuelta 4+: solo sonidos. El modo se anuncia antes del turno y se ve en la ronda.
   - Unit: modo correcto para cada vuelta.
   - E2E: 2 parejas y 3 vueltas: cambia el modo en cada vuelta.
-- [ ] **A4. Evento sorpresa** — Regla opcional. Una vez por turno, en un momento aleatorio del tercio central, suena una alarma y aparece un evento ("¡Cambio de actor!", "¡De espaldas!", "¡Sin manos!"…) durante 5 s. No cambia el puntaje.
+- [x] **A4. Evento sorpresa** — Regla opcional. Una vez por turno, en un momento aleatorio del tercio central, suena una alarma y aparece un evento ("¡Cambio de actor!", "¡De espaldas!", "¡Sin manos!"…) durante 5 s. No cambia el puntaje.
   - Unit: el instante cae en el tercio central; un solo evento por turno.
   - E2E: con `Math.random` fijo, el aviso aparece en el segundo esperado y desaparece.
 - [ ] **A5. Ronda relámpago final** — Regla opcional (requiere 2+ vueltas). En la última vuelta los turnos duran la mitad y cada acierto vale doble.

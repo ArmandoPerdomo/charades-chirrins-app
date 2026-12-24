@@ -13,6 +13,7 @@ export interface GameConfig {
   comeback: boolean;
   challenges: boolean;
   roundModes: boolean;
+  surprises: boolean;
 }
 
 export const DEFAULT_CONFIG: GameConfig = {
@@ -25,7 +26,8 @@ export const DEFAULT_CONFIG: GameConfig = {
   steal: false,
   comeback: false,
   challenges: false,
-  roundModes: false
+  roundModes: false,
+  surprises: false
 };
 
 export const ROUND_OPTIONS = [30, 45, 60, 90];
@@ -86,6 +88,26 @@ export function roundMode(config: GameConfig, lap: number): RoundMode | null {
   return ROUND_MODES[Math.min(lap, ROUND_MODES.length) - 1];
 }
 
+export const SURPRISE_EVENTS = [
+  '¡Cambio de actor!',
+  '¡De espaldas!',
+  '¡Sin manos!',
+  '¡Ahora en cámara lenta!',
+  '¡Quien adivina, de pie!',
+  '¡Ahora solo mímica!',
+  '¡Con los ojos cerrados!',
+  '¡Agachados!'
+];
+/** Segundos que dura el aviso del evento sorpresa. */
+export const SURPRISE_SECONDS = 5;
+
+/** Segundo (tiempo restante) en que salta el evento: al azar dentro del tercio central del turno. */
+export function surpriseAt(turnSeconds: number, random: () => number = Math.random): number {
+  const from = Math.ceil(turnSeconds / 3);
+  const to = Math.floor(turnSeconds * 2 / 3);
+  return from + Math.floor(random() * (to - from + 1));
+}
+
 /** Segundos de la cuenta regresiva antes de cada ronda. */
 export const COUNTDOWN_SECONDS = 3;
 
@@ -140,6 +162,7 @@ export function activeRules(config: GameConfig): string[] {
     config.steal && 'Robo',
     config.comeback && 'Ventaja al último',
     config.challenges && 'Retos',
-    config.roundModes && config.laps > 1 && 'Modos por vuelta'
+    config.roundModes && config.laps > 1 && 'Modos por vuelta',
+    config.surprises && 'Eventos sorpresa'
   ].filter((r): r is string => !!r);
 }

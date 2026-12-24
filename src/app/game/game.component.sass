@@ -847,6 +847,29 @@ input:focus-visible + .toggle-ui
     color: var(--mute)
     font-size: 1.15rem
 
+.surprise
+  font-family: var(--display)
+  font-weight: 900
+  font-size: clamp(2.6rem, 5vw, 4.6rem)
+  line-height: 1
+  text-transform: uppercase
+  color: var(--accent-ink)
+  background: var(--accent)
+  padding: .2em .5em
+  margin-bottom: .4em
+  transform: rotate(-2deg)
+  animation: surprise-in .35s var(--ease) both, surprise-flash .5s steps(2) .35s 4
+
+@keyframes surprise-in
+  from
+    transform: rotate(-2deg) scale(2.2)
+    opacity: 0
+
+@keyframes surprise-flash
+  50%
+    background: var(--miss)
+    color: var(--bone)
+
 .flag-mode
   background: var(--bone)
   color: var(--ink)
