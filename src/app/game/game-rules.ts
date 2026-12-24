@@ -13,10 +13,8 @@ export interface GameConfig {
   comeback: boolean;
   challenges: boolean;
   roundModes: boolean;
-  surprises: boolean;
   lightning: boolean;
   suddenDeath: boolean;
-  punishment: boolean;
   narrator: boolean;
 }
 
@@ -31,10 +29,8 @@ export const DEFAULT_CONFIG: GameConfig = {
   comeback: false,
   challenges: false,
   roundModes: false,
-  surprises: false,
   lightning: false,
   suddenDeath: false,
-  punishment: false,
   narrator: false
 };
 
@@ -96,26 +92,6 @@ export function roundMode(config: GameConfig, lap: number): RoundMode | null {
   return ROUND_MODES[Math.min(lap, ROUND_MODES.length) - 1];
 }
 
-export const SURPRISE_EVENTS = [
-  '¡Cambio de actor!',
-  '¡De espaldas!',
-  '¡Sin manos!',
-  '¡Ahora en cámara lenta!',
-  '¡Quien adivina, de pie!',
-  '¡Ahora solo mímica!',
-  '¡Con los ojos cerrados!',
-  '¡Agachados!'
-];
-/** Segundos que dura el aviso del evento sorpresa. */
-export const SURPRISE_SECONDS = 5;
-
-/** Segundo (tiempo restante) en que salta el evento: al azar dentro del tercio central del turno. */
-export function surpriseAt(turnSeconds: number, random: () => number = Math.random): number {
-  const from = Math.ceil(turnSeconds / 3);
-  const to = Math.floor(turnSeconds * 2 / 3);
-  return from + Math.floor(random() * (to - from + 1));
-}
-
 /** Ronda relámpago: la última vuelta (con 2+ vueltas) dura la mitad y cada acierto vale doble. */
 export function isLightning(config: GameConfig, lap: number): boolean {
   return config.lightning && config.laps > 1 && lap === config.laps;
@@ -140,26 +116,6 @@ export function duelWinners(times: Map<string, number | null>): string[] {
   }
   const best = Math.min(...guessed.map(([, t]) => t));
   return guessed.filter(([, t]) => t === best).map(([id]) => id);
-}
-
-export const PUNISHMENTS = [
-  'Imitar a alguien de la sala',
-  'Cantar el coro de una gaita',
-  'Bailar 20 segundos sin música',
-  'Contar un chiste malo',
-  'Hablar como locutor de radio',
-  'Hacer 10 sentadillas',
-  'Servir los refrescos',
-  'Declamar un poema inventado',
-  'Imitar a un animal elegido por el ganador',
-  'Hacer el baile del ganador'
-];
-
-/** Quienes quedaron de últimos (empatados incluidos). Nadie si todos empataron. */
-export function lastPlace<T extends { score: number }>(ranked: T[]): T[] {
-  const min = Math.min(...ranked.map(c => c.score));
-  const last = ranked.filter(c => c.score === min);
-  return last.length === ranked.length ? [] : last;
 }
 
 /** Segundos de la cuenta regresiva antes de cada ronda. */
@@ -217,9 +173,89 @@ export function activeRules(config: GameConfig): string[] {
     config.comeback && 'Ventaja al último',
     config.challenges && 'Retos',
     config.roundModes && config.laps > 1 && 'Modos por vuelta',
-    config.surprises && 'Eventos sorpresa',
     config.lightning && config.laps > 1 && 'Relámpago final',
-    config.suddenDeath && 'Muerte súbita',
-    config.punishment && 'Castigo al último'
+    config.suddenDeath && 'Muerte súbita'
   ].filter((r): r is string => !!r);
 }
+
+/** Detalle de una regla para el panel «Detalles» de la pantalla de reglas. */
+export interface RuleInfo {
+  title: string;
+  paragraphs: string[];
+  listTitle?: string;
+  items?: { text: string; note?: string }[];
+}
+
+export type RuleInfoKey = 'challenges' | 'roundModes' | 'suddenDeath' | 'streaks' | 'bomb' | 'steal' | 'lightning' | 'comeback';
+
+// Los textos usan las mismas constantes que el juego, así no se desactualizan.
+export const RULE_INFO: Record<RuleInfoKey, RuleInfo> = {
+  challenges: {
+    title: 'Ruleta de retos',
+    paragraphs: [
+      'Antes de cada turno gira una ruleta y sale un reto para quien actúa. El reto dura todo el turno.',
+      'No cambia el puntaje: solo lo hace más difícil y más cómico. El botón Comenzar se habilita cuando la ruleta se detiene.',
+      'Nunca sale el mismo reto dos turnos seguidos. En las vueltas de solo mímica no salen los retos que necesitan hablar.'
+    ],
+    listTitle: `Los ${CHALLENGES.length} retos`,
+    items: CHALLENGES.map(c => ({ text: c.text, note: c.voice ? 'con voz' : undefined }))
+  },
+  roundModes: {
+    title: 'Modos por vuelta',
+    paragraphs: [
+      'Cada vuelta tiene su propia forma de actuar: las categorías son las mismas, pero cada vuelta es más difícil.',
+      `Necesita 2 vueltas o más. Desde la vuelta ${ROUND_MODES.length + 1} se repite el último modo.`
+    ],
+    listTitle: 'Vuelta por vuelta',
+    items: ROUND_MODES.map(m => ({ text: m.name, note: m.hint }))
+  },
+  suddenDeath: {
+    title: 'Muerte súbita',
+    paragraphs: [
+      'Si al final hay empate en el primer lugar, los equipos empatados juegan un desempate. Los demás ya no juegan.',
+      `Cada equipo tiene una sola palabra y hasta ${DUEL_SECONDS} segundos. Gana quien la adivine más rápido.`,
+      'Si nadie la adivina, o empatan en tiempo, vuelven a jugar los mismos equipos.'
+    ]
+  },
+  streaks: {
+    title: 'Rachas',
+    paragraphs: [
+      `Cuenta los aciertos seguidos del turno. Desde el acierto número ${STREAK_FROM + 1} seguido, cada acierto vale 2 puntos.`,
+      `Al llegar a ${STREAK_FROM} aciertos seguidos suena un aviso: el siguiente ya vale doble.`,
+      'Pasar una palabra corta la racha y vuelve a empezar desde cero. Cada turno empieza sin racha.'
+    ]
+  },
+  bomb: {
+    title: 'Palabra bomba',
+    paragraphs: [
+      `Cada palabra tiene un ${Math.round(BOMB_CHANCE * 100)} % de probabilidad de salir como bomba: suena una sirena y se marca en pantalla.`,
+      `Acertarla da ${BOMB_HIT} puntos en lugar de 1. Pasarla quita ${-BOMB_PASS}.`,
+      'El puntaje nunca baja de 0. En el relámpago final la bomba también vale doble.'
+    ]
+  },
+  steal: {
+    title: 'Robo',
+    paragraphs: [
+      'Las palabras que un equipo pasa le salen primero al siguiente equipo, marcadas como «Robada».',
+      'Si el siguiente equipo también la pasa, sigue al que viene después.',
+      'Con «Cada pareja elige» categoría, solo se heredan si el siguiente equipo elige la misma categoría.',
+      'Una palabra robada vale lo mismo que cualquier otra.'
+    ]
+  },
+  lightning: {
+    title: 'Relámpago final',
+    paragraphs: [
+      'Solo en la última vuelta, así que necesita 2 vueltas o más.',
+      'Los turnos duran la mitad (por ejemplo, 30 s en vez de 60 s) y cada acierto vale el doble: 2 puntos, 4 con racha y 6 con bomba.',
+      'Pasar resta lo mismo de siempre.'
+    ]
+  },
+  comeback: {
+    title: 'Ventaja al último',
+    paragraphs: [
+      `Desde la segunda vuelta, la pareja que va de última juega su turno con ${COMEBACK_SECONDS} segundos extra.`,
+      'Si varias empatan en el último lugar, todas tienen la ventaja. Si todas van empatadas, nadie la tiene.',
+      'Se calcula justo antes de cada turno, con el marcador de ese momento.'
+    ]
+  }
+};

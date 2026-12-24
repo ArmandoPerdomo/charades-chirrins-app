@@ -187,67 +187,48 @@
           <label class="toggle">
             <input type="checkbox" name="challenges" [(ngModel)]="config.challenges">
             <span class="toggle-ui" aria-hidden="true"></span>
-            <span class="toggle-text"><b>Ruleta de retos</b><small>Antes de cada turno gira una ruleta con un reto: en cámara lenta, con una mano, cantado…</small></span>
+            <span class="toggle-text"><b>Ruleta de retos <button type="button" class="info-btn" aria-haspopup="dialog" (click)="showInfo('challenges', $event)">Ver los {{ challengeTexts.length }} retos</button></b><small>Antes de cada turno gira una ruleta con un reto: en cámara lenta, con una mano, cantado…</small></span>
           </label>
           <label class="toggle">
             <input type="checkbox" name="roundModes" [(ngModel)]="config.roundModes">
             <span class="toggle-ui" aria-hidden="true"></span>
-            <span class="toggle-text"><b>Modos por vuelta</b><small>Vuelta 1 descripción, 2 solo mímica, 3 una sola palabra, 4 solo sonidos.@if (config.roundModes && config.laps < 2) {
-            <em> Necesita 2 vueltas o más.</em>
-          }</small></span>
-        </label>
-        <label class="toggle">
-          <input type="checkbox" name="surprises" [(ngModel)]="config.surprises">
-          <span class="toggle-ui" aria-hidden="true"></span>
-          <span class="toggle-text"><b>Eventos sorpresa</b><small>A mitad de turno suena una alarma y cambia algo: cambio de actor, de espaldas, sin manos… No afecta el puntaje.</small></span>
-        </label>
-        <label class="toggle">
-          <input type="checkbox" name="suddenDeath" [(ngModel)]="config.suddenDeath">
-          <span class="toggle-ui" aria-hidden="true"></span>
-          <span class="toggle-text"><b>Muerte súbita</b><small>Si hay empate en el primer lugar, cada equipo empatado juega una palabra: gana quien la adivine más rápido.</small></span>
-        </label>
-        <label class="toggle">
-          <input type="checkbox" name="punishment" [(ngModel)]="config.punishment">
-          <span class="toggle-ui" aria-hidden="true"></span>
-          <span class="toggle-text"><b>Castigo al último</b><small>Al final gira una ruleta con un castigo divertido para quien quedó de último.</small></span>
-        </label>
-      </section>
-      <section>
-        <h3 class="rules-head">Reglas de puntaje <i>opcionales</i></h3>
-        <label class="toggle">
-          <input type="checkbox" name="streaks" [(ngModel)]="config.streaks">
-          <span class="toggle-ui" aria-hidden="true"></span>
-          <span class="toggle-text"><b>Rachas</b><small>Desde el 4.º acierto seguido, cada acierto vale doble.</small></span>
-        </label>
-        <label class="toggle">
-          <input type="checkbox" name="bomb" [(ngModel)]="config.bomb">
-          <span class="toggle-ui" aria-hidden="true"></span>
-          <span class="toggle-text"><b>Palabra bomba</b><small>A veces sale una bomba: acertarla da 3 puntos, pasarla quita 2.</small></span>
-        </label>
-        <label class="toggle">
-          <input type="checkbox" name="steal" [(ngModel)]="config.steal">
-          <span class="toggle-ui" aria-hidden="true"></span>
-          <span class="toggle-text"><b>Robo</b><small>Las palabras que un equipo pasa le salen primero al siguiente equipo, para que intente robárselas.</small></span>
-        </label>
-        <label class="toggle">
-          <input type="checkbox" name="lightning" [(ngModel)]="config.lightning">
-          <span class="toggle-ui" aria-hidden="true"></span>
-          <span class="toggle-text"><b>Relámpago final</b><small>En la última vuelta los turnos duran la mitad y cada acierto vale doble.@if (config.lightning && config.laps < 2) {
-          <em> Necesita 2 vueltas o más.</em>
-        }</small></span>
-      </label>
-      <label class="toggle">
-        <input type="checkbox" name="comeback" [(ngModel)]="config.comeback">
-        <span class="toggle-ui" aria-hidden="true"></span>
-        <span class="toggle-text">
-          <b>Ventaja al último</b>
-          <small>Desde la segunda vuelta, quien va de último juega con {{ COMEBACK_SECONDS }} s extra.@if (config.comeback && config.laps < 2) {
-            <em> Necesita 2 vueltas o más.</em>
-          }</small>
-        </span>
-      </label>
-      <fieldset class="opt">
-        <legend class="eyebrow">Pases</legend>
+            <span class="toggle-text"><b>Modos por vuelta <button type="button" class="info-btn" aria-haspopup="dialog" (click)="showInfo('roundModes', $event)">Detalles</button></b><small>Vuelta 1 descripción, 2 solo mímica, 3 una sola palabra, 4 solo sonidos.@if (config.roundModes && config.laps < 2) {<em> Necesita 2 vueltas o más.</em>}</small></span>
+          </label>
+          <label class="toggle">
+            <input type="checkbox" name="suddenDeath" [(ngModel)]="config.suddenDeath">
+            <span class="toggle-ui" aria-hidden="true"></span>
+            <span class="toggle-text"><b>Muerte súbita <button type="button" class="info-btn" aria-haspopup="dialog" (click)="showInfo('suddenDeath', $event)">Detalles</button></b><small>Si hay empate en el primer lugar, cada equipo empatado juega una palabra: gana quien la adivine más rápido.</small></span>
+          </label>
+        </section>
+        <section>
+          <h3 class="rules-head">Reglas de puntaje <i>opcionales</i></h3>
+          <label class="toggle">
+            <input type="checkbox" name="streaks" [(ngModel)]="config.streaks">
+            <span class="toggle-ui" aria-hidden="true"></span>
+            <span class="toggle-text"><b>Rachas <button type="button" class="info-btn" aria-haspopup="dialog" (click)="showInfo('streaks', $event)">Detalles</button></b><small>Desde el 4.º acierto seguido, cada acierto vale doble.</small></span>
+          </label>
+          <label class="toggle">
+            <input type="checkbox" name="bomb" [(ngModel)]="config.bomb">
+            <span class="toggle-ui" aria-hidden="true"></span>
+            <span class="toggle-text"><b>Palabra bomba <button type="button" class="info-btn" aria-haspopup="dialog" (click)="showInfo('bomb', $event)">Detalles</button></b><small>A veces sale una bomba: acertarla da 3 puntos, pasarla quita 2.</small></span>
+          </label>
+          <label class="toggle">
+            <input type="checkbox" name="steal" [(ngModel)]="config.steal">
+            <span class="toggle-ui" aria-hidden="true"></span>
+            <span class="toggle-text"><b>Robo <button type="button" class="info-btn" aria-haspopup="dialog" (click)="showInfo('steal', $event)">Detalles</button></b><small>Las palabras que un equipo pasa le salen primero al siguiente equipo, para que intente robárselas.</small></span>
+          </label>
+          <label class="toggle">
+            <input type="checkbox" name="lightning" [(ngModel)]="config.lightning">
+            <span class="toggle-ui" aria-hidden="true"></span>
+            <span class="toggle-text"><b>Relámpago final <button type="button" class="info-btn" aria-haspopup="dialog" (click)="showInfo('lightning', $event)">Detalles</button></b><small>En la última vuelta los turnos duran la mitad y cada acierto vale doble.@if (config.lightning && config.laps < 2) {<em> Necesita 2 vueltas o más.</em>}</small></span>
+          </label>
+          <label class="toggle">
+            <input type="checkbox" name="comeback" [(ngModel)]="config.comeback">
+            <span class="toggle-ui" aria-hidden="true"></span>
+            <span class="toggle-text"><b>Ventaja al último <button type="button" class="info-btn" aria-haspopup="dialog" (click)="showInfo('comeback', $event)">Detalles</button></b><small>Desde la segunda vuelta, quien va de último juega con {{ COMEBACK_SECONDS }} s extra.@if (config.comeback && config.laps < 2) {<em> Necesita 2 vueltas o más.</em>}</small></span>
+          </label>
+          <fieldset class="opt">
+            <legend class="eyebrow">Pases</legend>
         <div class="seg">
           <label><input type="radio" name="passMode" value="free" [(ngModel)]="config.passMode"><span>Libres</span></label>
           <label><input type="radio" name="passMode" value="limit" [(ngModel)]="config.passMode"><span>Máximo {{ PASS_LIMIT }}</span></label>
@@ -432,9 +413,6 @@
               }
             </p>
           }
-          @if (surprise && !isPaused) {
-            <p class="surprise" role="alert">{{ surprise }}</p>
-          }
           @if (isPaused) {
             <p class="live-word live-word-paused">En pausa</p>
           }
@@ -520,15 +498,31 @@
             }
           </div>
         }
-        @if (punished.length) {
-          <div class="punishment">
-            <span class="eyebrow">Castigo para {{ punished.length > 1 ? 'los últimos' : 'el último' }}: <b>{{ punishedNames }}</b></span>
-            <app-roulette [items]="punishments" [result]="punishmentIndex"></app-roulette>
-          </div>
-        }
         <button class="btn btn-primary" [class.btn-xl]="!summary?.achievements?.length" (click)="restartGame()">Nueva partida</button>
       </section>
     }
   </main>
 }
 </div>
+
+<!-- Panel «Detalles» de las reglas -->
+<dialog #infoDialog class="info-dialog" (close)="info = null" (click)="onInfoBackdrop($event)" aria-labelledby="info-title">
+  @if (info) {
+    <p class="eyebrow">Cómo funciona</p>
+    <h2 id="info-title" class="display info-title">{{ info.title }}</h2>
+    @for (p of info.paragraphs; track $index) {
+      <p class="info-p">{{ p }}</p>
+    }
+    @if (info.items) {
+      <h3 class="rules-head">{{ info.listTitle }}</h3>
+      <ol class="info-list" [class.info-list-cols]="info.items.length > 6">
+        @for (item of info.items; track $index) {
+          <li><span>{{ item.text }}</span>@if (item.note) {<small>{{ item.note }}</small>}</li>
+        }
+      </ol>
+    }
+    <div class="info-actions">
+      <button type="button" class="btn btn-primary" (click)="closeInfo()" autofocus>Entendido</button>
+    </div>
+  }
+</dialog>

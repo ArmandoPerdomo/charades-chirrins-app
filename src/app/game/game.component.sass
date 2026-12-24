@@ -1101,25 +1101,7 @@ input:focus-visible + .toggle-ui
     color: var(--mute)
     font-size: 1.15rem
 
-.surprise
-  font-family: var(--display)
-  font-weight: 900
-  font-size: clamp(2.6rem, 5vw, 4.6rem)
-  line-height: 1
-  text-transform: uppercase
-  color: var(--accent-ink)
-  background: var(--accent)
-  padding: .2em .5em
-  margin-bottom: .4em
-  transform: rotate(-2deg)
-  animation: surprise-in .35s var(--ease) both, surprise-flash .5s steps(2) .35s 4
-
-@keyframes surprise-in
-  from
-    transform: rotate(-2deg) scale(2.2)
-    opacity: 0
-
-@keyframes surprise-flash
+@keyframes flash
   50%
     background: var(--miss)
     color: var(--bone)
@@ -1134,7 +1116,7 @@ input:focus-visible + .toggle-ui
   background: var(--accent)
   padding: .15em .6em
   margin-bottom: 1rem
-  animation: surprise-flash .5s steps(2) 3
+  animation: flash .5s steps(2) 3
 
 // Resumen final: logros y palabras que nadie adivinó
 .summary
@@ -1177,20 +1159,6 @@ input:focus-visible + .toggle-ui
 
   .eyebrow
     margin-right: .5rem
-
-.punishment
-  display: grid
-  justify-items: center
-  gap: .4rem
-  margin: 0 auto 1rem
-
-  b
-    color: var(--bone)
-
-  app-roulette
-    font-size: clamp(1.8rem, 2.6vw, 2.6rem)
-    min-width: min(80vw, 20em)
-    text-align: center
 
 .results-duel
   color: var(--accent)
@@ -1412,3 +1380,103 @@ input:focus-visible + .toggle-ui
 @keyframes fall
   to
     transform: translateY(110vh) rotate(540deg)
+
+// Botón «Detalles» dentro de un interruptor: por encima del input invisible que cubre la fila
+.info-btn
+  position: relative
+  z-index: 2
+  margin-left: .5rem
+  padding: .15rem .55rem
+  font: inherit
+  font-size: .72rem
+  font-weight: 700
+  letter-spacing: .08em
+  text-transform: uppercase
+  vertical-align: .15em
+  color: var(--accent)
+  background: transparent
+  border: 1px solid currentColor
+  border-radius: 99px
+  cursor: pointer
+
+  &:hover, &:focus-visible
+    color: var(--accent-ink)
+    background: var(--accent)
+    outline: none
+
+// Panel de detalles (dialog nativo: Esc y clic afuera lo cierran)
+.info-dialog
+  width: min(92vw, 64rem)
+  max-height: 94vh
+  margin: auto
+  padding: clamp(1.5rem, 3vw, 2.5rem)
+  color: var(--bone)
+  background: var(--ink-2)
+  border: 1px solid var(--line)
+  border-top: 4px solid var(--accent)
+  border-radius: var(--radius)
+  box-shadow: 0 2rem 6rem rgba(0, 0, 0, .6)
+
+  &::backdrop
+    background: rgba(8, 6, 6, .78)
+    backdrop-filter: blur(2px)
+
+  &[open]
+    animation: info-in .25s var(--ease) both
+
+  .rules-head
+    margin-top: 1rem
+    padding-bottom: .5rem
+
+.info-title
+  padding-right: 9rem
+  font-size: clamp(2.4rem, 4vw, 3.6rem)
+  margin: .3rem 0 .8rem
+
+.info-p
+  font-size: 1.15rem
+  line-height: 1.45
+  max-width: 50em
+  margin-bottom: .6rem
+
+.info-list
+  list-style: none
+  counter-reset: info
+  display: grid
+  gap: 0 2.5rem
+
+  li
+    counter-increment: info
+    display: flex
+    align-items: baseline
+    gap: .8rem
+    padding: .4rem 0
+    border-bottom: 1px solid var(--line)
+    font-size: 1.1rem
+
+    &::before
+      content: counter(info, decimal-leading-zero)
+      font-family: var(--display)
+      color: var(--mute)
+      min-width: 1.6em
+
+  small
+    margin-left: auto
+    padding-left: 1rem
+    color: var(--mute)
+    font-size: .95rem
+    text-align: right
+
+.info-list-cols
+  grid-template-columns: 1fr 1fr
+
+// Arriba a la derecha: así el panel más largo (los retos) cabe entero en 1080p
+.info-actions
+  position: absolute
+  top: clamp(1.5rem, 3vw, 2.5rem)
+  right: clamp(1.5rem, 3vw, 2.5rem)
+
+@keyframes info-in
+  from
+    opacity: 0
+    transform: translateY(1rem)

@@ -1,5 +1,5 @@
 import {
-  activeRules, canPass, CHALLENGES, pickChallenge, roundMode, surpriseAt, baseSeconds, isLightning, duelWinners, lastPlace, comebackSeconds, DEFAULT_CONFIG, GameConfig, hitPoints, loadConfig, passPoints, rollBomb,
+  activeRules, canPass, CHALLENGES, pickChallenge, roundMode, ROUND_MODES, RULE_INFO, baseSeconds, isLightning, duelWinners, comebackSeconds, DEFAULT_CONFIG, GameConfig, hitPoints, loadConfig, passPoints, rollBomb,
   saveConfig
 } from './game-rules';
 
@@ -43,18 +43,6 @@ describe('Reglas de partida', () => {
     expect(activeRules(cfg)).toEqual(['Modos por vuelta']);
   });
 
-  it('evento sorpresa: siempre cae en el tercio central del turno', () => {
-    for (const secs of [30, 45, 60, 75, 90]) {
-      for (const r of [0, 0.25, 0.5, 0.999]) {
-        const at = surpriseAt(secs, () => r);
-        expect(at).toBeGreaterThanOrEqual(secs / 3);
-        expect(at).toBeLessThanOrEqual(secs * 2 / 3);
-      }
-    }
-    expect(surpriseAt(60, () => 0)).toBe(20);
-    expect(surpriseAt(60, () => 0.999)).toBe(40);
-  });
-
   it('relámpago final: solo la última vuelta, con 2+ vueltas, a mitad de tiempo', () => {
     const cfg = config({ lightning: true, laps: 3, roundSeconds: 45 });
     expect([1, 2, 3].map(lap => isLightning(cfg, lap))).toEqual([false, false, true]);
@@ -70,11 +58,20 @@ describe('Reglas de partida', () => {
     expect(duelWinners(new Map<string, number | null>([['a', null], ['b', null]]))).toEqual(['a', 'b']);
   });
 
-  it('castigo al último: el de menor puntaje, los empatados abajo, nadie si todos empatan', () => {
-    const c = (name: string, score: number) => ({ name, score });
-    expect(lastPlace([c('a', 5), c('b', 3), c('c', 1)]).map(x => x.name)).toEqual(['c']);
-    expect(lastPlace([c('a', 5), c('b', 1), c('c', 1)]).map(x => x.name)).toEqual(['b', 'c']);
-    expect(lastPlace([c('a', 2), c('b', 2)])).toEqual([]);
+  it('detalles de reglas: la ruleta lista todos los retos (marca los de voz) y los modos van vuelta por vuelta', () => {
+    expect(RULE_INFO.challenges.items!.map(i => i.text)).toEqual(CHALLENGES.map(c => c.text));
+    expect(RULE_INFO.challenges.items!.filter(i => i.note === 'con voz').length).toBe(CHALLENGES.filter(c => c.voice).length);
+    expect(RULE_INFO.challenges.listTitle).toBe(`Los ${CHALLENGES.length} retos`);
+    expect(RULE_INFO.roundModes.items!.length).toBe(ROUND_MODES.length);
+    expect(RULE_INFO.roundModes.items![1].text).toBe('Solo mímica');
+    for (const info of Object.values(RULE_INFO)) expect(info.paragraphs.length).toBeGreaterThan(0);
+  });
+
+  it('la configuración guardada de versiones anteriores sigue cargando', () => {
+    const data = new Map([['chirrins-config', JSON.stringify({ surprises: true, punishment: true, streaks: true })]]);
+    const fake = { getItem: (k: string) => data.get(k) ?? null } as unknown as Storage;
+    expect(loadConfig(fake).streaks).toBeTrue();
+    expect(activeRules(loadConfig(fake))).toEqual(['Rachas ×2']);
   });
 
   it('acierto: 1 punto; con rachas, desde el 4.º seguido vale 2', () => {

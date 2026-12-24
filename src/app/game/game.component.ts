@@ -1,4 +1,4 @@
-import {Component, HostListener, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {Component, ElementRef, HostListener, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {CommonModule} from "@angular/common";
 import {WordsService} from "../words.service";
 import {musicTempo, SoundService} from "../sound.service";
@@ -14,7 +14,7 @@ import {map, Observable, Subscription, takeWhile, timer} from "rxjs";
 import {shuffle} from "../array.utils";
 import Swal from 'sweetalert2';
 import {
-  activeRules, canPass, CHALLENGES, pickChallenge, roundMode, RoundMode, SURPRISE_EVENTS, SURPRISE_SECONDS, surpriseAt, baseSeconds, isLightning, DUEL_SECONDS, duelWinners, lastPlace, PUNISHMENTS, comebackSeconds, COMEBACK_SECONDS, COUNTDOWN_SECONDS, GameConfig, hitPoints, LAP_OPTIONS, loadConfig,
+  activeRules, canPass, CHALLENGES, pickChallenge, roundMode, RoundMode, RULE_INFO, RuleInfo, RuleInfoKey, baseSeconds, isLightning, DUEL_SECONDS, duelWinners, comebackSeconds, COMEBACK_SECONDS, COUNTDOWN_SECONDS, GameConfig, hitPoints, LAP_OPTIONS, loadConfig,
   PASS_LIMIT, passPoints, rollBomb, ROUND_OPTIONS, saveConfig
 } from './game-rules';
 
@@ -80,18 +80,14 @@ export class GameComponent implements OnInit {
   /** Reto del turno (índice en CHALLENGES) y si la ruleta ya terminó de girar. */
   challengeIndex: number | null = null;
   challengeRevealed = false;
-  /** Evento sorpresa del turno: segundo (restante) en que salta y cuál es. */
-  private surpriseSecond: number | null = null;
-  private surpriseIndex = 0;
   /** Muerte súbita en curso: ronda, tiempos de cada pareja (ms; null = no adivinó) y tabla al empatar. */
   duel: { round: number; times: Map<string, number | null>; standings: Couple[] } | null = null;
   /** Tiempo con el que se ganó la muerte súbita, en ms. */
   duelWinTime: number | null = null;
   private turnStartedAt = 0;
-  /** Castigo al último: quiénes lo pagan y cuál salió en la ruleta. */
-  punished: Couple[] = [];
-  punishmentIndex = 0;
-  readonly punishments = PUNISHMENTS;
+  /** Panel «Detalles» de una regla (null = cerrado). */
+  info: RuleInfo | null = null;
+  @ViewChild('infoDialog') infoDialog?: ElementRef<HTMLDialogElement>;
   /** Historial de turnos para el resumen final. */
   private turns: TurnRecord[] = [];
   private guessedThisTurn: string[] = [];
@@ -176,18 +172,19 @@ export class GameComponent implements OnInit {
     return !!this.currentCouple && this.hasSelectedCategory && !this.roundEnded && !this.isCouplePlaying && !this.countdown;
   }
 
-  /** Texto del evento sorpresa mientras está en pantalla (se deriva del reloj, así respeta la pausa). */
-  get surprise(): string | null {
-    const at = this.surpriseSecond;
-    if (at === null || !this.isCouplePlaying) {
-      return null;
-    }
-    const left = this.pausedTimeRemaining / 1000;
-    return left <= at && left > at - SURPRISE_SECONDS ? SURPRISE_EVENTS[this.surpriseIndex] : null;
+  showInfo(key: RuleInfoKey, event?: Event) {
+    event?.preventDefault(); // el botón vive dentro del interruptor: que no lo active
+    this.info = RULE_INFO[key];
+    this.infoDialog?.nativeElement.showModal();
   }
 
-  get punishedNames(): string {
-    return this.punished.map(c => c.name).join(' · ');
+  closeInfo() {
+    this.infoDialog?.nativeElement.close();
+  }
+
+  /** Clic en el fondo oscuro (fuera del panel) cierra. */
+  onInfoBackdrop(event: MouseEvent) {
+    if (event.target === this.infoDialog?.nativeElement) this.closeInfo();
   }
 
   get lightning(): boolean {
@@ -479,9 +476,6 @@ export class GameComponent implements OnInit {
       if (n === 10000) {
         this.narrate(NARRATION.tenSeconds());
       }
-      if (n === (this.surpriseSecond ?? -1) * 1000) {
-        this.sound.play('alarm');
-      }
       if (n === 0) {
         this.sound.play('timeUp');
         this.endRound();
@@ -629,7 +623,6 @@ export class GameComponent implements OnInit {
       this.bonusSeconds = 0;
       this.turnSeconds = DUEL_SECONDS;
       this.challengeIndex = null;
-      this.surpriseSecond = null;
       this.carryover = null;
       this.stolenFrom.clear();
       this.dropWord();
@@ -637,8 +630,6 @@ export class GameComponent implements OnInit {
     }
     this.challengeIndex = this.config.challenges ? pickChallenge(this.challengeIndex, this.mode?.voice ?? true) : null;
     this.challengeRevealed = false;
-    this.surpriseSecond = this.config.surprises ? surpriseAt(this.turnSeconds) : null;
-    this.surpriseIndex = Math.floor(Math.random() * SURPRISE_EVENTS.length);
     this.dropWord();
 
     // Robo: las palabras que pasó el equipo anterior salen primero (si es la misma categoría).
@@ -658,10 +649,8 @@ export class GameComponent implements OnInit {
     this.countdown = null;
     this.challengeIndex = null;
     this.challengeRevealed = false;
-    this.surpriseSecond = null;
     this.duel = null;
     this.duelWinTime = null;
-    this.punished = [];
     this.turns = [];
     this.guessedThisTurn = [];
     this.passedThisTurn = [];
@@ -715,14 +704,12 @@ export class GameComponent implements OnInit {
     this.winner = winner;
     this.hasATie = !winner;
     this.narrate(winner ? NARRATION.winner(winner.name) : NARRATION.tie());
-    this.punished = this.config.punishment ? lastPlace(ranked) : [];
     this.summary = { achievements: achievements(this.turns), impossible: impossibleWords(this.turns) };
     this.history = recordGame({
       date: new Date().toISOString(),
       winner: winner?.name ?? null,
       teams: ranked.map(c => ({ name: c.name, score: c.score }))
     });
-    this.punishmentIndex = Math.floor(Math.random() * PUNISHMENTS.length);
     this.sound.play(winner ? 'win' : 'tie');
   }
 

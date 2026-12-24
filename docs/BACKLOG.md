@@ -26,7 +26,7 @@ Objetivo: implementar todo lo pendiente de la lluvia de ideas, cada punto con pr
 - [x] **A3. Modos de ronda progresivos** — Regla opcional (requiere 2+ vueltas). Vuelta 1: se puede hablar describiendo. Vuelta 2: solo mímica. Vuelta 3: una sola palabra. Vuelta 4+: solo sonidos. El modo se anuncia antes del turno y se ve en la ronda.
   - Unit: modo correcto para cada vuelta.
   - E2E: 2 parejas y 3 vueltas: cambia el modo en cada vuelta.
-- [x] **A4. Evento sorpresa** — Regla opcional. Una vez por turno, en un momento aleatorio del tercio central, suena una alarma y aparece un evento ("¡Cambio de actor!", "¡De espaldas!", "¡Sin manos!"…) durante 5 s. No cambia el puntaje.
+- [x] ~~**A4. Evento sorpresa**~~ *Quitado el 2026-12-24: no gustó al jugarlo.* — Regla opcional. Una vez por turno, en un momento aleatorio del tercio central, suena una alarma y aparece un evento ("¡Cambio de actor!", "¡De espaldas!", "¡Sin manos!"…) durante 5 s. No cambia el puntaje.
   - Unit: el instante cae en el tercio central; un solo evento por turno.
   - E2E: con `Math.random` fijo, el aviso aparece en el segundo esperado y desaparece.
 - [x] **A5. Ronda relámpago final** — Regla opcional (requiere 2+ vueltas). En la última vuelta los turnos duran la mitad y cada acierto vale doble.
@@ -35,7 +35,7 @@ Objetivo: implementar todo lo pendiente de la lluvia de ideas, cada punto con pr
 - [x] **A6. Muerte súbita** — Regla opcional. Si hay empate en el primer lugar, los equipos empatados juegan un duelo: una palabra cada uno y gana quien la adivine más rápido. Si nadie acierta, otra ronda.
   - Unit: elige al más rápido, repite si nadie acierta.
   - E2E: un empate lleva al duelo y termina con un ganador.
-- [x] **A7. Castigo para el último lugar** — Regla opcional. En los resultados gira una ruleta con un castigo divertido para el último lugar.
+- [x] ~~**A7. Castigo para el último lugar**~~ *Quitado el 2026-12-24: no gustó al jugarlo.* — Regla opcional. En los resultados gira una ruleta con un castigo divertido para el último lugar.
   - Unit: castigo para el último (o los últimos, si empatan).
   - E2E: aparece en resultados solo con la regla activa.
 
@@ -79,3 +79,9 @@ Objetivo: implementar todo lo pendiente de la lluvia de ideas, cada punto con pr
   - Comprobación: build de producción con `ngsw.json` y el juego cargando sin red.
 - [x] **D3. Publicar en GitHub Pages** — Workflow de despliegue con `base-href` correcto. *Publicado en https://armandoperdomo.github.io/charades-chirrins-app/ (despliegue automático tras los checks rápidos); comprobado con una partida en línea y sin conexión.*
 - [x] **D4. Actualizar Angular** — De 17 a la última versión que soporte el Node instalado, paso a paso con `ng update`; todas las pruebas en verde después de cada salto. *Hecho: 17 → 18 → 19 → 20 → 21 → 22; CI en Node 24.*
+
+## Fase E · Ajustes tras jugar
+
+- [x] **E1. Detalles de las reglas** — Botón «Detalles» en las reglas con más que contar (retos, modos, muerte súbita, rachas, bomba, robo, relámpago, ventaja). Abre un panel con la explicación completa; en la ruleta, «Ver los 16 retos» lista todos y marca los que necesitan hablar. Los textos salen de las mismas constantes del juego.
+  - Unit: el panel de retos lista todos los retos; abrir el panel no activa el interruptor.
+  - E2E: abrir, ver los 16 retos, cerrar con Esc y con «Entendido»; la regla sigue apagada.

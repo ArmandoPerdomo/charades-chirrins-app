@@ -271,3 +271,28 @@ test('4 parejas con todas las reglas y 2 vueltas: la partida termina sin errores
   expect(tabla.map(([, p]) => p)).toEqual([...tabla.map(([, p]) => p)].sort((a, b) => b - a));
   expect(errores).toEqual([]);
 });
+
+test('detalles de reglas: el panel de retos lista todos, se cierra con Esc o Entendido y no cambia la regla', async ({ page }) => {
+  await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
+  await page.getByRole('button', { name: 'Siguiente: reglas' }).click();
+
+  await page.getByRole('button', { name: 'Ver los 16 retos' }).click();
+  const panel = page.getByRole('dialog');
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole('heading', { name: 'Ruleta de retos' })).toBeVisible();
+  await expect(panel.locator('.info-list li')).toHaveCount(16);
+  await expect(panel.locator('.info-list li', { hasText: 'Todo cantado' })).toContainText('con voz');
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(page.getByRole('checkbox', { name: /Ruleta de retos/ })).not.toBeChecked();
+
+  await page.locator('.toggle', { hasText: 'Palabra bomba' }).getByRole('button', { name: 'Detalles' }).click();
+  await expect(panel).toContainText('15 %');
+  await panel.getByRole('button', { name: 'Entendido' }).click();
+  await expect(panel).toBeHidden();
+  await expect(page.getByRole('checkbox', { name: /Palabra bomba/ })).not.toBeChecked();
+
+  // Ya no existen las reglas quitadas
+  await expect(page.getByText('Eventos sorpresa')).toHaveCount(0);
+  await expect(page.getByText('Castigo al último')).toHaveCount(0);
+});

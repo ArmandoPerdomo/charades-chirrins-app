@@ -89,38 +89,6 @@ test.describe('A3 · modos por vuelta', () => {
   });
 });
 
-test.describe('A4 · evento sorpresa', () => {
-  test('con el azar fijo, el aviso sale en el segundo esperado y se va a los 5 s', async ({ page }) => {
-    await page.addInitScript(() => { Math.random = () => 0; });
-    await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
-    await empezar(page, 'animales', p => p.getByRole('checkbox', { name: /Eventos sorpresa/ }).check());
-    await expect(page.locator('.ready-rules')).toContainText('Eventos sorpresa');
-    await comenzar(page);
-
-    // 60 s con azar 0: salta al quedar 20 s (a los 40 s de juego). El segundo exacto lo prueban
-    // las unitarias; aquí el reloj falso también corre en tiempo real, así que se deja margen.
-    const aviso = page.locator('.surprise');
-    await page.clock.runFor(30000);
-    await expect(aviso).toHaveCount(0);
-    await page.clock.runFor(9000);
-    await expect(aviso).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator('.live-clock')).toHaveText(/^0:1\d|0:20$/);
-    await page.clock.runFor(6000);
-    await expect(aviso).toHaveCount(0);
-  });
-
-  test('en pausa no se ve el aviso', async ({ page }) => {
-    await page.addInitScript(() => { Math.random = () => 0; });
-    await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
-    await empezar(page, 'animales', p => p.getByRole('checkbox', { name: /Eventos sorpresa/ }).check());
-    await comenzar(page);
-    await page.clock.runFor(41000);
-    await expect(page.locator('.surprise')).toBeVisible();
-    await page.getByRole('button', { name: 'Pausar' }).click();
-    await expect(page.locator('.surprise')).toHaveCount(0);
-  });
-});
-
 test.describe('A5 · relámpago final', () => {
   test('la última vuelta dura la mitad, avisa y cada acierto suma 2', async ({ page }) => {
     await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
@@ -166,27 +134,5 @@ test.describe('A6 · muerte súbita', () => {
     await expect(page.locator('.results-duel')).toContainText(/en \d+,\d s/); // valor exacto: unitarias
     await expect(page.locator('.board-name').first()).toHaveText(rapido);
     await expect(page.locator('.board-name').nth(1)).toHaveText(lento);
-  });
-});
-
-test.describe('A7 · castigo al último', () => {
-  test('aparece en resultados con la ruleta, para el último', async ({ page }) => {
-    await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
-    await empezar(page, 'animales', p => p.getByRole('checkbox', { name: /Castigo al último/ }).check());
-    await jugarTurno(page, 3);
-    const ultimo = await jugarTurno(page, 1);
-
-    await expect(page.locator('.punishment')).toContainText(`Castigo para el último: ${ultimo}`);
-    await page.clock.runFor(2600);
-    await expect(page.locator('.punishment .reel-result')).not.toBeEmpty();
-  });
-
-  test('sin la regla no hay castigo', async ({ page }) => {
-    await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
-    await empezar(page, 'animales');
-    await jugarTurno(page, 3);
-    await jugarTurno(page, 1);
-    await expect(page.locator('.results')).toBeVisible();
-    await expect(page.locator('.punishment')).toHaveCount(0);
   });
 });

@@ -728,30 +728,6 @@ describe('GameComponent', () => {
       finish();
     }));
 
-    it('evento sorpresa: salta una vez en el tercio central, dura 5 s y suena la alarma', fakeAsync(async () => {
-      game.config.surprises = true;
-      await startWith('A', 'B');
-      const total = game.turnSeconds;
-      begin();
-      const seen: number[] = [];
-      for (let left = total; left > 0; left--) {
-        if (game.surprise) seen.push(left);
-        tick(1000);
-      }
-      expect(seen.length).toBe(5);
-      expect(seen[0]).toBeGreaterThanOrEqual(total / 3);
-      expect(seen[0]).toBeLessThanOrEqual(total * 2 / 3);
-      expect(sound.play.calls.allArgs().filter(([x]) => x === 'alarm').length).toBe(1);
-      finish();
-    }));
-
-    it('sin eventos sorpresa nunca salta nada', fakeAsync(async () => {
-      await startWith('A', 'B');
-      begin();
-      for (let i = 0; i < game.turnSeconds; i++) { expect(game.surprise).toBeNull(); tick(1000); }
-      finish();
-    }));
-
     it('relámpago final: la última vuelta dura la mitad y cada acierto vale doble', fakeAsync(async () => {
       game.config = { ...game.config, lightning: true, laps: 2, roundSeconds: 60 };
       await startWith('A', 'B');
@@ -822,24 +798,23 @@ describe('GameComponent', () => {
       }));
     });
 
-    it('castigo al último: en resultados, para el de menor puntaje', fakeAsync(async () => {
-      game.config.punishment = true;
-      await startWith('A', 'B');
-      const first = game.currentCouple!.name;
-      playTurn(2);
-      playTurn(0);
-      expect(game.roundEnded).toBeTrue();
-      expect(game.punished.map(c => c.name)).toEqual([first === 'A' ? 'B' : 'A']);
-      finish();
-    }));
-
-    it('sin castigo al último no hay castigo', fakeAsync(async () => {
-      await startWith('A', 'B');
-      playTurn(2);
-      playTurn(0);
-      expect(game.punished).toEqual([]);
-      finish();
-    }));
+    it('detalles: abre el panel con la regla y no activa el interruptor; se cierra', async () => {
+      game.showConfig = true;
+      fixture.detectChanges();
+      const btn: HTMLButtonElement = fixture.nativeElement.querySelector('.info-btn');
+      expect(btn.textContent).toContain('Ver los 16 retos');
+      btn.click();
+      fixture.detectChanges();
+      const dialog: HTMLDialogElement = fixture.nativeElement.querySelector('dialog.info-dialog');
+      expect(dialog.open).toBeTrue();
+      expect(dialog.querySelectorAll('.info-list li').length).toBe(16);
+      expect(game.config.challenges).toBeFalse();
+      game.closeInfo();
+      dialog.dispatchEvent(new Event('close'));
+      fixture.detectChanges();
+      expect(dialog.open).toBeFalse();
+      expect(game.info).toBeNull();
+    });
 
     it('sin la ruleta de retos no hay reto y se puede empezar de una', async () => {
       await startWith('A', 'B');

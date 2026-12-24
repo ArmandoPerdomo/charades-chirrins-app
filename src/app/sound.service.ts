@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 
 export type Sfx =
   'count' | 'start' | 'spin' | 'reveal' | 'tick' | 'tickUrgent' | 'timeUp' | 'hit' | 'pass' | 'streak' |
-  'bombAppear' | 'bombHit' | 'bombPass' | 'stolen' | 'alarm' | 'win' | 'tie';
+  'bombAppear' | 'bombHit' | 'bombPass' | 'stolen' | 'win' | 'tie';
 
 const MUTE_KEY = 'chirrins-muted';
 const MUSIC_KEY = 'chirrins-music';
@@ -108,11 +108,6 @@ export class SoundService {
       case 'reveal':
         this.tone(784, t, .12, { type: 'triangle', gain: .2 });
         this.tone(1175, t + .1, .3, { type: 'triangle', gain: .2 });
-        break;
-      case 'alarm':
-        for (let i = 0; i < 4; i++) {
-          this.tone(i % 2 ? 620 : 880, t + i * .22, .2, { type: 'sawtooth', gain: .14 });
-        }
         break;
       case 'start':
         this.tone(660, t, .1, { type: 'square', gain: .12 });
