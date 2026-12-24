@@ -74,7 +74,7 @@ Objetivo: implementar todo lo pendiente de la lluvia de ideas, cada punto con pr
 
 ## Fase D — Técnico
 
-- [ ] **D1. CI en GitHub Actions** — Corre unitarias, e2e (Chromium en Linux) y build en cada push. *Workflow listo (`.github/workflows/ci.yml`); se marca al verlo en verde tras el primer push.*
+- [x] **D1. CI en GitHub Actions** — Corre unitarias, e2e (Chromium en Linux) y build en cada push. *Verde en GitHub: checks rápidos 41 s, e2e en Linux 1 min 40 s.*
 - [x] **D2. PWA** — Manifest e íconos; service worker que deja el juego y las palabras disponibles sin internet.
   - Comprobación: build de producción con `ngsw.json` y el juego cargando sin red.
 - [ ] **D3. Publicar en GitHub Pages** — Workflow de despliegue con `base-href` correcto. *Activar Pages publica el sitio: se confirma con el usuario antes.* Despliegue automático en `.github/workflows/ci.yml` tras los checks rápidos y probado en local bajo `/charades-chirrins-app/`, también sin red; **falta tu confirmación para activarlo**.
