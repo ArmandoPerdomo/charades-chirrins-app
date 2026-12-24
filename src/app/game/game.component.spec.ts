@@ -278,6 +278,18 @@ describe('GameComponent', () => {
     expect(game.startingCouples.every(c => c.score === 0)).toBeTrue();
   }));
 
+  describe('identidad de equipo', () => {
+    it('cada pareja recibe un color distinto y lo conserva en la nueva partida', fakeAsync(async () => {
+      await startWith('A', 'B', 'C');
+      const colors = new Map([game.currentCouple!, ...game.startingCouples].map(c => [c.name, c.color]));
+      expect(new Set(colors.values()).size).toBe(3);
+      for (let i = 0; i < 3; i++) { begin(); tick(roundTime()); }
+      game.restartGame();
+      for (const c of game.startingCouples) expect(c.color).toBe(colors.get(c.name)!);
+      finish();
+    }));
+  });
+
   describe('cuenta regresiva', () => {
     beforeEach(async () => await startWith('A', 'B'));
 

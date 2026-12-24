@@ -56,7 +56,7 @@
 
       <ol class="roster-list" *ngIf="startingCouples.length; else emptyRoster">
         <li *ngFor="let couple of startingCouples; let i = index" class="roster-item">
-          <span class="num">{{ i + 1 | number:'2.0-0' }}</span>
+          <span class="mono" [style.background]="couple.color">{{ initials(couple.name) }}</span>
           <span class="roster-name">{{ couple.name }}<small *ngIf="couple.members">{{ couple.members }}</small></span>
           <button class="link" (click)="editCouple(couple)">Editar</button>
           <button class="link link-danger" (click)="deleteCouple(couple.id)">Quitar</button>
@@ -196,7 +196,7 @@
     </div>
   </main>
 
-  <main *ngIf="gameStarted" class="game">
+  <main *ngIf="gameStarted" class="game" [style.--team]="currentCouple?.color">
     <!-- Paso 2: categoría -->
     <section *ngIf="!hasSelectedCategory" class="pick">
       <p class="eyebrow">{{ config.categoryPerTurn && (lap > 1 || endingCouples.length) ? 'Siguiente turno' : 'Paso 3 · Categoría' }}</p>
@@ -215,7 +215,7 @@
 
     <!-- Antes de la ronda -->
     <section *ngIf="currentCouple && hasSelectedCategory && !roundEnded && !isCouplePlaying" class="ready">
-      <p class="eyebrow">Turno de</p>
+      <p class="eyebrow"><span class="mono" [style.background]="currentCouple.color">{{ initials(currentCouple.name) }}</span> Turno de</p>
       <h2 class="display ready-name">{{ currentCouple.name }}</h2>
       <p class="ready-members" *ngIf="currentCouple.members">{{ currentCouple.members }}</p>
       <p class="ready-lightning" *ngIf="duel">Muerte súbita{{ duel.round > 1 ? ' · ronda ' + duel.round : '' }} · una palabra, gana quien la adivine más rápido</p>
@@ -239,7 +239,7 @@
 
       <ol class="mini-board" *ngIf="endingCouples.length || lap > 1">
         <li *ngFor="let couple of standings" [class.is-current]="couple === currentCouple">
-          <span>{{ couple.name }}</span><b>{{ couple.score }}</b>
+          <i class="mono mono-sm" [style.background]="couple.color">{{ initials(couple.name) }}</i><span>{{ couple.name }}</span><b>{{ couple.score }}</b>
         </li>
       </ol>
     </section>
@@ -316,7 +316,7 @@
             [class.is-first]="couple.score === endingCouples[0].score"
             [style.animation-delay.ms]="400 + i * 90">
           <span class="num">{{ i + 1 | number:'2.0-0' }}</span>
-          <span class="board-name">{{ couple.name }}</span>
+          <span class="board-team"><i class="mono mono-sm" [style.background]="couple.color">{{ initials(couple.name) }}</i><span class="board-name">{{ couple.name }}</span></span>
           <span class="board-bar"><span [style.width.%]="couple.score / (endingCouples[0].score || 1) * 100"></span></span>
           <span class="board-score">{{ couple.score }}</span>
         </li>

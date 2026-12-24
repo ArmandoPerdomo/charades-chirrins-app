@@ -389,7 +389,7 @@ kbd
 
 .ready-name
   font-size: clamp(5rem, 13vw, 13rem)
-  color: var(--accent)
+  color: var(--team, var(--accent))
   animation: rise .6s var(--ease) both
 
 .ready-members
@@ -437,7 +437,7 @@ kbd
   span
     display: block
     height: 100%
-    background: var(--accent)
+    background: var(--team, var(--accent))
     transition: width 1s linear, background .3s
 
 .live-top
@@ -449,6 +449,35 @@ kbd
 .live-team
   font-size: 1.5rem
   font-weight: 700
+  color: var(--team, var(--bone))
+
+.mono
+  display: inline-grid
+  place-items: center
+  width: 2.4em
+  height: 2.4em
+  border-radius: 50%
+  font-family: var(--display)
+  font-weight: 900
+  font-size: 1rem
+  letter-spacing: .02em
+  color: var(--ink)
+  vertical-align: middle
+  flex: none
+
+.mono
+  font-style: normal
+
+.board-team
+  display: flex
+  align-items: center
+  min-width: 0
+
+.mono-sm
+  width: 1.9em
+  height: 1.9em
+  font-size: .85rem
+  margin-right: .5em
 
 .live-clock
   font-family: var(--display)
