@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, ChangeDetectionStrategy } from '@angular/core';
 
 import { SoundService } from '../sound.service';
 
@@ -25,6 +25,7 @@ const ITEM_EM = 1.25;
       <p class="reel-result">{{ items[result] }}</p>
     }
     `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./roulette.component.scss']
 })
 export class RouletteComponent implements OnChanges, OnDestroy {

@@ -1,4 +1,4 @@
-import {Component, HostListener, OnInit} from '@angular/core';
+import {Component, HostListener, OnInit, ChangeDetectionStrategy} from '@angular/core';
 import {CommonModule} from "@angular/common";
 import {WordsService} from "../words.service";
 import {musicTempo, SoundService} from "../sound.service";
@@ -35,6 +35,7 @@ const TEAM_NAMES = [
   templateUrl: './game.component.html',
   styleUrls: ['./game.component.sass'],
   providers: [WordsService],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, FormsModule, ReactiveFormsModule, RouletteComponent]
 })
 export class GameComponent implements OnInit {

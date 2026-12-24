@@ -97,16 +97,15 @@ test.describe('A4 · evento sorpresa', () => {
     await expect(page.locator('.ready-rules')).toContainText('Eventos sorpresa');
     await comenzar(page);
 
-    // 60 s con azar 0: salta al quedar 20 s (a los 40 s de juego).
+    // 60 s con azar 0: salta al quedar 20 s (a los 40 s de juego). El segundo exacto lo prueban
+    // las unitarias; aquí el reloj falso también corre en tiempo real, así que se deja margen.
     const aviso = page.locator('.surprise');
-    await page.clock.runFor(38500);
+    await page.clock.runFor(30000);
     await expect(aviso).toHaveCount(0);
-    await page.clock.runFor(2000);
-    await expect(aviso).toBeVisible();
-    await expect(page.locator('.live-clock')).toHaveText(/^0:(19|20)$/);
-    await page.clock.runFor(2500);
-    await expect(aviso).toBeVisible();
-    await page.clock.runFor(4000);
+    await page.clock.runFor(9000);
+    await expect(aviso).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('.live-clock')).toHaveText(/^0:1\d|0:20$/);
+    await page.clock.runFor(6000);
     await expect(aviso).toHaveCount(0);
   });
 
