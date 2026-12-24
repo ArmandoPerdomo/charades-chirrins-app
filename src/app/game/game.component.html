@@ -2,17 +2,19 @@
   <header class="bar">
     <h1 class="brand"><span class="brand-mark">Chirrins</span> Charadas</h1>
     <div class="bar-meta">
-      <ng-container *ngIf="gameStarted && hasSelectedCategory && !roundEnded">
-      <span class="tag">{{ categoryLabel(selectedCategory) }}</span>
-      <span class="tag tag-mono" *ngIf="config.laps > 1">Vuelta {{ lap }}/{{ config.laps }}</span>
-      <span class="tag tag-mono">Turno {{ endingCouples.length + 1 }}/{{ endingCouples.length + startingCouples.length + 1 }}</span>
-      </ng-container>
+      @if (gameStarted && hasSelectedCategory && !roundEnded) {
+        <span class="tag">{{ categoryLabel(selectedCategory) }}</span>
+        @if (config.laps > 1) {
+          <span class="tag tag-mono">Vuelta {{ lap }}/{{ config.laps }}</span>
+        }
+        <span class="tag tag-mono">Turno {{ endingCouples.length + 1 }}/{{ endingCouples.length + startingCouples.length + 1 }}</span>
+      }
       <button class="sound-toggle music-toggle" [class.is-muted]="!sound.music || sound.muted" [attr.aria-pressed]="sound.music"
-              [disabled]="sound.muted" (click)="sound.toggleMusic()">
+        [disabled]="sound.muted" (click)="sound.toggleMusic()">
         Música {{ sound.music ? 'activada' : 'apagada' }}
       </button>
       <button class="sound-toggle" [class.is-muted]="sound.muted" [attr.aria-pressed]="!sound.muted"
-              (click)="sound.toggle()" title="Tecla M">
+        (click)="sound.toggle()" title="Tecla M">
         <span class="sound-icon" aria-hidden="true"><i></i><i></i><i></i></span>
         Sonido {{ sound.muted ? 'apagado' : 'activado' }}
       </button>
@@ -20,161 +22,179 @@
   </header>
 
   <!-- Paso 1: parejas -->
-  <main *ngIf="!gameStarted && showFame" class="fame">
-    <p class="eyebrow">Historial</p>
-    <h2 class="display display-md">Salón de la fama</h2>
-
-    <div class="fame-cols" *ngIf="history.length; else noFame">
-      <section>
-        <h3 class="rules-head">Campeones</h3>
-        <ol class="fame-ranking" *ngIf="ranking.length; else noChamps">
-          <li *ngFor="let r of ranking; let i = index" [class.is-first]="i === 0">
-            <span class="num">{{ i + 1 | number:'2.0-0' }}</span>
-            <span class="fame-name">{{ r.name }}</span>
-            <b>{{ r.wins }}</b><small>{{ r.wins === 1 ? 'victoria' : 'victorias' }}</small>
-          </li>
-        </ol>
-        <ng-template #noChamps><p class="empty">Hasta ahora, solo empates.</p></ng-template>
-      </section>
-      <section>
-        <h3 class="rules-head">Últimas partidas</h3>
-        <ul class="fame-games">
-          <li *ngFor="let g of history.slice(0, 8)">
-            <span class="fame-date">{{ formatDate(g.date) }}</span>
-            <span class="fame-winner">{{ g.winner ?? 'Empate' }}</span>
-            <small>{{ g.teams.length }} equipos · {{ g.teams.length ? g.teams[0].score : 0 }} pts</small>
-          </li>
-        </ul>
-      </section>
-    </div>
-    <ng-template #noFame><p class="empty">Todavía no hay partidas terminadas. ¡A jugar!</p></ng-template>
-
-    <div class="rules-actions">
-      <button class="link link-danger" *ngIf="history.length" (click)="clearFame()">Borrar historial</button>
-      <button class="btn btn-primary btn-xl" (click)="showFame = false">Volver</button>
-    </div>
-  </main>
-
-  <main *ngIf="!gameStarted && !showConfig && !showFame" class="setup">
-    <section class="setup-intro">
-      <p class="eyebrow">Paso 1 · Parejas</p>
-      <h2 class="display setup-title">¿Quién juega<br><em>hoy?</em></h2>
-
-      <form [formGroup]="form" (ngSubmit)="addCouple(); player1.focus()" class="add">
-        <div class="add-players">
-          <label class="field">
-            <span class="eyebrow">Jugador 1</span>
-            <input #player1 formControlName="player1" autocomplete="off" placeholder="Pedro">
-          </label>
-          <span class="add-and" aria-hidden="true">&amp;</span>
-          <label class="field">
-            <span class="eyebrow">Jugador 2</span>
-            <input formControlName="player2" autocomplete="off" placeholder="Ana">
-          </label>
+  @if (!gameStarted && showFame) {
+    <main class="fame">
+      <p class="eyebrow">Historial</p>
+      <h2 class="display display-md">Salón de la fama</h2>
+      @if (history.length) {
+        <div class="fame-cols">
+          <section>
+            <h3 class="rules-head">Campeones</h3>
+            @if (ranking.length) {
+              <ol class="fame-ranking">
+                @for (r of ranking; track r.name; let i = $index) {
+                  <li [class.is-first]="i === 0">
+                    <span class="num">{{ i + 1 | number:'2.0-0' }}</span>
+                    <span class="fame-name">{{ r.name }}</span>
+                    <b>{{ r.wins }}</b><small>{{ r.wins === 1 ? 'victoria' : 'victorias' }}</small>
+                  </li>
+                }
+              </ol>
+            } @else {
+              <p class="empty">Hasta ahora, solo empates.</p>
+            }
+          </section>
+          <section>
+            <h3 class="rules-head">Últimas partidas</h3>
+            <ul class="fame-games">
+              @for (g of history.slice(0, 8); track $index) {
+                <li>
+                  <span class="fame-date">{{ formatDate(g.date) }}</span>
+                  <span class="fame-winner">{{ g.winner ?? 'Empate' }}</span>
+                  <small>{{ g.teams.length }} equipos · {{ g.teams.length ? g.teams[0].score : 0 }} pts</small>
+                </li>
+              }
+            </ul>
+          </section>
         </div>
+      } @else {
+        <p class="empty">Todavía no hay partidas terminadas. ¡A jugar!</p>
+      }
+      <div class="rules-actions">
+        @if (history.length) {
+          <button class="link link-danger" (click)="clearFame()">Borrar historial</button>
+        }
+        <button class="btn btn-primary btn-xl" (click)="showFame = false">Volver</button>
+      </div>
+    </main>
+  }
 
-        <label class="field">
-          <span class="eyebrow">Nombre del equipo <i>opcional</i></span>
-          <input formControlName="teamName" autocomplete="off" placeholder="Los Chigüires">
-        </label>
-        <div class="suggest">
-          <button type="button" *ngFor="let name of suggestions" class="chip"
-                  [class.is-active]="form.value.teamName === name" (click)="useSuggestion(name)">{{ name }}</button>
-          <button type="button" class="link" (click)="shuffleSuggestions()">Otras</button>
+  @if (!gameStarted && !showConfig && !showFame) {
+    <main class="setup">
+      <section class="setup-intro">
+        <p class="eyebrow">Paso 1 · Parejas</p>
+        <h2 class="display setup-title">¿Quién juega<br><em>hoy?</em></h2>
+        <form [formGroup]="form" (ngSubmit)="addCouple(); player1.focus()" class="add">
+          <div class="add-players">
+            <label class="field">
+              <span class="eyebrow">Jugador 1</span>
+              <input #player1 formControlName="player1" autocomplete="off" placeholder="Pedro">
+            </label>
+            <span class="add-and" aria-hidden="true">&amp;</span>
+            <label class="field">
+              <span class="eyebrow">Jugador 2</span>
+              <input formControlName="player2" autocomplete="off" placeholder="Ana">
+            </label>
+          </div>
+          <label class="field">
+            <span class="eyebrow">Nombre del equipo <i>opcional</i></span>
+            <input formControlName="teamName" autocomplete="off" placeholder="Los Chigüires">
+          </label>
+          <div class="suggest">
+            @for (name of suggestions; track $index) {
+              <button type="button" class="chip"
+              [class.is-active]="form.value.teamName === name" (click)="useSuggestion(name)">{{ name }}</button>
+            }
+            <button type="button" class="link" (click)="shuffleSuggestions()">Otras</button>
+          </div>
+          <button type="submit" class="btn btn-ghost add-submit">Añadir pareja <kbd>Enter</kbd></button>
+        </form>
+      </section>
+      <section class="roster">
+        <div class="roster-head">
+          <span class="eyebrow">En juego</span>
+          <span class="roster-count">{{ startingCouples.length }}</span>
         </div>
-
-        <button type="submit" class="btn btn-ghost add-submit">Añadir pareja <kbd>Enter</kbd></button>
-      </form>
-    </section>
-
-    <section class="roster">
-      <div class="roster-head">
-        <span class="eyebrow">En juego</span>
-        <span class="roster-count">{{ startingCouples.length }}</span>
-      </div>
-
-      <ol class="roster-list" *ngIf="startingCouples.length; else emptyRoster">
-        <li *ngFor="let couple of startingCouples; let i = index" class="roster-item">
-          <span class="mono" [style.background]="couple.color">{{ initials(couple.name) }}</span>
-          <span class="roster-name">{{ couple.name }}<small *ngIf="couple.members">{{ couple.members }}</small></span>
-          <button class="link" (click)="editCouple(couple)">Editar</button>
-          <button class="link link-danger" (click)="deleteCouple(couple.id)">Quitar</button>
-        </li>
-      </ol>
-      <ng-template #emptyRoster>
-        <p class="empty">Añade al menos dos parejas para empezar.</p>
-      </ng-template>
-
-      <div class="roster-actions">
-        <button class="btn btn-primary btn-xl" [disabled]="startingCouples.length <= 1" (click)="showConfig = true">
-          Siguiente: reglas
-        </button>
-        <button class="link" *ngIf="startingCouples.length" (click)="reset()">Vaciar lista</button>
-        <button class="link" (click)="showFame = true">Salón de la fama</button>
-      </div>
-    </section>
-  </main>
+        @if (startingCouples.length) {
+          <ol class="roster-list">
+            @for (couple of startingCouples; track couple.id; let i = $index) {
+              <li class="roster-item">
+                <span class="mono" [style.background]="couple.color">{{ initials(couple.name) }}</span>
+                <span class="roster-name">{{ couple.name }}@if (couple.members) {
+                  <small>{{ couple.members }}</small>
+                }</span>
+                <button class="link" (click)="editCouple(couple)">Editar</button>
+                <button class="link link-danger" (click)="deleteCouple(couple.id)">Quitar</button>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="empty">Añade al menos dos parejas para empezar.</p>
+        }
+        <div class="roster-actions">
+          <button class="btn btn-primary btn-xl" [disabled]="startingCouples.length <= 1" (click)="showConfig = true">
+            Siguiente: reglas
+          </button>
+          @if (startingCouples.length) {
+            <button class="link" (click)="reset()">Vaciar lista</button>
+          }
+          <button class="link" (click)="showFame = true">Salón de la fama</button>
+        </div>
+      </section>
+    </main>
+  }
 
   <!-- Paso 2: reglas -->
-  <main *ngIf="!gameStarted && showConfig && !showFame" class="rules">
-    <p class="eyebrow">Paso 2 · Reglas</p>
-    <h2 class="display display-md">Así se juega hoy</h2>
-
-    <div class="rules-grid">
-      <section>
-        <h3 class="rules-head">Partida</h3>
-
-        <fieldset class="opt">
-          <legend class="eyebrow">Tiempo por ronda</legend>
-          <div class="seg">
-            <label *ngFor="let s of ROUND_OPTIONS">
-              <input type="radio" name="roundSeconds" [value]="s" [(ngModel)]="config.roundSeconds">
-              <span>{{ s }} s</span>
-            </label>
-          </div>
-        </fieldset>
-
-        <fieldset class="opt">
-          <legend class="eyebrow">Vueltas</legend>
-          <div class="seg">
-            <label *ngFor="let n of LAP_OPTIONS">
-              <input type="radio" name="laps" [value]="n" [(ngModel)]="config.laps">
-              <span>{{ n }}</span>
-            </label>
-          </div>
-          <p class="opt-help">Cada pareja juega una vez por vuelta y los puntos se acumulan.</p>
-        </fieldset>
-
-        <fieldset class="opt">
-          <legend class="eyebrow">Categoría</legend>
-          <div class="seg">
-            <label>
-              <input type="radio" name="categoryPerTurn" [value]="false" [(ngModel)]="config.categoryPerTurn">
-              <span>Una para toda la partida</span>
-            </label>
-            <label>
-              <input type="radio" name="categoryPerTurn" [value]="true" [(ngModel)]="config.categoryPerTurn">
-              <span>Cada pareja elige</span>
-            </label>
-          </div>
-        </fieldset>
-
-        <label class="toggle">
-          <input type="checkbox" name="narrator" [(ngModel)]="config.narrator">
-          <span class="toggle-ui" aria-hidden="true"></span>
-          <span class="toggle-text"><b>Narrador con voz</b><small>La voz del navegador anuncia cada turno, los últimos 10 segundos y al ganador.</small></span>
-        </label>
-
-        <h3 class="rules-head rules-head-sub">Caos <i>no cambia el puntaje</i></h3>
-        <label class="toggle">
-          <input type="checkbox" name="challenges" [(ngModel)]="config.challenges">
-          <span class="toggle-ui" aria-hidden="true"></span>
-          <span class="toggle-text"><b>Ruleta de retos</b><small>Antes de cada turno gira una ruleta con un reto: en cámara lenta, con una mano, cantado…</small></span>
-        </label>
-        <label class="toggle">
-          <input type="checkbox" name="roundModes" [(ngModel)]="config.roundModes">
-          <span class="toggle-ui" aria-hidden="true"></span>
-          <span class="toggle-text"><b>Modos por vuelta</b><small>Vuelta 1 descripción, 2 solo mímica, 3 una sola palabra, 4 solo sonidos.<em *ngIf="config.roundModes && config.laps < 2"> Necesita 2 vueltas o más.</em></small></span>
+  @if (!gameStarted && showConfig && !showFame) {
+    <main class="rules">
+      <p class="eyebrow">Paso 2 · Reglas</p>
+      <h2 class="display display-md">Así se juega hoy</h2>
+      <div class="rules-grid">
+        <section>
+          <h3 class="rules-head">Partida</h3>
+          <fieldset class="opt">
+            <legend class="eyebrow">Tiempo por ronda</legend>
+            <div class="seg">
+              @for (s of ROUND_OPTIONS; track s) {
+                <label>
+                  <input type="radio" name="roundSeconds" [value]="s" [(ngModel)]="config.roundSeconds">
+                  <span>{{ s }} s</span>
+                </label>
+              }
+            </div>
+          </fieldset>
+          <fieldset class="opt">
+            <legend class="eyebrow">Vueltas</legend>
+            <div class="seg">
+              @for (n of LAP_OPTIONS; track n) {
+                <label>
+                  <input type="radio" name="laps" [value]="n" [(ngModel)]="config.laps">
+                  <span>{{ n }}</span>
+                </label>
+              }
+            </div>
+            <p class="opt-help">Cada pareja juega una vez por vuelta y los puntos se acumulan.</p>
+          </fieldset>
+          <fieldset class="opt">
+            <legend class="eyebrow">Categoría</legend>
+            <div class="seg">
+              <label>
+                <input type="radio" name="categoryPerTurn" [value]="false" [(ngModel)]="config.categoryPerTurn">
+                <span>Una para toda la partida</span>
+              </label>
+              <label>
+                <input type="radio" name="categoryPerTurn" [value]="true" [(ngModel)]="config.categoryPerTurn">
+                <span>Cada pareja elige</span>
+              </label>
+            </div>
+          </fieldset>
+          <label class="toggle">
+            <input type="checkbox" name="narrator" [(ngModel)]="config.narrator">
+            <span class="toggle-ui" aria-hidden="true"></span>
+            <span class="toggle-text"><b>Narrador con voz</b><small>La voz del navegador anuncia cada turno, los últimos 10 segundos y al ganador.</small></span>
+          </label>
+          <h3 class="rules-head rules-head-sub">Caos <i>no cambia el puntaje</i></h3>
+          <label class="toggle">
+            <input type="checkbox" name="challenges" [(ngModel)]="config.challenges">
+            <span class="toggle-ui" aria-hidden="true"></span>
+            <span class="toggle-text"><b>Ruleta de retos</b><small>Antes de cada turno gira una ruleta con un reto: en cámara lenta, con una mano, cantado…</small></span>
+          </label>
+          <label class="toggle">
+            <input type="checkbox" name="roundModes" [(ngModel)]="config.roundModes">
+            <span class="toggle-ui" aria-hidden="true"></span>
+            <span class="toggle-text"><b>Modos por vuelta</b><small>Vuelta 1 descripción, 2 solo mímica, 3 una sola palabra, 4 solo sonidos.@if (config.roundModes && config.laps < 2) {
+            <em> Necesita 2 vueltas o más.</em>
+          }</small></span>
         </label>
         <label class="toggle">
           <input type="checkbox" name="surprises" [(ngModel)]="config.surprises">
@@ -192,10 +212,8 @@
           <span class="toggle-text"><b>Castigo al último</b><small>Al final gira una ruleta con un castigo divertido para quien quedó de último.</small></span>
         </label>
       </section>
-
       <section>
         <h3 class="rules-head">Reglas de puntaje <i>opcionales</i></h3>
-
         <label class="toggle">
           <input type="checkbox" name="streaks" [(ngModel)]="config.streaks">
           <span class="toggle-ui" aria-hidden="true"></span>
@@ -214,213 +232,303 @@
         <label class="toggle">
           <input type="checkbox" name="lightning" [(ngModel)]="config.lightning">
           <span class="toggle-ui" aria-hidden="true"></span>
-          <span class="toggle-text"><b>Relámpago final</b><small>En la última vuelta los turnos duran la mitad y cada acierto vale doble.<em *ngIf="config.lightning && config.laps < 2"> Necesita 2 vueltas o más.</em></small></span>
-        </label>
-        <label class="toggle">
-          <input type="checkbox" name="comeback" [(ngModel)]="config.comeback">
-          <span class="toggle-ui" aria-hidden="true"></span>
-          <span class="toggle-text">
-            <b>Ventaja al último</b>
-            <small>Desde la segunda vuelta, quien va de último juega con {{ COMEBACK_SECONDS }} s extra.<em *ngIf="config.comeback && config.laps < 2"> Necesita 2 vueltas o más.</em></small>
-          </span>
-        </label>
-
-        <fieldset class="opt">
-          <legend class="eyebrow">Pases</legend>
-          <div class="seg">
-            <label><input type="radio" name="passMode" value="free" [(ngModel)]="config.passMode"><span>Libres</span></label>
-            <label><input type="radio" name="passMode" value="limit" [(ngModel)]="config.passMode"><span>Máximo {{ PASS_LIMIT }}</span></label>
-            <label><input type="radio" name="passMode" value="penalty" [(ngModel)]="config.passMode"><span>Restan 1 punto</span></label>
-          </div>
-        </fieldset>
-      </section>
-    </div>
-
-    <div class="rules-actions">
-      <button class="link" (click)="showConfig = false">Volver a parejas</button>
-      <button class="btn btn-primary btn-xl" (click)="startGame()">Empezar partida</button>
-    </div>
-  </main>
-
-  <main *ngIf="gameStarted" class="game" [style.--team]="currentCouple?.color">
-    <!-- Paso 2: categoría -->
-    <section *ngIf="!hasSelectedCategory" class="pick">
-      <p class="eyebrow">{{ config.categoryPerTurn && (lap > 1 || endingCouples.length) ? 'Siguiente turno' : 'Paso 3 · Categoría' }}</p>
-      <div class="pick-head">
-        <h2 class="display display-md">Elige la categoría</h2>
-        <div class="pick-actions">
-          <button class="btn btn-ghost" (click)="customForm = { name: '', words: '' }" [disabled]="categoryRoll !== null || customForm">Crear categoría</button>
-          <button class="btn btn-ghost" (click)="spinCategory()" [disabled]="categoryRoll !== null || customForm">Ruleta · que decida la suerte</button>
-        </div>
-      </div>
-      <div class="pick-roll" *ngIf="categoryRoll !== null">
-        <app-roulette [items]="categoryLabels" [result]="categoryRoll" (finished)="categoryRolled()"></app-roulette>
-      </div>
-      <p class="pick-for" *ngIf="config.categoryPerTurn">Elige <b>{{ startingCouples[0].name }}</b></p>
-      <form class="custom-form" *ngIf="customForm as f" (ngSubmit)="saveCustomCategory()">
-        <label class="field">
-          <span class="eyebrow">Nombre</span>
-          <input name="customName" [(ngModel)]="f.name" placeholder="La familia" autocomplete="off">
-        </label>
-        <label class="field">
-          <span class="eyebrow">Palabras · una por línea <i>{{ customWordCount }} de mínimo {{ CUSTOM_MIN_WORDS }}</i></span>
-          <textarea name="customWords" [(ngModel)]="f.words" rows="8" placeholder="Tía Rosa&#10;El perro Toby&#10;La arepa del domingo"></textarea>
-        </label>
-        <p class="custom-error" *ngIf="f.error" role="alert">{{ f.error }}</p>
-        <div class="custom-actions">
-          <button type="button" class="link" (click)="customForm = null">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Guardar categoría</button>
-        </div>
-      </form>
-
-      <div class="pick-grid" *ngIf="categoryRoll === null && !customForm">
-        <div *ngFor="let category of categories; let i = index" class="pick-cell">
-        <button class="pick-tile" [class.pick-tile-wild]="category === 'ligadito'" [class.pick-tile-custom]="isCustom(category)"
-                [style.animation-delay.ms]="i * 30"
-                (click)="selectedCategory = category; loadWords()">
-          <span class="num">{{ i + 1 | number:'2.0-0' }}</span>
-          <span class="pick-name">{{ categoryLabel(category) }}</span>
-        </button>
-        <button *ngIf="isCustom(category)" class="link link-danger pick-delete" (click)="deleteCustomCategory(category)"
-                [attr.aria-label]="'Borrar ' + categoryLabel(category)">Borrar</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Antes de la ronda -->
-    <section *ngIf="currentCouple && hasSelectedCategory && !roundEnded && !isCouplePlaying" class="ready">
-      <p class="eyebrow"><span class="mono" [style.background]="currentCouple.color">{{ initials(currentCouple.name) }}</span> Turno de</p>
-      <h2 class="display ready-name">{{ currentCouple.name }}</h2>
-      <p class="ready-members" *ngIf="currentCouple.members">{{ currentCouple.members }}</p>
-      <p class="ready-lightning" *ngIf="duel">Muerte súbita{{ duel.round > 1 ? ' · ronda ' + duel.round : '' }} · una palabra, gana quien la adivine más rápido</p>
-      <p class="ready-lightning" *ngIf="lightning">Ronda relámpago · mitad de tiempo, cada acierto vale doble</p>
-      <div class="ready-mode" *ngIf="mode as m">
-        <span class="eyebrow">Vuelta {{ lap }} · modo</span>
-        <b>{{ m.name }}</b>
-        <small>{{ m.hint }}</small>
-      </div>
-      <p class="ready-meta">{{ turnSeconds }} segundos para adivinar todo lo que puedan</p>
-      <p class="ready-bonus" *ngIf="bonusSeconds">+{{ bonusSeconds }} s de ventaja por ir de último</p>
-      <p class="ready-rules" *ngIf="activeRules.length">
-        <span *ngFor="let rule of activeRules" class="tag">{{ rule }}</span>
-      </p>
-      <div class="ready-challenge" *ngIf="challengeIndex !== null">
-        <span class="eyebrow">Reto de este turno</span>
-        <app-roulette [items]="challengeTexts" [result]="challengeIndex" (finished)="challengeRevealed = true"></app-roulette>
-      </div>
-      <button class="btn btn-primary btn-xl" [disabled]="!canStartRound" (click)="startRound()">Comenzar</button>
-      <p class="hint">Durante la ronda: <kbd>C</kbd> o <kbd>→</kbd> acertó · <kbd>S</kbd> o <kbd>←</kbd> pasar · <kbd>B</kbd> pausa — funciona con un clicker de presentación</p>
-
-      <ol class="race" *ngIf="endingCouples.length || lap > 1" aria-label="Marcador">
-        <li *ngFor="let couple of standings; let i = index" [class.is-current]="couple === currentCouple">
-          <span class="race-name">{{ couple.name }}</span>
-          <span class="race-track" aria-hidden="true">
-            <i class="race-runner" [attr.data-ini]="initials(couple.name)" [style.background]="couple.color"
-               [style.left.%]="racePosition(couple.score, standings[0].score)" [style.animation-delay.ms]="i * 80"></i>
-          </span>
-          <b>{{ couple.score }}</b>
-        </li>
-      </ol>
-    </section>
-
-    <!-- Cuenta regresiva -->
-    <div class="countdown" *ngIf="countdown !== null" aria-live="assertive">
-      <span *ngFor="let n of [countdown]" [class.is-go]="n === 0">{{ n || '¡YA!' }}</span>
-    </div>
-
-    <!-- Ronda en vivo -->
-    <section *ngIf="isCouplePlaying" class="live" [class.is-lightning]="lightning"
-             [class.is-paused]="isPaused"
-             [class.is-bomb]="isBomb && !isPaused"
-             [class.is-critical]="!isPaused && pausedTimeRemaining <= 10000">
-      <div class="live-progress">
-        <span [style.width.%]="pausedTimeRemaining / (turnSeconds * 10)"></span>
-      </div>
-
-      <div class="live-top">
-        <span class="live-team">{{ currentCouple?.name }}</span>
-        <span class="live-clock">{{ timer$ | async | date:'m:ss' }}</span>
-        <span class="live-score">
-          <small>Puntos</small>
-          <b *ngFor="let s of [currentCouple?.score]">{{ s }}</b>
+          <span class="toggle-text"><b>Relámpago final</b><small>En la última vuelta los turnos duran la mitad y cada acierto vale doble.@if (config.lightning && config.laps < 2) {
+          <em> Necesita 2 vueltas o más.</em>
+        }</small></span>
+      </label>
+      <label class="toggle">
+        <input type="checkbox" name="comeback" [(ngModel)]="config.comeback">
+        <span class="toggle-ui" aria-hidden="true"></span>
+        <span class="toggle-text">
+          <b>Ventaja al último</b>
+          <small>Desde la segunda vuelta, quien va de último juega con {{ COMEBACK_SECONDS }} s extra.@if (config.comeback && config.laps < 2) {
+            <em> Necesita 2 vueltas o más.</em>
+          }</small>
         </span>
-      </div>
-
-      <div class="live-stage">
-        <p class="live-flags" *ngIf="!isPaused">
-          <span *ngIf="duel" class="flag flag-lightning">Muerte súbita · una palabra</span>
-          <span *ngIf="lightning" class="flag flag-lightning">Relámpago · ×2</span>
-          <span *ngIf="mode" class="flag flag-mode">{{ mode.name }}</span>
-          <span *ngIf="isBomb" class="flag flag-bomb">Palabra bomba · +3 / −2</span>
-          <span *ngIf="config.streaks && streak >= 3" class="flag flag-streak">Racha · cada acierto ×2</span>
-          <span *ngIf="challenge" class="flag flag-challenge">Reto · {{ challenge }}</span>
-          <span *ngIf="stolenWordFrom" class="flag flag-stolen">Robada · la pasó {{ stolenWordFrom }}</span>
-        </p>
-        <p *ngIf="surprise && !isPaused" class="surprise" role="alert">{{ surprise }}</p>
-        <p *ngIf="isPaused" class="live-word live-word-paused">En pausa</p>
-        <ng-container *ngIf="!isPaused">
-          <p *ngFor="let word of [words[0]]" class="live-word">{{ word }}</p>
-        </ng-container>
-      </div>
-
-      <div class="live-actions">
-        <button class="btn btn-pass" (click)="passWord()" [disabled]="isPaused || !canPassWord">
-          <kbd>S</kbd> Pasar
-          <small *ngIf="config.passMode === 'limit'">{{ PASS_LIMIT - passesUsed }} restantes</small>
-          <small *ngIf="config.passMode === 'penalty'">−1</small>
-        </button>
-        <button class="btn btn-hit" (click)="correctWord()" [disabled]="isPaused"><kbd>C</kbd> Acertó</button>
-      </div>
-
-      <div class="live-controls">
-        <button class="link" *ngIf="!isPaused" (click)="pauseGame()">Pausar</button>
-        <button class="link" *ngIf="isPaused" (click)="resumeGame()">Reanudar</button>
-        <button class="link link-danger" (click)="resetGame()">Reiniciar partida</button>
-      </div>
+      </label>
+      <fieldset class="opt">
+        <legend class="eyebrow">Pases</legend>
+        <div class="seg">
+          <label><input type="radio" name="passMode" value="free" [(ngModel)]="config.passMode"><span>Libres</span></label>
+          <label><input type="radio" name="passMode" value="limit" [(ngModel)]="config.passMode"><span>Máximo {{ PASS_LIMIT }}</span></label>
+          <label><input type="radio" name="passMode" value="penalty" [(ngModel)]="config.passMode"><span>Restan 1 punto</span></label>
+        </div>
+      </fieldset>
     </section>
+  </div>
+  <div class="rules-actions">
+    <button class="link" (click)="showConfig = false">Volver a parejas</button>
+    <button class="btn btn-primary btn-xl" (click)="startGame()">Empezar partida</button>
+  </div>
+</main>
+}
 
+@if (gameStarted) {
+  <main class="game" [style.--team]="currentCouple?.color">
+    <!-- Paso 2: categoría -->
+    @if (!hasSelectedCategory) {
+      <section class="pick">
+        <p class="eyebrow">{{ config.categoryPerTurn && (lap > 1 || endingCouples.length) ? 'Siguiente turno' : 'Paso 3 · Categoría' }}</p>
+        <div class="pick-head">
+          <h2 class="display display-md">Elige la categoría</h2>
+          <div class="pick-actions">
+            <button class="btn btn-ghost" (click)="customForm = { name: '', words: '' }" [disabled]="categoryRoll !== null || customForm">Crear categoría</button>
+            <button class="btn btn-ghost" (click)="spinCategory()" [disabled]="categoryRoll !== null || customForm">Ruleta · que decida la suerte</button>
+          </div>
+        </div>
+        @if (categoryRoll !== null) {
+          <div class="pick-roll">
+            <app-roulette [items]="categoryLabels" [result]="categoryRoll" (finished)="categoryRolled()"></app-roulette>
+          </div>
+        }
+        @if (config.categoryPerTurn) {
+          <p class="pick-for">Elige <b>{{ startingCouples[0].name }}</b></p>
+        }
+        @if (customForm; as f) {
+          <form class="custom-form" (ngSubmit)="saveCustomCategory()">
+            <label class="field">
+              <span class="eyebrow">Nombre</span>
+              <input name="customName" [(ngModel)]="f.name" placeholder="La familia" autocomplete="off">
+            </label>
+            <label class="field">
+              <span class="eyebrow">Palabras · una por línea <i>{{ customWordCount }} de mínimo {{ CUSTOM_MIN_WORDS }}</i></span>
+              <textarea name="customWords" [(ngModel)]="f.words" rows="8" placeholder="Tía Rosa&#10;El perro Toby&#10;La arepa del domingo"></textarea>
+            </label>
+            @if (f.error) {
+              <p class="custom-error" role="alert">{{ f.error }}</p>
+            }
+            <div class="custom-actions">
+              <button type="button" class="link" (click)="customForm = null">Cancelar</button>
+              <button type="submit" class="btn btn-primary">Guardar categoría</button>
+            </div>
+          </form>
+        }
+        @if (categoryRoll === null && !customForm) {
+          <div class="pick-grid">
+            @for (category of categories; track category; let i = $index) {
+              <div class="pick-cell">
+                <button class="pick-tile" [class.pick-tile-wild]="category === 'ligadito'" [class.pick-tile-custom]="isCustom(category)"
+                  [style.animation-delay.ms]="i * 30"
+                  (click)="selectedCategory = category; loadWords()">
+                  <span class="num">{{ i + 1 | number:'2.0-0' }}</span>
+                  <span class="pick-name">{{ categoryLabel(category) }}</span>
+                </button>
+                @if (isCustom(category)) {
+                  <button class="link link-danger pick-delete" (click)="deleteCustomCategory(category)"
+                  [attr.aria-label]="'Borrar ' + categoryLabel(category)">Borrar</button>
+                }
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+    <!-- Antes de la ronda -->
+    @if (currentCouple && hasSelectedCategory && !roundEnded && !isCouplePlaying) {
+      <section class="ready">
+        <p class="eyebrow"><span class="mono" [style.background]="currentCouple.color">{{ initials(currentCouple.name) }}</span> Turno de</p>
+        <h2 class="display ready-name">{{ currentCouple.name }}</h2>
+        @if (currentCouple.members) {
+          <p class="ready-members">{{ currentCouple.members }}</p>
+        }
+        @if (duel) {
+          <p class="ready-lightning">Muerte súbita{{ duel.round > 1 ? ' · ronda ' + duel.round : '' }} · una palabra, gana quien la adivine más rápido</p>
+        }
+        @if (lightning) {
+          <p class="ready-lightning">Ronda relámpago · mitad de tiempo, cada acierto vale doble</p>
+        }
+        @if (mode; as m) {
+          <div class="ready-mode">
+            <span class="eyebrow">Vuelta {{ lap }} · modo</span>
+            <b>{{ m.name }}</b>
+            <small>{{ m.hint }}</small>
+          </div>
+        }
+        <p class="ready-meta">{{ turnSeconds }} segundos para adivinar todo lo que puedan</p>
+        @if (bonusSeconds) {
+          <p class="ready-bonus">+{{ bonusSeconds }} s de ventaja por ir de último</p>
+        }
+        @if (activeRules.length) {
+          <p class="ready-rules">
+            @for (rule of activeRules; track rule) {
+              <span class="tag">{{ rule }}</span>
+            }
+          </p>
+        }
+        @if (challengeIndex !== null) {
+          <div class="ready-challenge">
+            <span class="eyebrow">Reto de este turno</span>
+            <app-roulette [items]="challengeTexts" [result]="challengeIndex" (finished)="challengeRevealed = true"></app-roulette>
+          </div>
+        }
+        <button class="btn btn-primary btn-xl" [disabled]="!canStartRound" (click)="startRound()">Comenzar</button>
+        <p class="hint">Durante la ronda: <kbd>C</kbd> o <kbd>→</kbd> acertó · <kbd>S</kbd> o <kbd>←</kbd> pasar · <kbd>B</kbd> pausa — funciona con un clicker de presentación</p>
+        @if (endingCouples.length || lap > 1) {
+          <ol class="race" aria-label="Marcador">
+            @for (couple of standings; track couple.id; let i = $index) {
+              <li [class.is-current]="couple === currentCouple">
+                <span class="race-name">{{ couple.name }}</span>
+                <span class="race-track" aria-hidden="true">
+                  <i class="race-runner" [attr.data-ini]="initials(couple.name)" [style.background]="couple.color"
+                  [style.left.%]="racePosition(couple.score, standings[0].score)" [style.animation-delay.ms]="i * 80"></i>
+                </span>
+                <b>{{ couple.score }}</b>
+              </li>
+            }
+          </ol>
+        }
+      </section>
+    }
+    <!-- Cuenta regresiva -->
+    @if (countdown !== null) {
+      <div class="countdown" aria-live="assertive">
+        @for (n of [countdown]; track n) {
+          <span [class.is-go]="n === 0">{{ n || '¡YA!' }}</span>
+        }
+      </div>
+    }
+    <!-- Ronda en vivo -->
+    @if (isCouplePlaying) {
+      <section class="live" [class.is-lightning]="lightning"
+        [class.is-paused]="isPaused"
+        [class.is-bomb]="isBomb && !isPaused"
+        [class.is-critical]="!isPaused && pausedTimeRemaining <= 10000">
+        <div class="live-progress">
+          <span [style.width.%]="pausedTimeRemaining / (turnSeconds * 10)"></span>
+        </div>
+        <div class="live-top">
+          <span class="live-team">{{ currentCouple?.name }}</span>
+          <span class="live-clock">{{ timer$ | async | date:'m:ss' }}</span>
+          <span class="live-score">
+            <small>Puntos</small>
+            @for (s of [currentCouple?.score]; track s) {
+              <b>{{ s }}</b>
+            }
+          </span>
+        </div>
+        <div class="live-stage">
+          @if (!isPaused) {
+            <p class="live-flags">
+              @if (duel) {
+                <span class="flag flag-lightning">Muerte súbita · una palabra</span>
+              }
+              @if (lightning) {
+                <span class="flag flag-lightning">Relámpago · ×2</span>
+              }
+              @if (mode) {
+                <span class="flag flag-mode">{{ mode.name }}</span>
+              }
+              @if (isBomb) {
+                <span class="flag flag-bomb">Palabra bomba · +3 / −2</span>
+              }
+              @if (config.streaks && streak >= 3) {
+                <span class="flag flag-streak">Racha · cada acierto ×2</span>
+              }
+              @if (challenge) {
+                <span class="flag flag-challenge">Reto · {{ challenge }}</span>
+              }
+              @if (stolenWordFrom) {
+                <span class="flag flag-stolen">Robada · la pasó {{ stolenWordFrom }}</span>
+              }
+            </p>
+          }
+          @if (surprise && !isPaused) {
+            <p class="surprise" role="alert">{{ surprise }}</p>
+          }
+          @if (isPaused) {
+            <p class="live-word live-word-paused">En pausa</p>
+          }
+          @if (!isPaused) {
+            @for (word of [words[0]]; track word) {
+              <p class="live-word">{{ word }}</p>
+            }
+          }
+        </div>
+        <div class="live-actions">
+          <button class="btn btn-pass" (click)="passWord()" [disabled]="isPaused || !canPassWord">
+            <kbd>S</kbd> Pasar
+            @if (config.passMode === 'limit') {
+              <small>{{ PASS_LIMIT - passesUsed }} restantes</small>
+            }
+            @if (config.passMode === 'penalty') {
+              <small>−1</small>
+            }
+          </button>
+          <button class="btn btn-hit" (click)="correctWord()" [disabled]="isPaused"><kbd>C</kbd> Acertó</button>
+        </div>
+        <div class="live-controls">
+          @if (!isPaused) {
+            <button class="link" (click)="pauseGame()">Pausar</button>
+          }
+          @if (isPaused) {
+            <button class="link" (click)="resumeGame()">Reanudar</button>
+          }
+          <button class="link link-danger" (click)="resetGame()">Reiniciar partida</button>
+        </div>
+      </section>
+    }
     <!-- Resultados -->
-    <section *ngIf="roundEnded" class="results">
-      <div class="confetti" *ngIf="winner" aria-hidden="true">
-        <i *ngFor="let c of [1,2,3,4,5,6,7,8,9,10,11,12,13,14]"></i>
-      </div>
-
-      <p class="eyebrow">{{ winner ? 'Ganadores' : 'Final de infarto' }}</p>
-      <h2 class="display results-title">{{ winner ? winner.name : 'Empate en el primer lugar' }}</h2>
-      <p class="results-sub" *ngIf="winner">{{ winner.members ? winner.members + ' · ' : '' }}{{ winner.score }} {{ winner.score === 1 ? 'punto' : 'puntos' }}</p>
-      <p class="results-duel" *ngIf="winner && duelWinTime !== null">Desempate por muerte súbita: la adivinaron en {{ (duelWinTime / 1000).toFixed(1).replace('.', ',') }} s</p>
-
-      <ol class="board">
-        <li *ngFor="let couple of endingCouples; let i = index" class="board-row"
-            [class.is-first]="couple.score === endingCouples[0].score"
-            [style.animation-delay.ms]="400 + i * 90">
-          <span class="num">{{ i + 1 | number:'2.0-0' }}</span>
-          <span class="board-team"><i class="mono mono-sm" [style.background]="couple.color">{{ initials(couple.name) }}</i><span class="board-name">{{ couple.name }}</span></span>
-          <span class="board-bar"><span [style.width.%]="couple.score / (endingCouples[0].score || 1) * 100"></span></span>
-          <span class="board-score">{{ couple.score }}</span>
-        </li>
-      </ol>
-
-      <div class="summary" *ngIf="summary && (summary.achievements.length || summary.impossible.length)">
-        <ul class="awards" *ngIf="summary.achievements.length">
-          <li *ngFor="let a of summary.achievements; let i = index" [style.animation-delay.ms]="900 + i * 120">
-            <span class="eyebrow">{{ a.title }}</span>
-            <b>{{ a.teams.join(' · ') }}</b>
-            <small>{{ a.detail }}</small>
-          </li>
-        </ul>
-        <p class="impossible" *ngIf="summary.impossible.length">
-          <span class="eyebrow">Palabras imposibles</span>
-          <span *ngFor="let w of summary.impossible" class="tag">{{ w }}</span>
-        </p>
-      </div>
-
-      <div class="punishment" *ngIf="punished.length">
-        <span class="eyebrow">Castigo para {{ punished.length > 1 ? 'los últimos' : 'el último' }}: <b>{{ punishedNames }}</b></span>
-        <app-roulette [items]="punishments" [result]="punishmentIndex"></app-roulette>
-      </div>
-
-      <button class="btn btn-primary" [class.btn-xl]="!summary?.achievements?.length" (click)="restartGame()">Nueva partida</button>
-    </section>
+    @if (roundEnded) {
+      <section class="results">
+        @if (winner) {
+          <div class="confetti" aria-hidden="true">
+            @for (c of [1,2,3,4,5,6,7,8,9,10,11,12,13,14]; track c) {
+              <i></i>
+            }
+          </div>
+        }
+        <p class="eyebrow">{{ winner ? 'Ganadores' : 'Final de infarto' }}</p>
+        <h2 class="display results-title">{{ winner ? winner.name : 'Empate en el primer lugar' }}</h2>
+        @if (winner) {
+          <p class="results-sub">{{ winner.members ? winner.members + ' · ' : '' }}{{ winner.score }} {{ winner.score === 1 ? 'punto' : 'puntos' }}</p>
+        }
+        @if (winner && duelWinTime !== null) {
+          <p class="results-duel">Desempate por muerte súbita: la adivinaron en {{ (duelWinTime / 1000).toFixed(1).replace('.', ',') }} s</p>
+        }
+        <ol class="board">
+          @for (couple of endingCouples; track couple.id; let i = $index) {
+            <li class="board-row"
+              [class.is-first]="couple.score === endingCouples[0].score"
+              [style.animation-delay.ms]="400 + i * 90">
+              <span class="num">{{ i + 1 | number:'2.0-0' }}</span>
+              <span class="board-team"><i class="mono mono-sm" [style.background]="couple.color">{{ initials(couple.name) }}</i><span class="board-name">{{ couple.name }}</span></span>
+              <span class="board-bar"><span [style.width.%]="couple.score / (endingCouples[0].score || 1) * 100"></span></span>
+              <span class="board-score">{{ couple.score }}</span>
+            </li>
+          }
+        </ol>
+        @if (summary && (summary.achievements.length || summary.impossible.length)) {
+          <div class="summary">
+            @if (summary.achievements.length) {
+              <ul class="awards">
+                @for (a of summary.achievements; track a.title; let i = $index) {
+                  <li [style.animation-delay.ms]="900 + i * 120">
+                    <span class="eyebrow">{{ a.title }}</span>
+                    <b>{{ a.teams.join(' · ') }}</b>
+                    <small>{{ a.detail }}</small>
+                  </li>
+                }
+              </ul>
+            }
+            @if (summary.impossible.length) {
+              <p class="impossible">
+                <span class="eyebrow">Palabras imposibles</span>
+                @for (w of summary.impossible; track w) {
+                  <span class="tag">{{ w }}</span>
+                }
+              </p>
+            }
+          </div>
+        }
+        @if (punished.length) {
+          <div class="punishment">
+            <span class="eyebrow">Castigo para {{ punished.length > 1 ? 'los últimos' : 'el último' }}: <b>{{ punishedNames }}</b></span>
+            <app-roulette [items]="punishments" [result]="punishmentIndex"></app-roulette>
+          </div>
+        }
+        <button class="btn btn-primary" [class.btn-xl]="!summary?.achievements?.length" (click)="restartGame()">Nueva partida</button>
+      </section>
+    }
   </main>
+}
 </div>

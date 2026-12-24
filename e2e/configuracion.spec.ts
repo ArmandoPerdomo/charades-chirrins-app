@@ -240,7 +240,12 @@ test('categoría por turno: mientras se elige no queda visible el turno anterior
 test('4 parejas con todas las reglas y 2 vueltas: la partida termina sin errores', async ({ page }) => {
   const errores: string[] = [];
   page.on('pageerror', e => errores.push(e.message));
-  page.on('console', m => m.type() === 'error' && errores.push(m.text()));
+  // Errores y avisos de Angular (NG0…). Se ignora NG0956 en listas de 1 elemento: es el truco
+  // @for (x of [valor]) que recrea el nodo a propósito para reiniciar la animación.
+  page.on('console', m => {
+    const t = m.text();
+    if ((m.type() === 'error' || /NG0\d/.test(t)) && !/NG0956.*size 1\./.test(t)) errores.push(t);
+  });
 
   await registrar(page, [['A', '1', 'Los Chigüires'], ['B', '2'], ['C', '3', 'Las Cachapas'], ['D', '4']]);
   await empezar(page, 'ligadito', async p => {

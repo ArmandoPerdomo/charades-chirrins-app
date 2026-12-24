@@ -565,6 +565,20 @@ describe('GameComponent', () => {
       finish();
     }));
 
+    it('con categoría por turno y 2 vueltas, el marcador no repite a la pareja entre vueltas', fakeAsync(async () => {
+      game.config.categoryPerTurn = true;
+      game.config.laps = 2;
+      await startWith('A', 'B');
+      playTurn(1);
+      game.selectedCategory = 'comida';
+      game.loadWords();
+      playTurn(0); // termina la vuelta 1; aún no se elige categoría
+      expect(game.lap).toBe(2);
+      expect(game.standings.length).toBe(2);
+      expect(new Set(game.standings.map(c => c.id)).size).toBe(2);
+      finish();
+    }));
+
     it('rachas: 5 aciertos seguidos dan 7 puntos', fakeAsync(async () => {
       game.config.streaks = true;
       await startWith('A', 'B');

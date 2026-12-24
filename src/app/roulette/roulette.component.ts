@@ -1,5 +1,5 @@
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { SoundService } from '../sound.service';
 
 const LOOPS = 5;
@@ -12,15 +12,19 @@ const ITEM_EM = 1.25;
  */
 @Component({
   selector: 'app-roulette',
-  imports: [CommonModule],
+  imports: [],
   template: `
     <div class="reel" [class.is-done]="done" role="status" [attr.aria-label]="done ? items[result] : 'Girando'">
       <ul [class.is-spinning]="spinning" [style.transform]="'translateY(' + offset + 'em)'">
-        <li *ngFor="let item of strip">{{ item }}</li>
+        @for (item of strip; track $index) {
+          <li>{{ item }}</li>
+        }
       </ul>
     </div>
-    <p class="reel-result" *ngIf="done">{{ items[result] }}</p>
-  `,
+    @if (done) {
+      <p class="reel-result">{{ items[result] }}</p>
+    }
+    `,
   styleUrls: ['./roulette.component.scss']
 })
 export class RouletteComponent implements OnChanges, OnDestroy {

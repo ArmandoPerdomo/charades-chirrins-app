@@ -213,8 +213,10 @@ export class GameComponent implements OnInit {
 
   /** Todas las parejas ordenadas por puntos. */
   get standings(): Couple[] {
-    const current = this.currentCouple && !this.endingCouples.includes(this.currentCouple) ? [this.currentCouple] : [];
-    return [...this.endingCouples, ...this.startingCouples, ...current].sort((a, b) => b.score - a.score);
+    // Set: entre vueltas la pareja actual también vuelve a estar en la cola
+    const all = new Set([...this.endingCouples, ...this.startingCouples]);
+    if (this.currentCouple) all.add(this.currentCouple);
+    return [...all].sort((a, b) => b.score - a.score);
   }
 
   get canPassWord(): boolean {

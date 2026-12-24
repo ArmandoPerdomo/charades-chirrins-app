@@ -1,4 +1,4 @@
-import { ApplicationConfig, isDevMode } from '@angular/core';
+import { ApplicationConfig, isDevMode, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 
@@ -7,6 +7,8 @@ import { provideServiceWorker } from '@angular/service-worker';
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    // Desde Angular 21 lo nuevo es sin zone.js; el juego sigue con zone.js (timers y teclado ya funcionan así)
+    provideZoneChangeDetection(),
     provideRouter(routes),
     provideHttpClient(),
     // Juego disponible sin internet (solo en producción)
