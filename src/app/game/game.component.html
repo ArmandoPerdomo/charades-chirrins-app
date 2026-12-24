@@ -42,7 +42,7 @@
           <li *ngFor="let g of history.slice(0, 8)">
             <span class="fame-date">{{ formatDate(g.date) }}</span>
             <span class="fame-winner">{{ g.winner ?? 'Empate' }}</span>
-            <small>{{ g.teams.length }} equipos · {{ g.teams[0]?.score ?? 0 }} pts</small>
+            <small>{{ g.teams.length }} equipos · {{ g.teams.length ? g.teams[0].score : 0 }} pts</small>
           </li>
         </ul>
       </section>

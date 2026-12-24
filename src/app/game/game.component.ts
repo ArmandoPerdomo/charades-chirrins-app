@@ -34,7 +34,6 @@ const TEAM_NAMES = [
   selector: 'app-game',
   templateUrl: './game.component.html',
   styleUrls: ['./game.component.sass'],
-  standalone: true,
   providers: [WordsService],
   imports: [CommonModule, FormsModule, ReactiveFormsModule, RouletteComponent]
 })

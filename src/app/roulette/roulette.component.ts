@@ -12,7 +12,6 @@ const ITEM_EM = 1.25;
  */
 @Component({
   selector: 'app-roulette',
-  standalone: true,
   imports: [CommonModule],
   template: `
     <div class="reel" [class.is-done]="done" role="status" [attr.aria-label]="done ? items[result] : 'Girando'">
