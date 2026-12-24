@@ -49,7 +49,7 @@ Objetivo: implementar todo lo pendiente de la lluvia de ideas, cada punto con pr
   - E2E: el líder va adelante.
 - [x] **B3. Ruleta de categoría** — Botón "Ruleta" en la elección de categoría: gira y elige una al azar.
   - E2E: con `Math.random` fijo, la ruleta elige la categoría esperada y arranca el turno.
-- [ ] **B4. Resumen final y logros** — En resultados: "Palabras imposibles" (pasadas y nunca adivinadas) y logros: más aciertos en un turno, mejor racha, sin pasar ninguna.
+- [x] **B4. Resumen final y logros** — En resultados: "Palabras imposibles" (pasadas y nunca adivinadas) y logros: más aciertos en un turno, mejor racha, sin pasar ninguna.
   - Unit: cálculo de logros con un historial de turnos.
   - E2E: aparecen los logros con el equipo correcto.
 - [ ] **B5. Música de fondo** — Opción en el sonido: base rítmica sintetizada durante la ronda que acelera en los últimos 10 s y se detiene en pausa o al terminar.

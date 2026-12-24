@@ -14,7 +14,7 @@ test('2 parejas: partida completa con ganador', async ({ page }) => {
 
   expect(await tablaFinal(page)).toEqual([[primero, 3], [segundo, 1]]);
   await expect(page.locator('.results-title')).toHaveText(primero);
-  await expect(page.locator('.results .eyebrow')).toHaveText('Ganadores');
+  await expect(page.locator('.results > .eyebrow')).toHaveText('Ganadores');
 });
 
 test('2 parejas: empate en el primer lugar', async ({ page }) => {

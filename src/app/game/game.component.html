@@ -333,12 +333,26 @@
         </li>
       </ol>
 
+      <div class="summary" *ngIf="summary && (summary.achievements.length || summary.impossible.length)">
+        <ul class="awards" *ngIf="summary.achievements.length">
+          <li *ngFor="let a of summary.achievements; let i = index" [style.animation-delay.ms]="900 + i * 120">
+            <span class="eyebrow">{{ a.title }}</span>
+            <b>{{ a.teams.join(' · ') }}</b>
+            <small>{{ a.detail }}</small>
+          </li>
+        </ul>
+        <p class="impossible" *ngIf="summary.impossible.length">
+          <span class="eyebrow">Palabras imposibles</span>
+          <span *ngFor="let w of summary.impossible" class="tag">{{ w }}</span>
+        </p>
+      </div>
+
       <div class="punishment" *ngIf="punished.length">
         <span class="eyebrow">Castigo para {{ punished.length > 1 ? 'los últimos' : 'el último' }}: <b>{{ punishedNames }}</b></span>
         <app-roulette [items]="punishments" [result]="punishmentIndex"></app-roulette>
       </div>
 
-      <button class="btn btn-primary btn-xl" (click)="restartGame()">Nueva partida</button>
+      <button class="btn btn-primary" [class.btn-xl]="!summary?.achievements?.length" (click)="restartGame()">Nueva partida</button>
     </section>
   </main>
 </div>

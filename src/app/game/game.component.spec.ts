@@ -278,6 +278,32 @@ describe('GameComponent', () => {
     expect(game.startingCouples.every(c => c.score === 0)).toBeTrue();
   }));
 
+  describe('resumen final', () => {
+    it('registra cada turno y calcula logros y palabras imposibles al final', fakeAsync(async () => {
+      await startWith('A', 'B');
+      const first = game.currentCouple!.name;
+      begin();
+      game.correctWord(); game.correctWord(); game.correctWord();
+      const impossible = game.words[0];
+      game.passWord();
+      tick(roundTime());
+      begin();
+      game.correctWord();
+      tick(roundTime());
+
+      const second = first === 'A' ? 'B' : 'A';
+      expect(game.summary!.impossible).toEqual([impossible]);
+      expect(game.summary!.achievements).toEqual([
+        { title: 'Turno de oro', teams: [first], detail: '3 aciertos en un turno' },
+        { title: 'Mejor racha', teams: [first], detail: '3 seguidas sin fallar' },
+        { title: 'Sin pasar ni una', teams: [second], detail: 'No pasaron ninguna palabra' }
+      ]);
+      game.restartGame();
+      expect(game.summary).toBeNull();
+      finish();
+    }));
+  });
+
   describe('ruleta de categoría', () => {
     it('gira, elige la categoría que salió y arranca el turno', fakeAsync(async () => {
       addCouples('A', 'B');

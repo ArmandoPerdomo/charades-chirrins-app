@@ -54,3 +54,22 @@ test.describe('B3 · ruleta de categoría', () => {
     await comenzar(page);
   });
 });
+
+test.describe('B4 · resumen final y logros', () => {
+  test('al final se ven los logros con el equipo correcto y las palabras imposibles', async ({ page }) => {
+    await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
+    await empezar(page, 'animales');
+    const { nombre: estrella, segundos } = await comenzar(page);
+    for (let i = 0; i < 3; i++) await page.keyboard.press('c');
+    const imposible = (await page.locator('.live-word').textContent())!.trim();
+    await page.keyboard.press('s');
+    await page.clock.runFor(segundos * 1000 + 1000);
+    const limpio = await jugarTurno(page, 1);
+
+    const logro = (titulo: string) => page.locator('.awards li', { hasText: titulo }).locator('b');
+    await expect(logro('Turno de oro')).toHaveText(estrella);
+    await expect(logro('Mejor racha')).toHaveText(estrella);
+    await expect(logro('Sin pasar ni una')).toHaveText(limpio);
+    await expect(page.locator('.impossible .tag')).toHaveText([imposible]);
+  });
+});

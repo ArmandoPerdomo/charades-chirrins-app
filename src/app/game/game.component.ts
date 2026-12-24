@@ -4,6 +4,7 @@ import {WordsService} from "../words.service";
 import {SoundService} from "../sound.service";
 import {RouletteComponent} from "../roulette/roulette.component";
 import {initials, nextColor, racePosition} from "./team";
+import {Achievement, achievements, impossibleWords, TurnRecord} from "./summary";
 import {FormBuilder, FormGroup, FormsModule, ReactiveFormsModule} from "@angular/forms";
 import {v4 as uuidv4} from 'uuid';
 import {map, Observable, Subscription, takeWhile, timer} from "rxjs";
@@ -88,6 +89,11 @@ export class GameComponent implements OnInit {
   punished: Couple[] = [];
   punishmentIndex = 0;
   readonly punishments = PUNISHMENTS;
+  /** Historial de turnos para el resumen final. */
+  private turns: TurnRecord[] = [];
+  private guessedThisTurn: string[] = [];
+  private bestStreak = 0;
+  summary: { achievements: Achievement[]; impossible: string[] } | null = null;
   readonly challengeTexts = CHALLENGES.map(c => c.text);
   /** Palabras pasadas en este turno; con robo, le salen primero al siguiente equipo. */
   private passedThisTurn: string[] = [];
@@ -326,7 +332,12 @@ export class GameComponent implements OnInit {
     this.carryover = !this.duel && this.config.steal && this.passedThisTurn.length
       ? { words: [...new Set(this.passedThisTurn)], from: this.currentCouple!.name, category: this.selectedCategory }
       : null;
+    if (!this.duel) {
+      this.turns.push({ team: this.currentCouple!.name, guessed: this.guessedThisTurn, passed: this.passedThisTurn, bestStreak: this.bestStreak });
+    }
     this.passedThisTurn = [];
+    this.guessedThisTurn = [];
+    this.bestStreak = 0;
     this.endingCouples.push(<Couple>this.currentCouple);
   }
 
@@ -449,7 +460,9 @@ export class GameComponent implements OnInit {
     }
     couple.score += hitPoints(this.config, this.streak, this.isBomb) * (this.lightning ? 2 : 1);
     this.sound.play(this.isBomb ? 'bombHit' : 'hit', this.streak);
+    this.guessedThisTurn.push(this.words[0]);
     this.streak++;
+    this.bestStreak = Math.max(this.bestStreak, this.streak);
     if (this.config.streaks && this.streak === 3) {
       this.sound.play('streak');
     }
@@ -472,9 +485,7 @@ export class GameComponent implements OnInit {
     this.sound.play(this.isBomb ? 'bombPass' : 'pass');
     this.streak = 0;
     this.passesUsed++;
-    if (this.config.steal) {
-      this.passedThisTurn.push(this.words[0]);
-    }
+    this.passedThisTurn.push(this.words[0]);
     this.dropWord();
     this.announceWord();
   }
@@ -542,6 +553,11 @@ export class GameComponent implements OnInit {
     this.duel = null;
     this.duelWinTime = null;
     this.punished = [];
+    this.turns = [];
+    this.guessedThisTurn = [];
+    this.passedThisTurn = [];
+    this.bestStreak = 0;
+    this.summary = null;
     this.lap = 1;
     this.streak = 0;
     this.passesUsed = 0;
@@ -590,6 +606,7 @@ export class GameComponent implements OnInit {
     this.winner = winner;
     this.hasATie = !winner;
     this.punished = this.config.punishment ? lastPlace(ranked) : [];
+    this.summary = { achievements: achievements(this.turns), impossible: impossibleWords(this.turns) };
     this.punishmentIndex = Math.floor(Math.random() * PUNISHMENTS.length);
     this.sound.play(winner ? 'win' : 'tie');
   }
