@@ -5,7 +5,10 @@ Juego de charadas por parejas, pensado para jugarse en una laptop proyectada en 
 1. **Parejas:** se registran una a una (Jugador 1 & Jugador 2), con nombre de equipo opcional y sugerencias.
 2. **Reglas:** tiempo por ronda, vueltas, categoría fija o por turno, y reglas de puntaje opcionales
    (rachas, palabra bomba, robo, ventaja al último, límite o penalización de pases). Se recuerdan entre partidas.
-3. **Categoría** y a jugar: `C` acertó, `S` pasar, `1`–`9` para asignar un robo.
+3. **Categoría** y a jugar: `C` acertó, `S` pasar, `M` activa o silencia el sonido.
+
+Con la regla de **robo**, las palabras que un equipo pasa le salen primero al siguiente equipo.
+Los efectos de sonido se sintetizan con Web Audio (`src/app/sound.service.ts`), sin archivos de audio.
 
 Las palabras viven en `src/assets/words/*.json`; la lista de categorías, en `src/app/words.service.ts`.
 

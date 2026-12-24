@@ -151,33 +151,39 @@ test('pases con penalización: cada pase resta 1 sin bajar de 0', async ({ page 
   await terminarTurno(page, segundos);
 });
 
-test('robo con 4 parejas: otro equipo se queda el punto de una palabra pasada', async ({ page }) => {
+test('robo: las palabras que pasa un equipo le salen primero al siguiente', async ({ page }) => {
   await registrar(page, [['A', '1'], ['B', '2'], ['C', '3'], ['D', '4']]);
   await empezar(page, 'acciones', p => regla(p, /Robo/).check());
 
-  const { nombre, segundos } = await comenzar(page);
-  const pasada = await texto(page, '.live-word');
+  const primero = await comenzar(page);
+  const pasadas = [await texto(page, '.live-word')];
   await page.keyboard.press('s');
-  await expect(page.locator('.steal')).toContainText(`«${pasada}»`);
-  await expect(page.locator('.steal .chip')).toHaveCount(3);
-  await expect(page.locator('.steal')).not.toContainText(nombre);
-
-  const ladron = (await page.locator('.steal .chip').nth(1).textContent())!.replace(/^\s*\d+\s*/, '').trim();
-  await page.keyboard.press('2');
-  await expect(page.locator('.steal')).toBeHidden();
-  await expect(puntos(page)).toHaveText('0');
-
+  pasadas.push(await texto(page, '.live-word'));
   await page.keyboard.press('s');
-  await page.locator('.steal .chip').first().click();
-  const primero = await marcadorTrasTurno(page, segundos);
-  expect(primero.get(ladron)).toBeGreaterThanOrEqual(1);
-  expect([...primero.values()].reduce((a, b) => a + b, 0)).toBe(2);
+  await page.keyboard.press('c');
+  await expect(page.locator('.flag-stolen')).toHaveCount(0);
+  await terminarTurno(page, primero.segundos);
+
+  const segundo = await comenzar(page);
+  await expect(page.locator('.live-word')).toHaveText(pasadas[0]);
+  await expect(page.locator('.flag-stolen')).toHaveText(`Robada · la pasó ${primero.nombre}`);
+  await page.keyboard.press('c');
+  await expect(puntos(page)).toHaveText('1');
+  await expect(page.locator('.live-word')).toHaveText(pasadas[1]);
+  await page.keyboard.press('s'); // la vuelve a pasar
+  await expect(page.locator('.flag-stolen')).toHaveCount(0);
+  await terminarTurno(page, segundo.segundos);
+
+  await comenzar(page);
+  await expect(page.locator('.live-word')).toHaveText(pasadas[1]);
+  await expect(page.locator('.flag-stolen')).toHaveText(`Robada · la pasó ${segundo.nombre}`);
 });
 
-async function marcadorTrasTurno(page: Page, segundos: number) {
-  await terminarTurno(page, segundos);
-  return marcador(page);
-}
+test('el paso de reglas explica el robo como palabras que pasan al siguiente equipo', async ({ page }) => {
+  await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
+  await page.getByRole('button', { name: 'Siguiente: reglas' }).click();
+  await expect(page.locator('.toggle', { hasText: 'Robo' })).toContainText('le salen primero al siguiente equipo');
+});
 
 test('ventaja al último: en la vuelta 2 quien va de último juega con 15 s extra', async ({ page }) => {
   await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
@@ -244,7 +250,6 @@ test('4 parejas con todas las reglas y 2 vueltas: la partida termina sin errores
     const { segundos } = await comenzar(page);
     for (let i = 0; i < turno % 4 + 1; i++) await page.keyboard.press('c');
     await page.keyboard.press('s');
-    if (await page.locator('.steal').isVisible()) await page.keyboard.press('1');
     await terminarTurno(page, segundos);
   }
 

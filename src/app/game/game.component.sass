@@ -875,24 +875,57 @@ input:focus-visible + .toggle-ui
 .is-bomb .live-word
   color: var(--miss)
 
-.steal
-  display: flex
-  flex-wrap: wrap
+.flag-stolen
+  background: var(--bone)
+  color: var(--ink)
+
+// Botón de sonido: tres barras de ecualizador que se apagan en silencio
+.sound-toggle
+  display: inline-flex
   align-items: center
-  justify-content: center
   gap: .6rem
-  padding-top: .5rem
-  animation: rise .3s var(--ease) both
+  background: none
+  border: 1px solid var(--line)
+  border-radius: 99px
+  padding: .3rem .9rem
+  font-size: .85rem
+  font-weight: 700
+  letter-spacing: .1em
+  text-transform: uppercase
+  color: var(--bone)
+  cursor: pointer
 
-  .eyebrow
-    margin-right: .5rem
-    color: var(--bone)
+  &:hover
+    border-color: var(--bone)
 
-  .chip
-    display: inline-flex
-    align-items: center
-    gap: .5rem
-    font-size: 1.05rem
+  &.is-muted
+    color: var(--mute)
+
+.sound-icon
+  display: inline-flex
+  align-items: flex-end
+  gap: 2px
+  height: .9rem
+
+  i
+    width: 3px
+    background: var(--accent)
+    animation: eq 1s ease-in-out infinite
+
+    &:nth-child(1)
+      height: 40%
+    &:nth-child(2)
+      height: 100%
+      animation-delay: -.3s
+    &:nth-child(3)
+      height: 65%
+      animation-delay: -.6s
+
+  .is-muted &
+    i
+      height: 15%
+      background: var(--mute)
+      animation: none
 
 .btn-pass small
   font-family: var(--body)
@@ -931,6 +964,11 @@ input:focus-visible + .toggle-ui
 @keyframes grow
   from
     transform: scaleX(0)
+
+@keyframes eq
+  50%
+    transform: scaleY(.45)
+    transform-origin: bottom
 
 @keyframes fall
   to

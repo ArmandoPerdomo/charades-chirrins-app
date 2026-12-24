@@ -1,10 +1,17 @@
 <div class="app">
   <header class="bar">
     <h1 class="brand"><span class="brand-mark">Chirrins</span> Charadas</h1>
-    <div class="bar-meta" *ngIf="gameStarted && hasSelectedCategory && !roundEnded">
+    <div class="bar-meta">
+      <ng-container *ngIf="gameStarted && hasSelectedCategory && !roundEnded">
       <span class="tag">{{ selectedCategory.split('-').join(' ') }}</span>
       <span class="tag tag-mono" *ngIf="config.laps > 1">Vuelta {{ lap }}/{{ config.laps }}</span>
       <span class="tag tag-mono">Turno {{ endingCouples.length + 1 }}/{{ endingCouples.length + startingCouples.length + 1 }}</span>
+      </ng-container>
+      <button class="sound-toggle" [class.is-muted]="sound.muted" [attr.aria-pressed]="!sound.muted"
+              (click)="sound.toggle()" title="Tecla M">
+        <span class="sound-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+        Sonido {{ sound.muted ? 'apagado' : 'activado' }}
+      </button>
     </div>
   </header>
 
@@ -129,7 +136,7 @@
         <label class="toggle">
           <input type="checkbox" name="steal" [(ngModel)]="config.steal">
           <span class="toggle-ui" aria-hidden="true"></span>
-          <span class="toggle-text"><b>Robo</b><small>Si un equipo pasa una palabra, otro puede adivinarla y quedarse el punto.</small></span>
+          <span class="toggle-text"><b>Robo</b><small>Las palabras que un equipo pasa le salen primero al siguiente equipo, para que intente robárselas.</small></span>
         </label>
         <label class="toggle">
           <input type="checkbox" name="comeback" [(ngModel)]="config.comeback">
@@ -216,18 +223,12 @@
         <p class="live-flags" *ngIf="!isPaused">
           <span *ngIf="isBomb" class="flag flag-bomb">Palabra bomba · +3 / −2</span>
           <span *ngIf="config.streaks && streak >= 3" class="flag flag-streak">Racha · cada acierto ×2</span>
+          <span *ngIf="stolenWordFrom" class="flag flag-stolen">Robada · la pasó {{ stolenWordFrom }}</span>
         </p>
         <p *ngIf="isPaused" class="live-word live-word-paused">En pausa</p>
         <ng-container *ngIf="!isPaused">
           <p *ngFor="let word of [words[0]]" class="live-word">{{ word }}</p>
         </ng-container>
-      </div>
-
-      <div class="steal" *ngIf="stealWord && !isPaused">
-        <span class="eyebrow">¿Alguien se robó «{{ stealWord }}»?</span>
-        <button *ngFor="let couple of stealCandidates; let i = index" class="chip" (click)="steal(couple)">
-          <kbd>{{ i + 1 }}</kbd> {{ couple.name }}
-        </button>
       </div>
 
       <div class="live-actions">

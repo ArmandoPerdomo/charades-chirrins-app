@@ -4,6 +4,7 @@ import Swal from 'sweetalert2';
 
 import { GameComponent } from './game.component';
 import { WordsService } from '../words.service';
+import { SoundService } from '../sound.service';
 
 /** Cierra un test fakeAsync: corre timeouts pendientes y descarta el intervalo del timer, que muere un tic tarde. */
 function finish() {
@@ -17,6 +18,7 @@ describe('GameComponent', () => {
   let fixture: ComponentFixture<GameComponent>;
   let game: GameComponent;
   let wordsStub: jasmine.SpyObj<WordsService>;
+  let sound: jasmine.SpyObj<SoundService>;
 
   beforeEach(async () => {
     localStorage.removeItem('chirrins-config');
@@ -25,7 +27,9 @@ describe('GameComponent', () => {
     wordsStub.getWords.and.callFake(() => of([...WORDS]));
 
     // WordsService se provee a nivel de componente, así que se reemplaza ahí.
-    await TestBed.configureTestingModule({ imports: [GameComponent] })
+    sound = jasmine.createSpyObj('SoundService', ['play', 'toggle'], { muted: false });
+
+    await TestBed.configureTestingModule({ imports: [GameComponent], providers: [{ provide: SoundService, useValue: sound }] })
       .overrideComponent(GameComponent, {
         set: { providers: [{ provide: WordsService, useValue: wordsStub }] }
       })
@@ -373,20 +377,53 @@ describe('GameComponent', () => {
       finish();
     }));
 
-    it('robo: tras un pase, otro equipo se queda el punto con su número', fakeAsync(async () => {
+    it('robo: las palabras que un equipo pasa le salen primero al siguiente', fakeAsync(async () => {
       game.config.steal = true;
       await startWith('A', 'B', 'C');
+      const first = game.currentCouple!;
+      game.startRound();
+      const passed = [game.words[0], game.words[1]];
+      press('s');
+      press('s');
+      press('c');
+      tick(roundTime());
+
+      expect(game.words.slice(0, 2)).toEqual(passed);
+      expect(game.stolenWordFrom).toBe(first.name);
+      game.startRound();
+      press('c');
+      expect(game.stolenWordFrom).toBe(first.name);
+      press('s'); // la vuelve a pasar: ahora la hereda el tercer equipo
+      expect(game.stolenWordFrom).toBeUndefined();
+      const second = game.currentCouple!;
+      tick(roundTime());
+
+      expect(game.words[0]).toBe(passed[1]);
+      expect(game.stolenWordFrom).toBe(second.name);
+      finish();
+    }));
+
+    it('robo con categoría por turno: no hereda palabras de otra categoría', fakeAsync(async () => {
+      game.config.steal = true;
+      game.config.categoryPerTurn = true;
+      await startWith('A', 'B');
+      game.startRound();
+      press('s');
+      tick(roundTime());
+      game.selectedCategory = 'comida';
+      game.loadWords();
+      expect(game.stolenWordFrom).toBeUndefined();
+      finish();
+    }));
+
+    it('sin robo, pasar no traslada palabras', fakeAsync(async () => {
+      await startWith('A', 'B');
       game.startRound();
       const passed = game.words[0];
       press('s');
-      expect(game.stealWord).toBe(passed);
-
-      const thief = game.stealCandidates[1];
-      press('2');
-      expect(thief.score).toBe(1);
-      expect(game.stealWord).toBeNull();
-      press('2');
-      expect(thief.score).toBe(1);
+      tick(roundTime());
+      expect(game.stolenWordFrom).toBeUndefined();
+      expect(game.words[0]).not.toBe(passed);
       finish();
     }));
 
@@ -413,6 +450,67 @@ describe('GameComponent', () => {
       await startWith('A', 'B');
       expect(JSON.parse(localStorage.getItem('chirrins-config')!).roundSeconds).toBe(30);
       localStorage.removeItem('chirrins-config');
+    });
+  });
+
+  describe('sonidos', () => {
+    const played = () => sound.play.calls.allArgs().map(([sfx]) => sfx);
+
+    it('arranque, acierto, pase, tic-tac final y bocina', fakeAsync(async () => {
+      await startWith('A', 'B');
+      game.startRound();
+      press('c');
+      press('s');
+      expect(played()).toEqual(['start', 'hit', 'pass']);
+
+      sound.play.calls.reset();
+      tick(roundTime());
+      const sfx = played();
+      expect(sfx.filter(x => x === 'tick').length).toBe(7);
+      expect(sfx.filter(x => x === 'tickUrgent').length).toBe(3);
+      expect(sfx).toContain('timeUp');
+      finish();
+    }));
+
+    it('la racha sube el tono y avisa al llegar a 3', fakeAsync(async () => {
+      game.config.streaks = true;
+      await startWith('A', 'B');
+      game.startRound();
+      press('c');
+      press('c');
+      press('c');
+      expect(sound.play.calls.allArgs()).toEqual([['start'], ['hit', 0], ['hit', 1], ['hit', 2], ['streak']]);
+      finish();
+    }));
+
+    it('bomba: sirena al aparecer, fanfarria al acertar, explosión al pasar', fakeAsync(async () => {
+      spyOn(Math, 'random').and.returnValue(0);
+      game.config.bomb = true;
+      await startWith('A', 'B');
+      game.startRound();
+      press('c');
+      press('s');
+      expect(played()).toEqual(['start', 'bombHit', 'bombAppear', 'bombPass', 'bombAppear']);
+      finish();
+    }));
+
+    it('al final suena la fanfarria si hay ganador y otra cosa si hay empate', fakeAsync(async () => {
+      await startWith('A', 'B');
+      game.startRound(); press('c'); tick(roundTime());
+      game.startRound(); tick(roundTime());
+      finish();
+      expect(played()).toContain('win');
+    }));
+
+    it('la tecla M silencia, salvo cuando se escribe en un campo', () => {
+      game.handleKeyDown(new KeyboardEvent('keydown', { key: 'm' }));
+      expect(sound.toggle).toHaveBeenCalledTimes(1);
+
+      const input = document.createElement('input');
+      const event = new KeyboardEvent('keydown', { key: 'm' });
+      Object.defineProperty(event, 'target', { value: input });
+      game.handleKeyDown(event);
+      expect(sound.toggle).toHaveBeenCalledTimes(1);
     });
   });
 

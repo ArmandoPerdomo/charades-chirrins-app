@@ -1,6 +1,7 @@
 import {Component, HostListener, OnInit} from '@angular/core';
 import {CommonModule} from "@angular/common";
 import {WordsService} from "../words.service";
+import {SoundService} from "../sound.service";
 import {FormBuilder, FormGroup, FormsModule, ReactiveFormsModule} from "@angular/forms";
 import {v4 as uuidv4} from 'uuid';
 import {map, Observable, takeWhile, timer} from "rxjs";
@@ -66,8 +67,11 @@ export class GameComponent implements OnInit {
   streak = 0;
   passesUsed = 0;
   isBomb = false;
-  /** Palabra recién pasada que otro equipo puede robarse. */
-  stealWord: string | null = null;
+  /** Palabras pasadas en este turno; con robo, le salen primero al siguiente equipo. */
+  private passedThisTurn: string[] = [];
+  private carryover: { words: string[]; from: string; category: string } | null = null;
+  /** Palabra heredada → equipo que la pasó. */
+  private stolenFrom = new Map<string, string>();
 
   readonly ROUND_OPTIONS = ROUND_OPTIONS;
   readonly LAP_OPTIONS = LAP_OPTIONS;
@@ -76,6 +80,10 @@ export class GameComponent implements OnInit {
 
   @HostListener('window:keydown', ['$event'])
   handleKeyDown(event: KeyboardEvent): void {
+    if (event.key === 'm' && !(event.target instanceof HTMLInputElement)) {
+      this.sound.toggle();
+      return;
+    }
     if (!this.isCouplePlaying || this.isPaused) {
       return;
     }
@@ -83,14 +91,12 @@ export class GameComponent implements OnInit {
       this.correctWord();
     } else if (event.key === 's') {
       this.passWord();
-    } else if (this.stealWord && /^[1-9]$/.test(event.key)) {
-      this.steal(this.stealCandidates[Number(event.key) - 1]);
     }
   }
 
-  /** Equipos que pueden robarse una palabra pasada: todos menos el que juega. */
-  get stealCandidates(): Couple[] {
-    return [...this.endingCouples, ...this.startingCouples];
+  /** Si la palabra en pantalla la pasó el equipo anterior, su nombre. */
+  get stolenWordFrom(): string | undefined {
+    return this.stolenFrom.get(this.words[0]);
   }
 
   /** Todas las parejas ordenadas por puntos. */
@@ -109,7 +115,8 @@ export class GameComponent implements OnInit {
 
   constructor(
     private wordsService: WordsService,
-    private formBuilder: FormBuilder
+    private formBuilder: FormBuilder,
+    public sound: SoundService
   ) {
   }
 
@@ -206,6 +213,7 @@ export class GameComponent implements OnInit {
   }
 
   startRound() {
+    this.sound.play('start');
     this.isCouplePlaying = true;
     this.startTimer();
   }
@@ -213,8 +221,11 @@ export class GameComponent implements OnInit {
   endRound() {
     this.timerRunning = false;
     this.isCouplePlaying = false;
-    this.stealWord = null;
     this.isBomb = false;
+    this.carryover = this.config.steal && this.passedThisTurn.length
+      ? { words: [...new Set(this.passedThisTurn)], from: this.currentCouple!.name, category: this.selectedCategory }
+      : null;
+    this.passedThisTurn = [];
     this.endingCouples.push(<Couple>this.currentCouple);
   }
 
@@ -249,7 +260,11 @@ export class GameComponent implements OnInit {
 
     this.timer$.subscribe(n => {
       this.pausedTimeRemaining = n;
+      if (n > 0 && n <= 10000) {
+        this.sound.play(n <= 3000 ? 'tickUrgent' : 'tick');
+      }
       if (n === 0) {
+        this.sound.play('timeUp');
         this.endRound();
         this.afterRound();
       }
@@ -318,9 +333,13 @@ export class GameComponent implements OnInit {
   correctWord() {
     const couple = this.currentCouple as Couple;
     couple.score += hitPoints(this.config, this.streak, this.isBomb);
+    this.sound.play(this.isBomb ? 'bombHit' : 'hit', this.streak);
     this.streak++;
-    this.stealWord = null;
+    if (this.config.streaks && this.streak === 3) {
+      this.sound.play('streak');
+    }
     this.dropWord();
+    this.announceWord();
   }
 
   passWord() {
@@ -329,22 +348,27 @@ export class GameComponent implements OnInit {
     }
     const couple = this.currentCouple as Couple;
     couple.score = Math.max(0, couple.score + passPoints(this.config, this.isBomb));
+    this.sound.play(this.isBomb ? 'bombPass' : 'pass');
     this.streak = 0;
     this.passesUsed++;
-    this.stealWord = this.config.steal && this.stealCandidates.length ? this.words[0] : null;
+    if (this.config.steal) {
+      this.passedThisTurn.push(this.words[0]);
+    }
     this.dropWord();
+    this.announceWord();
   }
 
-  /** Otro equipo se queda con el punto de la palabra que se acaba de pasar. */
-  steal(couple: Couple | undefined) {
-    if (!couple || !this.stealWord) {
-      return;
+  /** Avisa con sonido si la palabra nueva es bomba o heredada del equipo anterior. */
+  private announceWord() {
+    if (this.isBomb) {
+      this.sound.play('bombAppear');
+    } else if (this.stolenWordFrom) {
+      this.sound.play('stolen');
     }
-    couple.score++;
-    this.stealWord = null;
   }
 
   private dropWord() {
+    this.stolenFrom.delete(this.words[0]);
     if (this.words.length === 1) {
       this.wordsService.getWords(this.selectedCategory).subscribe(words => {
         this.words = words;
@@ -359,17 +383,27 @@ export class GameComponent implements OnInit {
     this.currentCouple = this.startingCouples.shift() as Couple;
     this.streak = 0;
     this.passesUsed = 0;
-    this.stealWord = null;
     this.bonusSeconds = comebackSeconds(this.config, this.lap, this.currentCouple, this.standings);
     this.turnSeconds = this.config.roundSeconds + this.bonusSeconds;
     this.dropWord();
+
+    // Robo: las palabras que pasó el equipo anterior salen primero (si es la misma categoría).
+    const carry = this.carryover;
+    this.carryover = null;
+    this.stolenFrom.clear();
+    if (carry && carry.category === this.selectedCategory) {
+      this.words.unshift(...carry.words);
+      carry.words.forEach(w => this.stolenFrom.set(w, carry.from));
+    }
   }
 
   private clearTurnState() {
     this.lap = 1;
     this.streak = 0;
     this.passesUsed = 0;
-    this.stealWord = null;
+    this.passedThisTurn = [];
+    this.carryover = null;
+    this.stolenFrom.clear();
     this.isBomb = false;
     this.bonusSeconds = 0;
     this.showConfig = false;
@@ -395,78 +429,7 @@ export class GameComponent implements OnInit {
     this.isCouplePlaying = false;
     this.endingCouples.sort((a, b) => b.score - a.score);
     
-    // Reproducir sonido de celebración
-    if (this.winner) {
-      this.playCelebrationSound();
-    }
-  }
-
-  private playCelebrationSound(): void {
-    try {
-      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-      const now = audioContext.currentTime;
-
-      // Crear secuencia de notas festivas
-      const notes = [
-        { freq: 523.25, time: 0, duration: 0.15 },    // C5
-        { freq: 659.25, time: 0.15, duration: 0.15 }, // E5
-        { freq: 783.99, time: 0.3, duration: 0.15 },  // G5
-        { freq: 1046.50, time: 0.5, duration: 0.3 },  // C6
-      ];
-
-      notes.forEach(note => {
-        const oscillator = audioContext.createOscillator();
-        const gainNode = audioContext.createGain();
-
-        oscillator.connect(gainNode);
-        gainNode.connect(audioContext.destination);
-
-        oscillator.frequency.value = note.freq;
-        oscillator.type = 'sine';
-
-        gainNode.gain.setValueAtTime(0.3, now + note.time);
-        gainNode.gain.exponentialRampToValueAtTime(0.01, now + note.time + note.duration);
-
-        oscillator.start(now + note.time);
-        oscillator.stop(now + note.time + note.duration);
-      });
-
-      // Agregar efecto de fuegos artificiales (sonido percusivo)
-      setTimeout(() => {
-        this.playFireworkSound(audioContext);
-      }, 800);
-
-    } catch (error) {
-      console.log('Audio no disponible:', error);
-    }
-  }
-
-  private playFireworkSound(audioContext: AudioContext): void {
-    const now = audioContext.currentTime;
-    
-    // Crear sonido de explosión
-    for (let i = 0; i < 3; i++) {
-      const noise = audioContext.createBufferSource();
-      const buffer = audioContext.createBuffer(1, audioContext.sampleRate * 0.1, audioContext.sampleRate);
-      const data = buffer.getChannelData(0);
-      
-      for (let j = 0; j < buffer.length; j++) {
-        data[j] = Math.random() * 2 - 1;
-      }
-      
-      noise.buffer = buffer;
-      
-      const noiseGain = audioContext.createGain();
-      noise.connect(noiseGain);
-      noiseGain.connect(audioContext.destination);
-      
-      const startTime = now + (i * 0.3);
-      noiseGain.gain.setValueAtTime(0.2, startTime);
-      noiseGain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.1);
-      
-      noise.start(startTime);
-      noise.stop(startTime + 0.1);
-    }
+    this.sound.play(this.winner ? 'win' : 'tie');
   }
 
   reset() {
