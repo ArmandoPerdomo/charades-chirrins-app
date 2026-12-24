@@ -1,27 +1,30 @@
-# CharadesChirrinsApp
+# Chirrins · Charadas
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 17.0.8.
+Juego de charadas por parejas, pensado para jugarse en una laptop proyectada en un televisor.
 
-## Development server
+1. **Parejas:** se registran una a una (Jugador 1 & Jugador 2), con nombre de equipo opcional y sugerencias.
+2. **Reglas:** tiempo por ronda, vueltas, categoría fija o por turno, y reglas de puntaje opcionales
+   (rachas, palabra bomba, robo, ventaja al último, límite o penalización de pases). Se recuerdan entre partidas.
+3. **Categoría** y a jugar: `C` acertó, `S` pasar, `1`–`9` para asignar un robo.
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+Las palabras viven en `src/assets/words/*.json`; la lista de categorías, en `src/app/words.service.ts`.
 
-## Code scaffolding
+## Desarrollo
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+```bash
+npm install
+npm start          # http://localhost:4200
+npm run build
+```
 
-## Build
+## Pruebas
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+```bash
+npm test -- --watch=false --browsers=ChromeHeadless   # unitarias (Karma + Jasmine)
+npm run e2e                                           # partidas completas (Playwright)
+```
 
-## Running unit tests
-
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
-
-## Running end-to-end tests
-
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
-
-## Further help
-
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+- Las e2e usan el Microsoft Edge instalado (`channel: 'msedge'`) y levantan `ng serve` si no está corriendo.
+- Si no hay Chrome, Karma puede usar Edge:
+  `CHROME_BIN="/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" npm test -- --watch=false --browsers=ChromeHeadless`
+- Las reglas de puntaje están en `src/app/game/game-rules.ts` como funciones puras, con su propio spec.

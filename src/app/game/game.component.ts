@@ -6,6 +6,10 @@ import {v4 as uuidv4} from 'uuid';
 import {map, Observable, takeWhile, timer} from "rxjs";
 import {shuffle} from "../array.utils";
 import Swal from 'sweetalert2';
+import {
+  activeRules, canPass, comebackSeconds, COMEBACK_SECONDS, GameConfig, hitPoints, LAP_OPTIONS, loadConfig,
+  PASS_LIMIT, passPoints, rollBomb, ROUND_OPTIONS, saveConfig
+} from './game-rules';
 
 type Couple = { id: string; name: string; members?: string; score: number; };
 
@@ -39,7 +43,6 @@ export class GameComponent implements OnInit {
   selectedCategory: string = '';
   words: string[] = [];
   currentCouple!: Couple | null;
-  REMAINING_TIME_IN_SECONDS: number = 5;
   timer$!: Observable<number>;
   winner!: Couple | null;
   isCouplePlaying: boolean = false;
@@ -54,21 +57,54 @@ export class GameComponent implements OnInit {
   pausedTimeRemaining: number = 0;
   suggestions: string[] = [];
 
+  config: GameConfig = loadConfig();
+  showConfig = false;
+  lap = 1;
+  /** Duración del turno actual: tiempo de ronda + ventaja, si aplica. */
+  turnSeconds = this.config.roundSeconds;
+  bonusSeconds = 0;
+  streak = 0;
+  passesUsed = 0;
+  isBomb = false;
+  /** Palabra recién pasada que otro equipo puede robarse. */
+  stealWord: string | null = null;
+
+  readonly ROUND_OPTIONS = ROUND_OPTIONS;
+  readonly LAP_OPTIONS = LAP_OPTIONS;
+  readonly PASS_LIMIT = PASS_LIMIT;
+  readonly COMEBACK_SECONDS = COMEBACK_SECONDS;
+
   @HostListener('window:keydown', ['$event'])
   handleKeyDown(event: KeyboardEvent): void {
     if (!this.isCouplePlaying || this.isPaused) {
       return;
     }
-    // Verificar qué tecla se presionó y ejecutar la acción correspondiente
-    switch (event.key) {
-      case 'c':
-        this.correctWord();
-        break;
-      case 's':
-        this.passWord();
-        break;
-      // Puedes agregar más casos según sea necesario
+    if (event.key === 'c') {
+      this.correctWord();
+    } else if (event.key === 's') {
+      this.passWord();
+    } else if (this.stealWord && /^[1-9]$/.test(event.key)) {
+      this.steal(this.stealCandidates[Number(event.key) - 1]);
     }
+  }
+
+  /** Equipos que pueden robarse una palabra pasada: todos menos el que juega. */
+  get stealCandidates(): Couple[] {
+    return [...this.endingCouples, ...this.startingCouples];
+  }
+
+  /** Todas las parejas ordenadas por puntos. */
+  get standings(): Couple[] {
+    const current = this.currentCouple && !this.endingCouples.includes(this.currentCouple) ? [this.currentCouple] : [];
+    return [...this.endingCouples, ...this.startingCouples, ...current].sort((a, b) => b.score - a.score);
+  }
+
+  get canPassWord(): boolean {
+    return canPass(this.config, this.passesUsed);
+  }
+
+  get activeRules(): string[] {
+    return activeRules(this.config);
   }
 
   constructor(
@@ -154,8 +190,10 @@ export class GameComponent implements OnInit {
       });
       return;
     }
-    // Load couples from input
+    saveConfig(this.config);
     shuffle(this.startingCouples);
+    this.showConfig = false;
+    this.lap = 1;
     this.gameStarted = true;
   }
 
@@ -168,8 +206,6 @@ export class GameComponent implements OnInit {
   }
 
   startRound() {
-    // Load words for the selected category (you should have a service for this)
-    // For simplicity, let's assume you have a service named WordService
     this.isCouplePlaying = true;
     this.startTimer();
   }
@@ -177,11 +213,32 @@ export class GameComponent implements OnInit {
   endRound() {
     this.timerRunning = false;
     this.isCouplePlaying = false;
+    this.stealWord = null;
+    this.isBomb = false;
     this.endingCouples.push(<Couple>this.currentCouple);
   }
 
+  /** Tras cada ronda: siguiente pareja, nueva vuelta o fin de la partida. */
+  private afterRound() {
+    if (this.startingCouples.length === 0) {
+      if (this.lap >= this.config.laps) {
+        this.endGame();
+        return;
+      }
+      this.lap++;
+      this.startingCouples = this.endingCouples;
+      this.endingCouples = [];
+    }
+    if (this.config.categoryPerTurn) {
+      this.hasSelectedCategory = false;
+      this.selectedCategory = '';
+    } else {
+      this.nextCouple();
+    }
+  }
+
   startTimer() {
-    const startTime = this.isPaused ? this.pausedTimeRemaining / 1000 : this.REMAINING_TIME_IN_SECONDS;
+    const startTime = this.isPaused ? this.pausedTimeRemaining / 1000 : this.turnSeconds;
     this.timerRunning = true;
     this.isPaused = false;
     this.timer$ = timer(0, 1000).pipe(
@@ -194,11 +251,7 @@ export class GameComponent implements OnInit {
       this.pausedTimeRemaining = n;
       if (n === 0) {
         this.endRound();
-        if (this.startingCouples.length === 0) {
-          this.endGame();
-        } else {
-          this.nextCouple();
-        }
+        this.afterRound();
       }
     });
   }
@@ -258,17 +311,37 @@ export class GameComponent implements OnInit {
       this.roundEnded = false;
       this.winner = null;
       this.hasATie = false;
+      this.clearTurnState();
     }
   }
 
   correctWord() {
-    // Update scores for the current couple
-    (this.currentCouple as Couple).score++;
+    const couple = this.currentCouple as Couple;
+    couple.score += hitPoints(this.config, this.streak, this.isBomb);
+    this.streak++;
+    this.stealWord = null;
     this.dropWord();
   }
 
   passWord() {
+    if (!this.canPassWord) {
+      return;
+    }
+    const couple = this.currentCouple as Couple;
+    couple.score = Math.max(0, couple.score + passPoints(this.config, this.isBomb));
+    this.streak = 0;
+    this.passesUsed++;
+    this.stealWord = this.config.steal && this.stealCandidates.length ? this.words[0] : null;
     this.dropWord();
+  }
+
+  /** Otro equipo se queda con el punto de la palabra que se acaba de pasar. */
+  steal(couple: Couple | undefined) {
+    if (!couple || !this.stealWord) {
+      return;
+    }
+    couple.score++;
+    this.stealWord = null;
   }
 
   private dropWord() {
@@ -276,15 +349,30 @@ export class GameComponent implements OnInit {
       this.wordsService.getWords(this.selectedCategory).subscribe(words => {
         this.words = words;
       });
-      return;
+    } else {
+      this.words.shift();
     }
-    this.words.shift();
+    this.isBomb = rollBomb(this.config);
   }
 
   private nextCouple() {
     this.currentCouple = this.startingCouples.shift() as Couple;
-    console.log(this.startingCouples.length)
+    this.streak = 0;
+    this.passesUsed = 0;
+    this.stealWord = null;
+    this.bonusSeconds = comebackSeconds(this.config, this.lap, this.currentCouple, this.standings);
+    this.turnSeconds = this.config.roundSeconds + this.bonusSeconds;
     this.dropWord();
+  }
+
+  private clearTurnState() {
+    this.lap = 1;
+    this.streak = 0;
+    this.passesUsed = 0;
+    this.stealWord = null;
+    this.isBomb = false;
+    this.bonusSeconds = 0;
+    this.showConfig = false;
   }
 
   private endGame() {
@@ -401,5 +489,6 @@ export class GameComponent implements OnInit {
     this.roundEnded = false;
     this.winner = null;
     this.hasATie = false;
+    this.clearTurnState();
   }
 }

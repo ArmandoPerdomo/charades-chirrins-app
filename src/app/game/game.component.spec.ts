@@ -19,6 +19,7 @@ describe('GameComponent', () => {
   let wordsStub: jasmine.SpyObj<WordsService>;
 
   beforeEach(async () => {
+    localStorage.removeItem('chirrins-config');
     wordsStub = jasmine.createSpyObj('WordsService', ['getCategories', 'getWords']);
     wordsStub.getCategories.and.returnValue(['animales', 'comida']);
     wordsStub.getWords.and.callFake(() => of([...WORDS]));
@@ -53,7 +54,7 @@ describe('GameComponent', () => {
     game.loadWords();
   }
 
-  const roundTime = () => game.REMAINING_TIME_IN_SECONDS * 1000;
+  const roundTime = () => game.turnSeconds * 1000;
   const press = (key: string) => game.handleKeyDown(new KeyboardEvent('keydown', { key }));
 
   it('carga las categorías del servicio', () => {
@@ -269,6 +270,151 @@ describe('GameComponent', () => {
     expect(game.startingCouples.map(c => c.name).sort()).toEqual(['A', 'B', 'C']);
     expect(game.startingCouples.every(c => c.score === 0)).toBeTrue();
   }));
+
+  describe('reglas de partida', () => {
+    /** Juega el turno actual acertando `hits` palabras y deja correr el tiempo. */
+    function playTurn(hits: number) {
+      const time = roundTime();
+      game.startRound();
+      for (let i = 0; i < hits; i++) game.correctWord();
+      tick(time);
+    }
+
+    it('por defecto la ronda dura 60 segundos', async () => {
+      await startWith('A', 'B');
+      expect(game.turnSeconds).toBe(60);
+    });
+
+    it('con 2 vueltas cada pareja juega dos veces y los puntos se acumulan', fakeAsync(async () => {
+      game.config.laps = 2;
+      await startWith('A', 'B');
+      const first = game.currentCouple!;
+      playTurn(1);
+      playTurn(2);
+      expect(game.lap).toBe(2);
+      expect(game.currentCouple).toBe(first);
+      expect(game.roundEnded).toBeFalse();
+      playTurn(3);
+      playTurn(1);
+      finish();
+
+      expect(game.roundEnded).toBeTrue();
+      expect(game.endingCouples.map(c => c.score)).toEqual([4, 3]);
+      expect(game.winner).toBe(first);
+    }));
+
+    it('con categoría por turno, vuelve a pedir categoría antes de cada pareja', fakeAsync(async () => {
+      game.config.categoryPerTurn = true;
+      await startWith('A', 'B');
+      playTurn(1);
+      expect(game.hasSelectedCategory).toBeFalse();
+      expect(game.isCouplePlaying).toBeFalse();
+
+      game.selectedCategory = 'comida';
+      game.loadWords();
+      expect(wordsStub.getWords).toHaveBeenCalledWith('comida');
+      expect(game.endingCouples.length).toBe(1);
+      expect(game.currentCouple).not.toBe(game.endingCouples[0]);
+      finish();
+    }));
+
+    it('rachas: 5 aciertos seguidos dan 7 puntos', fakeAsync(async () => {
+      game.config.streaks = true;
+      await startWith('A', 'B');
+      game.startRound();
+      for (let i = 0; i < 5; i++) press('c');
+      expect(game.currentCouple!.score).toBe(7);
+      press('s');
+      press('c');
+      expect(game.currentCouple!.score).toBe(8);
+      finish();
+    }));
+
+    it('palabra bomba: acertarla da 3 y pasarla quita 2', fakeAsync(async () => {
+      spyOn(Math, 'random').and.returnValue(0);
+      game.config.bomb = true;
+      await startWith('A', 'B');
+      game.startRound();
+      expect(game.isBomb).toBeTrue();
+      press('c');
+      expect(game.currentCouple!.score).toBe(3);
+      press('s');
+      expect(game.currentCouple!.score).toBe(1);
+      press('s');
+      expect(game.currentCouple!.score).toBe(0);
+      finish();
+    }));
+
+    it('límite de pases: después de 3, pasar no hace nada', fakeAsync(async () => {
+      game.config.passMode = 'limit';
+      await startWith('A', 'B');
+      game.startRound();
+      press('s');
+      press('s');
+      press('s');
+      expect(game.canPassWord).toBeFalse();
+      const word = game.words[0];
+      press('s');
+      expect(game.words[0]).toBe(word);
+      finish();
+    }));
+
+    it('pasar con penalización resta 1, sin bajar de 0', fakeAsync(async () => {
+      game.config.passMode = 'penalty';
+      await startWith('A', 'B');
+      game.startRound();
+      press('c');
+      press('c');
+      press('s');
+      expect(game.currentCouple!.score).toBe(1);
+      press('s');
+      press('s');
+      expect(game.currentCouple!.score).toBe(0);
+      finish();
+    }));
+
+    it('robo: tras un pase, otro equipo se queda el punto con su número', fakeAsync(async () => {
+      game.config.steal = true;
+      await startWith('A', 'B', 'C');
+      game.startRound();
+      const passed = game.words[0];
+      press('s');
+      expect(game.stealWord).toBe(passed);
+
+      const thief = game.stealCandidates[1];
+      press('2');
+      expect(thief.score).toBe(1);
+      expect(game.stealWord).toBeNull();
+      press('2');
+      expect(thief.score).toBe(1);
+      finish();
+    }));
+
+    it('ventaja al último: en la vuelta 2 el de menos puntos juega con 15 s extra', fakeAsync(async () => {
+      game.config.laps = 2;
+      game.config.comeback = true;
+      await startWith('A', 'B');
+      expect(game.turnSeconds).toBe(60);
+      playTurn(3);
+      playTurn(0);
+
+      const leader = game.currentCouple!;
+      expect(leader.score).toBe(3);
+      expect(game.turnSeconds).toBe(60);
+      playTurn(0);
+      expect(game.currentCouple!.score).toBe(0);
+      expect(game.bonusSeconds).toBe(15);
+      expect(game.turnSeconds).toBe(75);
+      finish();
+    }));
+
+    it('empezar la partida guarda la configuración', async () => {
+      game.config.roundSeconds = 30;
+      await startWith('A', 'B');
+      expect(JSON.parse(localStorage.getItem('chirrins-config')!).roundSeconds).toBe(30);
+      localStorage.removeItem('chirrins-config');
+    });
+  });
 
   it('renderiza la pantalla inicial', () => {
     expect(fixture.nativeElement.querySelector('h1').textContent).toContain('Charadas');

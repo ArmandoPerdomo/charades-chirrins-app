@@ -1,0 +1,88 @@
+/** Configuración de partida y reglas de puntaje. Funciones puras para poder probarlas sin la UI. */
+
+export type PassMode = 'free' | 'limit' | 'penalty';
+
+export interface GameConfig {
+  roundSeconds: number;
+  laps: number;
+  categoryPerTurn: boolean;
+  streaks: boolean;
+  bomb: boolean;
+  passMode: PassMode;
+  steal: boolean;
+  comeback: boolean;
+}
+
+export const DEFAULT_CONFIG: GameConfig = {
+  roundSeconds: 60,
+  laps: 1,
+  categoryPerTurn: false,
+  streaks: false,
+  bomb: false,
+  passMode: 'free',
+  steal: false,
+  comeback: false
+};
+
+export const ROUND_OPTIONS = [30, 45, 60, 90];
+export const LAP_OPTIONS = [1, 2, 3, 4, 5];
+export const PASS_LIMIT = 3;
+/** Aciertos seguidos necesarios para que el siguiente valga doble. */
+export const STREAK_FROM = 3;
+export const BOMB_CHANCE = 0.15;
+export const BOMB_HIT = 3;
+export const BOMB_PASS = -2;
+export const COMEBACK_SECONDS = 15;
+
+const STORAGE_KEY = 'chirrins-config';
+
+export function loadConfig(storage: Storage = localStorage): GameConfig {
+  try {
+    return { ...DEFAULT_CONFIG, ...JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}') };
+  } catch {
+    return { ...DEFAULT_CONFIG };
+  }
+}
+
+export function saveConfig(config: GameConfig, storage: Storage = localStorage): void {
+  storage.setItem(STORAGE_KEY, JSON.stringify(config));
+}
+
+/** Puntos por acertar. `streak` = aciertos seguidos antes de este. */
+export function hitPoints(config: GameConfig, streak: number, isBomb: boolean): number {
+  if (isBomb) return BOMB_HIT;
+  return config.streaks && streak >= STREAK_FROM ? 2 : 1;
+}
+
+/** Puntos por pasar (cero o negativos). */
+export function passPoints(config: GameConfig, isBomb: boolean): number {
+  return (config.passMode === 'penalty' ? -1 : 0) + (isBomb ? BOMB_PASS : 0);
+}
+
+export function canPass(config: GameConfig, passesUsed: number): boolean {
+  return config.passMode !== 'limit' || passesUsed < PASS_LIMIT;
+}
+
+export function rollBomb(config: GameConfig, random: () => number = Math.random): boolean {
+  return config.bomb && random() < BOMB_CHANCE;
+}
+
+/** Desde la vuelta 2, la pareja con menos puntos juega con tiempo extra (si no están todas empatadas). */
+export function comebackSeconds(config: GameConfig, lap: number, couple: { score: number }, all: { score: number }[]): number {
+  if (!config.comeback || lap < 2) return 0;
+  const scores = all.map(c => c.score);
+  const min = Math.min(...scores);
+  return couple.score === min && Math.max(...scores) > min ? COMEBACK_SECONDS : 0;
+}
+
+/** Nombres cortos de las reglas activas, para mostrarlos antes de cada turno. */
+export function activeRules(config: GameConfig): string[] {
+  return [
+    config.streaks && 'Rachas ×2',
+    config.bomb && 'Palabra bomba',
+    config.passMode === 'limit' && `Máx. ${PASS_LIMIT} pases`,
+    config.passMode === 'penalty' && 'Pasar resta 1',
+    config.steal && 'Robo',
+    config.comeback && 'Ventaja al último'
+  ].filter((r): r is string => !!r);
+}
