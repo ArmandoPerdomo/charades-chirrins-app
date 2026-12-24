@@ -20,3 +20,29 @@ export function initials(name: string): string {
 export function racePosition(score: number, leader: number): number {
   return leader > 0 ? Math.max(0, Math.min(100, score / leader * 100)) : 0;
 }
+
+const ROSTER_KEY = 'chirrins-couples';
+
+export interface SavedTeam {
+  id: string;
+  name: string;
+  members?: string;
+  color: string;
+}
+
+/** Parejas de la última partida, para no escribirlas otra vez. Tolera datos rotos o viejos. */
+export function loadRoster(storage: Storage = localStorage): SavedTeam[] {
+  try {
+    const list = JSON.parse(storage.getItem(ROSTER_KEY) ?? '[]');
+    return Array.isArray(list)
+      ? list.filter(t => t && typeof t.id === 'string' && typeof t.name === 'string' && t.name.trim())
+          .map(t => ({ id: t.id, name: t.name, members: t.members ?? '', color: t.color || nextColor([]) }))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveRoster(teams: SavedTeam[], storage: Storage = localStorage): void {
+  storage.setItem(ROSTER_KEY, JSON.stringify(teams.map(({ id, name, members, color }) => ({ id, name, members, color }))));
+}

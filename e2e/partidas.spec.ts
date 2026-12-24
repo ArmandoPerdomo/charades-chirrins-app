@@ -101,3 +101,13 @@ test('C1 · partida completa solo con el clicker (→ ← B)', async ({ page }) 
   }
   await expect(page.locator('.results')).toBeVisible();
 });
+
+test('C2 · recargar conserva las parejas; "Vaciar lista" las borra', async ({ page }) => {
+  await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla', 'Los Chigüires']]);
+  await page.reload();
+  await expect(page.locator('.roster-name')).toHaveText(['Pedro y Ana', /Los Chigüires/]);
+  await page.getByRole('button', { name: 'Vaciar lista' }).click();
+  await expect(page.locator('.roster-item')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.roster-item')).toHaveCount(0);
+});

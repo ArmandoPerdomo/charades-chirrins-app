@@ -220,7 +220,7 @@ test('la configuración se recuerda al recargar la página', async ({ page }) =>
   });
 
   await page.reload();
-  await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
+  await expect(page.locator('.roster-item')).toHaveCount(2); // las parejas también se recuerdan
   await page.getByRole('button', { name: 'Siguiente: reglas' }).click();
   await expect(opcion(page, '45 s')).toBeChecked();
   await expect(regla(page, /Rachas/)).toBeChecked();

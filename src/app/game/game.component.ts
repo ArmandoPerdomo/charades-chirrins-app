@@ -4,7 +4,7 @@ import {WordsService} from "../words.service";
 import {musicTempo, SoundService} from "../sound.service";
 import {NARRATION, NarratorService} from "../narrator.service";
 import {RouletteComponent} from "../roulette/roulette.component";
-import {initials, nextColor, racePosition} from "./team";
+import {initials, loadRoster, nextColor, racePosition, saveRoster} from "./team";
 import {Achievement, achievements, impossibleWords, TurnRecord} from "./summary";
 import {FormBuilder, FormGroup, FormsModule, ReactiveFormsModule} from "@angular/forms";
 import {v4 as uuidv4} from 'uuid';
@@ -206,6 +206,7 @@ export class GameComponent implements OnInit {
 
   ngOnInit(): void {
     this.categories = this.wordsService.getCategories();
+    this.startingCouples = loadRoster().map(t => ({ ...t, score: 0 }));
     this.categoryLabels = this.categories.map(c => this.categoryLabel(c));
     this.form = this.formBuilder.group({
       player1: [''],
@@ -226,6 +227,7 @@ export class GameComponent implements OnInit {
     }
     const color = nextColor(this.startingCouples.map(c => c.color));
     this.startingCouples.push({ id: uuidv4(), name, members: team ? members : '', score: 0, color });
+    saveRoster(this.startingCouples);
     this.form.reset();
     this.shuffleSuggestions();
   }
@@ -266,11 +268,13 @@ export class GameComponent implements OnInit {
 
     if (newName && newName.trim()) {
       couple.name = newName.trim();
+      saveRoster(this.startingCouples);
     }
   }
 
   deleteCouple(coupleId: string): void {
     this.startingCouples = this.startingCouples.filter(c => c.id !== coupleId);
+    saveRoster(this.startingCouples);
   }
 
   async startGame(): Promise<void> {
@@ -655,6 +659,7 @@ export class GameComponent implements OnInit {
 
   reset() {
     this.startingCouples = [];
+    saveRoster([]);
   }
 
   restartGame() {

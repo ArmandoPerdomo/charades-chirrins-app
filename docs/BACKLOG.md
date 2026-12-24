@@ -63,7 +63,7 @@ Objetivo: implementar todo lo pendiente de la lluvia de ideas, cada punto con pr
 
 - [x] **C1. Clicker de presentación** — `→`/`PageDown` = comenzar o acertó, `←`/`PageUp` = pasar, `B`/`.` = pausa o reanudar.
   - Unit + E2E: cada tecla hace su acción en cada pantalla.
-- [ ] **C2. Recordar las parejas** — Las parejas de la última partida se cargan al abrir; "Vaciar lista" las borra.
+- [x] **C2. Recordar las parejas** — Las parejas de la última partida se cargan al abrir; "Vaciar lista" las borra.
   - E2E: recargar conserva las parejas.
 - [ ] **C3. Categorías personalizadas** — En la elección de categoría: crear una con nombre y palabras (una por línea), guardada en el navegador; se puede borrar.
   - Unit: validación (nombre, mínimo de palabras, sin duplicados).

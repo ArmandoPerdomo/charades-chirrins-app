@@ -25,6 +25,7 @@ describe('GameComponent', () => {
 
   beforeEach(async () => {
     localStorage.removeItem('chirrins-config');
+    localStorage.removeItem('chirrins-couples');
     wordsStub = jasmine.createSpyObj('WordsService', ['getCategories', 'getWords']);
     wordsStub.getCategories.and.returnValue(['animales', 'comida']);
     wordsStub.getWords.and.callFake(() => of([...WORDS]));
@@ -413,6 +414,20 @@ describe('GameComponent', () => {
       expect(game.selectedCategory).toBe('comida');
       expect(game.categoryRoll).toBeNull();
       expect(game.currentCouple).not.toBeNull();
+      finish();
+    }));
+  });
+
+  describe('recordar parejas', () => {
+    it('las parejas registradas vuelven al abrir de nuevo, sin puntajes', fakeAsync(async () => {
+      await startWith('A', 'B');
+      begin(); game.correctWord(); tick(roundTime());
+      const again = TestBed.createComponent(GameComponent).componentInstance;
+      again.ngOnInit();
+      expect(again.startingCouples.map(c => c.name)).toEqual(['A', 'B']);
+      expect(again.startingCouples.every(c => c.score === 0)).toBeTrue();
+      again.reset();
+      expect(localStorage.getItem('chirrins-couples')).toBe('[]');
       finish();
     }));
   });
