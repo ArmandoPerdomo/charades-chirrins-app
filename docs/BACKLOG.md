@@ -82,7 +82,7 @@ Objetivo: implementar todo lo pendiente de la lluvia de ideas, cada punto con pr
 
 ## Fase E · Ajustes tras jugar
 
-- [x] **E1. Detalles de las reglas** — Botón «Detalles» en las reglas con más que contar (retos, modos, muerte súbita, rachas, bomba, robo, relámpago, ventaja). Abre un panel con la explicación completa; en la ruleta, «Ver los 16 retos» lista todos y marca los que necesitan hablar. Los textos salen de las mismas constantes del juego.
+- [x] **E1. Detalles de las reglas** — Botón «Detalles» en las reglas con más que contar (retos, modos, muerte súbita, rachas, bomba, robo, relámpago, ventaja). Abre un panel con la explicación completa; en la ruleta, «Ver los retos» lista todos y marca los que necesitan hablar. Los textos salen de las mismas constantes del juego.
   - Unit: el panel de retos lista todos los retos; abrir el panel no activa el interruptor.
   - E2E: abrir, ver los 16 retos, cerrar con Esc y con «Entendido»; la regla sigue apagada.
 - [x] **E2. Cómo se actúa** — Una opción con Mímica y voz (por defecto), Solo voz, Solo mímica y Cambia cada vuelta (reemplaza «Modos por vuelta»: mímica y voz → solo voz → mímica y sonidos → solo mímica). Las categorías que no encajan se deshabilitan con su motivo (capitales y famosos sin palabras; partes del cuerpo con gestos) y salen de Ligadito y de la ruleta; los retos se clasifican en voz, mímica o cualquiera y solo sale uno que se pueda cumplir.

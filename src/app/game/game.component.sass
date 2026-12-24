@@ -1486,6 +1486,7 @@ input:focus-visible + .toggle-ui
 
   small
     margin-left: auto
+    white-space: nowrap
     padding-left: 1rem
     color: var(--mute)
     font-size: .95rem
@@ -1493,6 +1494,18 @@ input:focus-visible + .toggle-ui
 
 .info-list-cols
   grid-template-columns: 1fr 1fr
+
+// Listas largas (los retos): tres columnas para que el panel quepa en 1080p
+.info-list-cols3
+  grid-template-columns: repeat(3, 1fr)
+  gap: 0 1.6rem
+
+  li
+    font-size: 1rem
+    gap: .6rem
+
+  small
+    font-size: .85rem
 
 // Arriba a la derecha: así el panel más largo (los retos) cabe entero en 1080p
 .info-actions

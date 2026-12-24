@@ -838,12 +838,12 @@ describe('GameComponent', () => {
       game.showConfig = true;
       fixture.detectChanges();
       const btn = [...fixture.nativeElement.querySelectorAll('.info-btn')].find((b: HTMLButtonElement) => b.textContent!.includes('retos')) as HTMLButtonElement;
-      expect(btn.textContent).toContain('Ver los 16 retos');
+      expect(btn.textContent).toContain(`Ver los ${CHALLENGES.length} retos`);
       btn.click();
       fixture.detectChanges();
       const dialog: HTMLDialogElement = fixture.nativeElement.querySelector('dialog.info-dialog');
       expect(dialog.open).toBeTrue();
-      expect(dialog.querySelectorAll('.info-list li').length).toBe(16);
+      expect(dialog.querySelectorAll('.info-list li').length).toBe(CHALLENGES.length);
       expect(game.config.challenges).toBeFalse();
       game.closeInfo();
       dialog.dispatchEvent(new Event('close'));

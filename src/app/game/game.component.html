@@ -525,7 +525,7 @@
     }
     @if (info.items) {
       <h3 class="rules-head">{{ info.listTitle }}</h3>
-      <ol class="info-list" [class.info-list-cols]="info.items.length > 6">
+      <ol class="info-list" [class.info-list-cols]="info.items.length > 6" [class.info-list-cols3]="info.items.length > 16">
         @for (item of info.items; track $index) {
           <li><span>{{ item.text }}</span>@if (item.note) {<small>{{ item.note }}</small>}</li>
         }
