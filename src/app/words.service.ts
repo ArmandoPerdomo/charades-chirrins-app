@@ -45,7 +45,7 @@ export class WordsService {
 
   /**
    * Palabras de la categoría, barajadas. Ligadito combina las categorías de su config,
-   * menos las de `exclude` (las que no encajan con cómo se actúa).
+   * menos las de `exclude` (las que no encajan con cómo se actúa), sin repetir las que están en varias.
    */
   getWords(category: string, exclude: string[] = []): Observable<string[]> {
     if (category.startsWith(CUSTOM_PREFIX)) {
@@ -55,7 +55,7 @@ export class WordsService {
     const words$ = category === 'ligadito'
       ? this.load<LigaditoConfig>('ligadito').pipe(
           switchMap(config => forkJoin(config.categories.filter(c => !exclude.includes(c)).map(c => this.load<string[]>(c)))),
-          map(lists => lists.flat())
+          map(lists => [...new Set(lists.flat())])
         )
       : this.load<string[]>(category);
     return words$.pipe(map(words => shuffle([...words])));

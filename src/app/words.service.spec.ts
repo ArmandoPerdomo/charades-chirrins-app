@@ -64,6 +64,18 @@ describe('WordsService', () => {
     expect(result.sort()).toEqual(['Arepa', 'León', 'Pizza']);
   });
 
+  it('ligadito no repite una palabra que está en varias categorías', () => {
+    let result: string[] = [];
+    service.getWords('ligadito').subscribe(w => result = w);
+
+    http.expectOne('assets/words/ligadito.json')
+      .flush({ type: 'combined', categories: ['animales', 'comida'] });
+    http.expectOne('assets/words/animales.json').flush(['León', 'Pulpo']);
+    http.expectOne('assets/words/comida.json').flush(['Pulpo', 'Arepa']);
+
+    expect(result.sort()).toEqual(['Arepa', 'León', 'Pulpo']);
+  });
+
 });
 
 // Valida los JSON reales servidos por Karma: atrapa errores al editar las listas de palabras.
