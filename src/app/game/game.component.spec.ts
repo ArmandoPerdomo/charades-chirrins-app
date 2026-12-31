@@ -760,7 +760,7 @@ describe('GameComponent', () => {
       playTurn(0);
       expect(game.lap).toBe(2);
       expect(game.mode.name).toBe('Solo voz');
-      expect(CHALLENGES[game.challengeIndex!].needs).not.toBe('gestures');
+      expect(CHALLENGES[game.challengeIndex!].when.modes).toContain(game.mode);
       finish();
     }));
 
