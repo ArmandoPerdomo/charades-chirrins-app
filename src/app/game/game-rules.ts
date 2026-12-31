@@ -75,10 +75,10 @@ export const CHALLENGES: { text: string; needs?: 'speech' | 'gestures' }[] = [
   { text: 'Sin mover los pies' }
 ];
 
-/** Elige un reto al azar que se pueda cumplir en este modo, distinto del anterior. Devuelve su índice en `CHALLENGES`. */
-export function pickChallenge(previous: number | null, mode: ActingMode = ACTING_MODES.mimeVoice, random: () => number = Math.random): number {
+/** Elige un reto al azar que se pueda cumplir en este modo, distinto de los de `avoid`. Devuelve su índice en `CHALLENGES`. */
+export function pickChallenge(avoid: (number | null)[], mode: ActingMode = ACTING_MODES.mimeVoice, random: () => number = Math.random): number {
   const ok = (c: (typeof CHALLENGES)[number]) => !c.needs || mode[c.needs];
-  const options = CHALLENGES.map((c, i) => i).filter(i => i !== previous && ok(CHALLENGES[i]));
+  const options = CHALLENGES.map((c, i) => i).filter(i => !avoid.includes(i) && ok(CHALLENGES[i]));
   return options[Math.floor(random() * options.length)];
 }
 
@@ -188,6 +188,7 @@ export const RULE_INFO: Record<RuleInfoKey, RuleInfo> = {
     paragraphs: [
       'Antes de cada turno gira una ruleta y sale un reto para quien actúa. El reto dura todo el turno.',
       'No cambia el puntaje: solo lo hace más difícil y más cómico. El botón Comenzar se habilita cuando la ruleta se detiene.',
+      '¿No les gustó? Con «Otro reto» (o ← en el teclado o el clicker) la ruleta gira de nuevo, las veces que quieran.',
       'Nunca sale el mismo reto dos turnos seguidos. Solo salen retos que se puedan cumplir: los de voz si se puede hablar y los de mímica si se puede gesticular.'
     ],
     listTitle: `Los ${CHALLENGES.length} retos`,
