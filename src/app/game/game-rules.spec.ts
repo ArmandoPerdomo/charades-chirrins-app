@@ -26,10 +26,11 @@ describe('Reglas de partida', () => {
 
   it('ruleta de retos: nunca repite el reto anterior y respeta si se puede hablar', () => {
     for (let previous = 0; previous < CHALLENGES.length; previous++) {
-      for (const r of [0, 0.5, 0.999]) expect(pickChallenge(previous, ACTING_MODES.mimeVoice, () => r)).not.toBe(previous);
+      for (const r of [0, 0.5, 0.999]) expect(pickChallenge([previous], ACTING_MODES.mimeVoice, () => r)).not.toBe(previous);
     }
-    expect(pickChallenge(null, ACTING_MODES.mimeVoice, () => 0)).toBe(0);
-    const sample = (m: ActingMode) => Array.from({ length: 60 }, (_, i) => CHALLENGES[pickChallenge(null, m, () => i / 60)]);
+    expect(pickChallenge([null], ACTING_MODES.mimeVoice, () => 0)).toBe(0);
+    expect(pickChallenge([0, 1], ACTING_MODES.mimeVoice, () => 0)).toBe(2);
+    const sample = (m: ActingMode) => Array.from({ length: 60 }, (_, i) => CHALLENGES[pickChallenge([], m, () => i / 60)]);
     expect(sample(ACTING_MODES.mime).some(c => c.needs === 'speech')).toBeFalse();
     expect(sample(ACTING_MODES.mime).some(c => c.needs === 'gestures')).toBeTrue();
     expect(sample(ACTING_MODES.voice).some(c => c.needs === 'gestures')).toBeFalse();

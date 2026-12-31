@@ -88,6 +88,8 @@ export class GameComponent implements OnInit {
   private countdownHide?: ReturnType<typeof setTimeout>;
   /** Reto del turno (índice en CHALLENGES) y si la ruleta ya terminó de girar. */
   challengeIndex: number | null = null;
+  /** Reto con el que jugó el turno anterior: tampoco sale al volver a girar. */
+  private previousChallenge: number | null = null;
   challengeRevealed = false;
   /** Muerte súbita en curso: ronda, tiempos de cada pareja (ms; null = no adivinó) y tabla al empatar. */
   duel: { round: number; times: Map<string, number | null>; standings: Couple[] } | null = null;
@@ -160,7 +162,7 @@ export class GameComponent implements OnInit {
       return;
     }
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-    // Clicker de presentación: avanzar = comenzar / acertó, retroceder = pasar, B o punto = pausa.
+    // Clicker de presentación: avanzar = comenzar / acertó, retroceder = otro reto / pasar, B o punto = pausa.
     const next = key === 'ArrowRight' || key === 'PageDown';
     const back = key === 'ArrowLeft' || key === 'PageUp';
     const pause = key === 'b' || key === '.';
@@ -173,6 +175,7 @@ export class GameComponent implements OnInit {
     }
     if (this.isReadyScreen) {
       if (next && this.canStartRound) this.startRound();
+      if (back) this.respinChallenge();
       return;
     }
     if (!this.isCouplePlaying) {
@@ -257,6 +260,15 @@ export class GameComponent implements OnInit {
   /** Se puede pulsar Comenzar: no hay cuenta en curso y, si hay reto, la ruleta ya paró. */
   get canStartRound(): boolean {
     return !this.countdown && (this.challengeIndex === null || this.challengeRevealed);
+  }
+
+  /** Vuelve a girar la ruleta de retos, sin límite. Mientras gira no hace nada. */
+  respinChallenge() {
+    if (!this.isReadyScreen || this.challengeIndex === null || !this.challengeRevealed) {
+      return;
+    }
+    this.challengeIndex = pickChallenge([this.challengeIndex, this.previousChallenge], this.mode);
+    this.challengeRevealed = false;
   }
 
   /** Si la palabra en pantalla la pasó el equipo anterior, su nombre. */
@@ -737,7 +749,8 @@ export class GameComponent implements OnInit {
       this.dropWord();
       return;
     }
-    this.challengeIndex = this.config.challenges ? pickChallenge(this.challengeIndex, this.mode) : null;
+    this.previousChallenge = this.challengeIndex;
+    this.challengeIndex = this.config.challenges ? pickChallenge([this.previousChallenge], this.mode) : null;
     this.challengeRevealed = false;
     this.dropWord();
 
