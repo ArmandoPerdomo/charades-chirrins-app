@@ -33,7 +33,7 @@ describe('GameComponent', () => {
     wordsStub.getWords.and.callFake(() => of([...WORDS]));
 
     // WordsService se provee a nivel de componente, así que se reemplaza ahí.
-    narrator = jasmine.createSpyObj('NarratorService', ['say']);
+    narrator = jasmine.createSpyObj('NarratorService', ['say', 'add', 'stop']);
     sound = jasmine.createSpyObj('SoundService', ['play', 'toggle', 'playMusic', 'stopMusic', 'useTheme'], { muted: false, music: false });
     sound.useTheme.and.resolveTo();
 
@@ -334,25 +334,59 @@ describe('GameComponent', () => {
 
   describe('narrador', () => {
     it('anuncia el turno, los 10 s finales y al ganador', fakeAsync(async () => {
-      game.config.narrator = true;
       await startWith('A', 'B');
       const first = game.currentCouple!.name;
-      expect(narrator.say).toHaveBeenCalledWith(`¡Turno de ${first}!`);
+      const said = () => narrator.say.calls.mostRecent().args[0];
+      expect(said()).toContain(first);
       begin();
       game.correctWord();
       tick(roundTime());
-      expect(narrator.say).toHaveBeenCalledWith('¡Quedan diez segundos!');
+      expect(narrator.say).toHaveBeenCalledWith('¡Quedan diez segundos!', 0);
+      expect(said()).toContain('¡Tiempo! Un acierto. ');
       begin();
       tick(roundTime());
-      expect(narrator.say).toHaveBeenCalledWith(`¡Ganan ${first}!`);
+      expect(said()).toBe(`¡Tiempo! Ningún acierto. ¡Ganan ${first} con un punto!`);
       finish();
     }));
 
-    it('apagado no dice nada', fakeAsync(async () => {
+    it('avisa la palabra bomba, también si es la primera, sin decir cuál es', fakeAsync(async () => {
+      game.config.bomb = true;
+      await startWith('A', 'B');
+      game.isBomb = true;
+      begin();
+      expect(narrator.say.calls.mostRecent().args[0]).toMatch(/bomba/);
+      narrator.say.calls.reset();
+      spyOn(Math, 'random').and.returnValue(0);
+      game.correctWord();
+      expect(narrator.say).toHaveBeenCalledOnceWith('¡Palabra bomba!', jasmine.any(Number));
+      finish();
+    }));
+
+    it('dice el reto al parar la ruleta y se calla al volver a girar', fakeAsync(async () => {
+      game.config.challenges = true;
+      await startWith('A', 'B');
+      game.challengeStopped();
+      expect(narrator.add).toHaveBeenCalledOnceWith(`Reto: ${game.challenge}.`);
+      narrator.stop.calls.reset();
+      game.respinChallenge();
+      expect(narrator.stop).toHaveBeenCalled();
+      finish();
+    }));
+
+    it('anuncia la vuelta y el modo nuevos', fakeAsync(async () => {
+      Object.assign(game.config, { laps: 2, acting: 'perLap' });
+      await startWith('A', 'B');
+      for (let i = 0; i < 2; i++) { begin(); tick(roundTime()); }
+      expect(narrator.say.calls.mostRecent().args[0]).toContain('¡Última vuelta! Ahora, solo voz. ');
+      finish();
+    }));
+
+    it('pausar lo calla', fakeAsync(async () => {
       await startWith('A', 'B');
       begin();
-      tick(roundTime());
-      expect(narrator.say).not.toHaveBeenCalled();
+      narrator.stop.calls.reset();
+      game.pauseGame();
+      expect(narrator.stop).toHaveBeenCalled();
       finish();
     }));
   });

@@ -108,7 +108,7 @@ test('B6 · el narrador anuncia turno, últimos 10 s y ganador', async ({ page }
   });
   const dichos = () => page.evaluate(() => (window as any).__dichos as string[]);
   await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
-  await empezar(page, 'animales', p => p.getByRole('checkbox', { name: /Narrador con voz/ }).check());
+  await empezar(page, 'animales'); // viene encendido
 
   const { nombre, segundos } = await comenzar(page);
   await page.keyboard.press('c');
@@ -116,10 +116,22 @@ test('B6 · el narrador anuncia turno, últimos 10 s y ganador', async ({ page }
   await terminarTurno(page, 10);
   const segundo = await comenzar(page);
   await terminarTurno(page, segundo.segundos);
+  await page.clock.runFor(2000); // el narrador espera a la fanfarria
 
-  expect(await dichos()).toEqual([
-    `¡Turno de ${nombre}!`, '¡Quedan diez segundos!',
-    `¡Turno de ${segundo.nombre}!`, '¡Quedan diez segundos!',
-    `¡Ganan ${nombre}!`
-  ]);
+  const textos = await dichos();
+  expect(textos).toHaveLength(5);
+  expect(textos[0]).toContain(nombre);
+  expect(textos[1]).toBe('¡Quedan diez segundos!');
+  expect(textos[2]).toContain('¡Tiempo! Un acierto. ');
+  expect(textos[2]).toContain(segundo.nombre);
+  expect(textos[3]).toBe('¡Quedan diez segundos!');
+  expect(textos[4]).toBe(`¡Tiempo! Ningún acierto. ¡Ganan ${nombre} con un punto!`);
+
+  // Apagado en Ajustes no dice nada más
+  const voz = page.getByRole('checkbox', { name: /Narrador con voz/ });
+  await ajustes(page, () => voz.uncheck());
+  await page.getByRole('button', { name: 'Nueva partida' }).click();
+  await empezar(page, 'animales');
+  await comenzar(page);
+  expect(await dichos()).toHaveLength(5);
 });

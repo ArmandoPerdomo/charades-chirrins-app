@@ -9,6 +9,7 @@ type Sample = Sfx | typeof BEATS[number];
 
 const MUTE_KEY = 'chirrins-muted';
 const MUSIC_KEY = 'chirrins-music';
+const VOICE_KEY = 'chirrins-voice';
 
 /** Tempo de la música de fondo: acelera en los últimos 10 s del turno. */
 export function musicTempo(remainingMs: number): number {
@@ -21,12 +22,17 @@ export function musicTempo(remainingMs: number): number {
  */
 @Injectable({ providedIn: 'root' })
 export class SoundService {
-  /** Efectos (y narrador) apagados. La música va aparte. */
+  /** Efectos apagados. La música y el narrador van aparte. */
   muted = localStorage.getItem(MUTE_KEY) === '1';
   /** Música de fondo durante la ronda. Encendida, salvo que la apagaran o hubieran silenciado el juego. */
   music = (localStorage.getItem(MUSIC_KEY) ?? (this.muted ? '0' : '1')) === '1';
-  /** Cómo estaba la música al silenciar todo. */
+  /** Narrador con voz. Encendido, salvo que lo apagaran o hubieran silenciado el juego. */
+  voice = (localStorage.getItem(VOICE_KEY) ?? (this.muted ? '0' : '1')) === '1';
+  /** El narrador está hablando: la música baja para que se entienda. */
+  ducked = false;
+  /** Cómo estaban la música y el narrador al silenciar todo. */
   private musicBefore = true;
+  private voiceBefore = true;
   private ctx?: AudioContext;
   private samples = new Map<Sample, AudioBuffer>();
   private kit = '';
@@ -52,13 +58,15 @@ export class SoundService {
   }
 
   /** Toca el sonido del tema; `rate` lo agudiza. Devuelve false si no está cargado. */
-  private sample(name: Sample, rate = 1): boolean {
+  private sample(name: Sample, rate = 1, volume = 1): boolean {
     const buffer = this.samples.get(name);
     if (!buffer) return false;
     const src = this.ctx!.createBufferSource();
     src.buffer = buffer;
     src.playbackRate.value = rate;
-    src.connect(this.ctx!.destination);
+    const amp = this.ctx!.createGain();
+    amp.gain.value = volume;
+    src.connect(amp).connect(this.ctx!.destination);
     src.start();
     return true;
   }
@@ -67,14 +75,21 @@ export class SoundService {
     return this.beatTimer !== undefined;
   }
 
-  /** Silencia todo (tecla M) o devuelve efectos y música como estaban. */
+  get silent(): boolean {
+    return this.muted && !this.music && !this.voice;
+  }
+
+  /** Silencia todo (tecla M) o devuelve efectos, música y narrador como estaban. */
   toggle(): void {
-    if (this.muted && !this.music) {
+    if (this.silent) {
       this.setMusic(this.musicBefore);
+      this.setVoice(this.voiceBefore);
       this.setEffects(true);
     } else {
       this.musicBefore = this.music;
+      this.voiceBefore = this.voice;
       this.setMusic(false);
+      this.setVoice(false);
       this.setEffects(false);
     }
   }
@@ -89,6 +104,12 @@ export class SoundService {
     this.music = on;
     localStorage.setItem(MUSIC_KEY, this.music ? '1' : '0');
     if (!this.music) this.stopMusic();
+  }
+
+  setVoice(on: boolean): void {
+    this.voice = on;
+    localStorage.setItem(VOICE_KEY, on ? '1' : '0');
+    if (!on) globalThis.speechSynthesis?.cancel(); // se calla a mitad de frase
   }
 
   /** Arranca la base rítmica (o cambia su tempo). No hace nada con la música apagada. */
@@ -116,14 +137,15 @@ export class SoundService {
       this.ctx ??= new AudioContext();
       if (this.ctx.state === 'suspended') void this.ctx.resume();
       const t = this.ctx.currentTime;
+      const volume = this.ducked ? .3 : 1;
       if (this.step % 2 === 0) {
-        if (!this.sample('beatA')) this.tone(140, t, .14, { gain: .3, slideTo: 45 });
-      } else if (!this.sample('beatB')) {
-        this.noise(t, .04, .05);
+        if (!this.sample('beatA', 1, volume)) this.tone(140, t, .14, { gain: .3 * volume, slideTo: 45 });
+      } else if (!this.sample('beatB', 1, volume)) {
+        this.noise(t, .04, .05 * volume);
       }
       if (this.step % 8 === 0) {
         const note = [110, 98, 131, 123][(this.step / 8) % 4];
-        if (!this.sample('bass', note / 110)) this.tone(note, t, .35, { type: 'triangle', gain: .12 });
+        if (!this.sample('bass', note / 110, volume)) this.tone(note, t, .35, { type: 'triangle', gain: .12 * volume });
       }
       this.step++;
     } catch {

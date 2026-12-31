@@ -55,8 +55,8 @@ Objetivo: implementar todo lo pendiente de la lluvia de ideas, cada punto con pr
 - [x] **B5. Música de fondo** — Opción en el sonido: base rítmica sintetizada durante la ronda que acelera en los últimos 10 s y se detiene en pausa o al terminar.
   - Unit: tempo según el tiempo restante; se apaga con silencio.
   - E2E: con la música activa se crean sonidos periódicos durante la ronda.
-- [x] **B6. Narrador con voz** — Opción: la voz del navegador (`speechSynthesis`, español) anuncia el turno, "¡quedan 10 segundos!" y al ganador.
-  - Unit: textos del narrador.
+- [x] **B6. Narrador con voz** — En Ajustes, encendido por defecto y aparte de los efectos: la voz del navegador (`speechSynthesis`, español) anuncia el turno, "¡quedan 10 segundos!" y al ganador. También dice cómo terminó el turno, el reto, la categoría de la ruleta, la vuelta y el modo nuevos, quién toma la punta y las palabras bomba. Nunca dice la palabra en juego ni cada acierto o pase. Prefiere voz venezolana, luego latina y luego española (las naturales primero); sin conexión usa las instaladas. La música baja mientras habla y pausar o silenciar lo calla.
+  - Unit: textos, elección de voz, esperas e interrupciones del narrador, y cada anuncio en la partida.
   - E2E: con un `speechSynthesis` falso se anuncian los textos esperados.
 
 ## Fase C — Comodidad
@@ -100,6 +100,6 @@ Objetivo: implementar todo lo pendiente de la lluvia de ideas, cada punto con pr
 - [x] **F2. TV con su control** — Flechas y OK en todas las pantallas; la ronda cabe en 960×540.
   - Unit: a dónde salta el foco.
   - E2E: partida completa solo con flechas y OK.
-- [x] **F3. Ajustes en un solo botón** — Música, efectos y tema salen de la barra a un panel. Música y efectos van aparte y vienen encendidos; `M` silencia todo.
+- [x] **F3. Ajustes en un solo botón** — Música, efectos, narrador y tema en un panel. Los tres sonidos van aparte y vienen encendidos; `M` silencia todo.
   - Unit: valores por defecto, interruptores separados y volver del silencio.
   - E2E: sin desbordes en cada pantalla, y uso con flechas en TV.

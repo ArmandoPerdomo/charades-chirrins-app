@@ -2,7 +2,26 @@ import { BEATS, musicTempo, SFX, SoundService } from './sound.service';
 import { fakeAsync, tick } from '@angular/core/testing';
 
 describe('SoundService', () => {
-  afterEach(() => { localStorage.removeItem('chirrins-muted'); localStorage.removeItem('chirrins-music'); });
+  afterEach(() => { localStorage.removeItem('chirrins-muted'); localStorage.removeItem('chirrins-music'); localStorage.removeItem('chirrins-voice'); });
+
+  it('narrador: encendido por defecto, aparte de los efectos, y M lo devuelve como estaba', () => {
+    const s = new SoundService();
+    expect(s.voice).toBeTrue();
+    s.setEffects(false);
+    expect(s.voice).toBeTrue();
+    s.toggle();
+    expect(s.silent).toBeTrue();
+    s.toggle();
+    expect(s.voice).toBeTrue();
+    s.setVoice(false);
+    s.toggle();
+    s.toggle();
+    expect(s.voice).toBeFalse();
+    expect(new SoundService().voice).toBeFalse();
+    localStorage.removeItem('chirrins-voice');
+    localStorage.setItem('chirrins-muted', '1');
+    expect(new SoundService().voice).toBeFalse(); // quien ya tenía el juego en silencio
+  });
 
   it('silenciar se recuerda entre visitas', () => {
     localStorage.removeItem('chirrins-muted');

@@ -16,7 +16,6 @@ export interface GameConfig {
   acting: ActingStyle;
   lightning: boolean;
   suddenDeath: boolean;
-  narrator: boolean;
 }
 
 export const DEFAULT_CONFIG: GameConfig = {
@@ -31,8 +30,7 @@ export const DEFAULT_CONFIG: GameConfig = {
   challenges: false,
   acting: 'mimeVoice',
   lightning: false,
-  suddenDeath: false,
-  narrator: false
+  suddenDeath: false
 };
 
 export const ROUND_OPTIONS = [30, 45, 60, 90];

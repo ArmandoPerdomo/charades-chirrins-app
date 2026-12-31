@@ -24,7 +24,7 @@ Cada dispositivo corre el juego completo y se controla a sí mismo.
 
 ## Ajustes
 
-El botón **Ajustes** reúne la música de fondo, los efectos de sonido (cada uno con su interruptor, encendidos por defecto) y el tema.
+El botón **Ajustes** reúne la música de fondo, los efectos de sonido, el narrador con voz (cada uno con su interruptor, encendidos por defecto) y el tema.
 
 ## Temas
 

@@ -37,6 +37,11 @@ const PLACE_MS = 2000;
 /** Lo que dura cada forma de responder que enseña el muñeco. */
 const DEMO_MS = 1800;
 
+/** Lo que espera el narrador (ms) para no hablar encima del sonido de cada momento. */
+const AFTER_TIME_UP = 1000;
+const AFTER_BOMB = 700;
+const AFTER_WIN = 2000;
+
 /** Nombres de equipo que se sugieren al registrar parejas. */
 const TEAM_NAMES = [
   'Los Chigüires', 'Las Cachapas Locas', 'Los Tequeños', 'Los Panas', 'Las Arepas Rellenas', 'Los Morrocoyes',
@@ -304,6 +309,15 @@ export class GameComponent implements DoCheck, OnInit, OnDestroy {
     }
     this.challengeIndex = pickChallenge([this.challengeIndex, this.previousChallenge], this.mode);
     this.challengeRevealed = false;
+    this.narrator.stop(); // que no siga diciendo el reto descartado
+  }
+
+  /** La ruleta de retos paró. */
+  challengeStopped() {
+    this.challengeRevealed = true;
+    if (this.challenge) {
+      this.narrator.add(NARRATION.challenge(this.challenge)); // tras el anuncio del turno, sin cortarlo
+    }
   }
 
   /** Si la palabra en pantalla la pasó el equipo anterior, su nombre. */
@@ -499,6 +513,7 @@ export class GameComponent implements DoCheck, OnInit, OnDestroy {
 
   /** Al parar la ruleta, se deja ver el resultado un momento y arranca. */
   categoryRolled() {
+    this.lines.push(NARRATION.category(this.categoryLabels[this.categoryRoll!]));
     setTimeout(() => {
       this.selectedCategory = this.categories[this.categoryRoll!];
       this.categoryRoll = null;
@@ -542,6 +557,10 @@ export class GameComponent implements DoCheck, OnInit, OnDestroy {
         return;
       }
       this.sound.play('start');
+      this.narrator.stop(); // que no tape la primera pista
+      if (this.isBomb) {
+        this.narrate(NARRATION.bomb(), AFTER_BOMB);
+      }
       this.turnStartedAt = Date.now();
       this.isCouplePlaying = true;
       this.startTimer();
@@ -580,6 +599,7 @@ export class GameComponent implements DoCheck, OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.narrator.stop();
     this.cancelPlacing();
     this.device.leaveGame();
   }
@@ -640,13 +660,19 @@ export class GameComponent implements DoCheck, OnInit, OnDestroy {
         this.endGame();
         return;
       }
+      const before = this.mode;
       this.lap++;
+      this.lines.push(NARRATION.lap(this.lap, this.config.laps));
+      if (this.mode !== before) {
+        this.lines.push(NARRATION.mode(this.mode.name));
+      }
       this.startingCouples = this.endingCouples;
       this.endingCouples = [];
     }
     if (this.config.categoryPerTurn) {
       this.hasSelectedCategory = false;
       this.selectedCategory = '';
+      this.narrate('', AFTER_TIME_UP);
     } else {
       this.nextCouple();
     }
@@ -680,6 +706,7 @@ export class GameComponent implements DoCheck, OnInit, OnDestroy {
         this.sound.play('timeUp');
         const hits = this.turnHits.length;
         this.turnEnd = '¡Tiempo!' + (this.duel ? '' : ` ${hits} ${hits === 1 ? 'acierto' : 'aciertos'}`);
+        this.lines.push(this.duel ? NARRATION.duelTimeUp() : NARRATION.timeUp(hits));
         this.endRound();
         this.afterRound();
       }
@@ -690,6 +717,7 @@ export class GameComponent implements DoCheck, OnInit, OnDestroy {
     if (this.isCouplePlaying && this.timerRunning) {
       this.device.watchTilt(null);
       this.sound.stopMusic();
+      this.narrator.stop();
       this.isPaused = true;
       this.timerRunning = false;
     }
@@ -772,6 +800,7 @@ export class GameComponent implements DoCheck, OnInit, OnDestroy {
     }
     if (note?.kind === 'lead') {
       this.sound.play('lead');
+      this.lines.push(NARRATION.lead());
     }
     this.dropWord();
     this.announceWord();
@@ -814,13 +843,15 @@ export class GameComponent implements DoCheck, OnInit, OnDestroy {
     this.announceWord();
   }
 
-  /** Avisa con sonido si la palabra nueva es bomba o heredada del equipo anterior. */
+  /** Avisa si la palabra nueva es bomba (también con voz) o heredada del equipo anterior. */
   private announceWord() {
     if (this.isBomb) {
       this.sound.play('bombAppear');
+      this.lines.push(NARRATION.bomb());
     } else if (this.stolenWordFrom) {
       this.sound.play('stolen');
     }
+    this.narrate('', AFTER_BOMB);
   }
 
   private dropWord() {
@@ -835,15 +866,20 @@ export class GameComponent implements DoCheck, OnInit, OnDestroy {
     this.isBomb = rollBomb(this.config);
   }
 
-  private narrate(text: string) {
-    if (this.config.narrator) {
-      this.narrator.say(text);
+  /** Frases que se dirán juntas con la próxima: sueltas, se interrumpirían una a otra. */
+  private lines: string[] = [];
+
+  private narrate(text: string, delay = 0) {
+    const all = [...this.lines, text].filter(Boolean).join(' ');
+    this.lines = [];
+    if (all) {
+      this.narrator.say(all, delay);
     }
   }
 
   private nextCouple() {
     this.currentCouple = this.startingCouples.shift() as Couple;
-    this.narrate((this.duel ? NARRATION.duel() + ' ' : '') + NARRATION.turn(this.currentCouple.name));
+    this.narrate((this.duel ? NARRATION.duel() + ' ' : '') + NARRATION.turn(this.currentCouple.name), this.turnEnd ? AFTER_TIME_UP : 0);
     this.streak = 0;
     this.passesUsed = 0;
     this.moment = null;
@@ -879,6 +915,8 @@ export class GameComponent implements DoCheck, OnInit, OnDestroy {
     this.cancelPlacing();
     this.pausedByTurn = false;
     this.sound.stopMusic();
+    this.narrator.stop();
+    this.lines = [];
     this.turnEnd = null;
     this.countdownSub?.unsubscribe();
     clearTimeout(this.countdownHide);
@@ -940,7 +978,7 @@ export class GameComponent implements DoCheck, OnInit, OnDestroy {
     this.endingCouples = ranked;
     this.winner = winner;
     this.hasATie = !winner;
-    this.narrate(winner ? NARRATION.winner(winner.name) : NARRATION.tie());
+    this.narrate(!winner ? NARRATION.tie() : this.duelWinTime !== null ? NARRATION.duelWinner(winner.name) : NARRATION.winner(winner.name, winner.score), AFTER_WIN);
     this.summary = { achievements: achievements(this.turns), impossible: impossibleWords(this.turns) };
     this.history = recordGame({
       date: new Date().toISOString(),

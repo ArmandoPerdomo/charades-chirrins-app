@@ -268,7 +268,7 @@ test('TV: partida completa solo con flechas y OK', async ({ page }) => {
 
   await page.keyboard.press('ArrowDown'); // primer foco: Empezar partida
   expect(await enfocado()).toMatch(/Empezar partida/);
-  await irA(/narrator|comeback/, 'Up', 'Down');
+  await irA(/challenges|comeback/, 'Up', 'Down');
   await irA(/comeback/, 'Down');
   await page.keyboard.press('Enter'); // OK enciende la regla
   await expect(page.locator('input[name=comeback]')).toBeChecked();
