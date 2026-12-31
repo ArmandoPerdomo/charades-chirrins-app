@@ -276,13 +276,14 @@ test('detalles de reglas: el panel de retos lista todos (acentos incluidos), se 
   await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
   await page.getByRole('button', { name: 'Siguiente: reglas' }).click();
 
-  await page.getByRole('button', { name: 'Ver los 24 retos' }).click();
+  await page.getByRole('button', { name: 'Ver los 29 retos' }).click();
   const panel = page.getByRole('dialog');
   await expect(panel).toBeVisible();
   await expect(panel.getByRole('heading', { name: 'Ruleta de retos' })).toBeVisible();
-  await expect(panel.locator('.info-list li')).toHaveCount(24);
+  await expect(panel.locator('.info-list li')).toHaveCount(29);
   await expect(panel.locator('.info-list li', { hasText: 'Con acento gringo' })).toContainText('con voz');
-  await expect(panel.locator('.info-list li', { hasText: 'Todo cantado' })).toContainText('con voz');
+  await expect(panel.locator('.info-list li', { hasText: 'Todo gritado' })).toContainText('con voz');
+  await expect(panel.locator('.info-list li', { hasText: 'De rodillas' })).toContainText('sin hablar');
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
   await expect(page.getByRole('checkbox', { name: /Ruleta de retos/ })).not.toBeChecked();

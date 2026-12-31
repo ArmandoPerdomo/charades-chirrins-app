@@ -1,5 +1,5 @@
 import {
-  activeRules, canPass, CHALLENGES, pickChallenge, RULE_INFO, baseSeconds, isLightning, duelWinners, comebackSeconds, DEFAULT_CONFIG, GameConfig, hitPoints, loadConfig, passPoints, rollBomb,
+  ACCENT_CHANCE, activeRules, canPass, CHALLENGES, pickChallenge, RULE_INFO, baseSeconds, isLightning, duelWinners, comebackSeconds, DEFAULT_CONFIG, GameConfig, hitPoints, loadConfig, passPoints, rollBomb,
   saveConfig
 } from './game-rules';
 import { ACTING_MODES, ActingMode } from './acting';
@@ -24,18 +24,44 @@ describe('Reglas de partida', () => {
     expect(loadConfig(fake)).toEqual(DEFAULT_CONFIG);
   });
 
-  it('ruleta de retos: nunca repite el reto anterior y respeta si se puede hablar', () => {
-    for (let previous = 0; previous < CHALLENGES.length; previous++) {
-      for (const r of [0, 0.5, 0.999]) expect(pickChallenge(previous, ACTING_MODES.mimeVoice, () => r)).not.toBe(previous);
+  /** Todos los retos que pueden salir en un modo. */
+  const pool = (mode: ActingMode) => {
+    const grid = Array.from({ length: 40 }, (_, i) => i / 40);
+    const picks = [0, 0.99].flatMap(group => grid.map(r => {
+      const values = [group, r];
+      return pickChallenge([], mode, () => values.shift()!);
+    }));
+    return [...new Set(picks)].map(i => CHALLENGES[i].text);
+  };
+
+  it('ruleta de retos: nunca repite los que se le piden evitar', () => {
+    for (const mode of Object.values(ACTING_MODES)) {
+      for (let a = 0; a < CHALLENGES.length; a++) {
+        const b = (a + 1) % CHALLENGES.length;
+        for (const r of [0, 0.5, 0.999]) expect([a, b]).not.toContain(pickChallenge([a, b], mode, () => r));
+      }
     }
-    expect(pickChallenge(null, ACTING_MODES.mimeVoice, () => 0)).toBe(0);
-    const sample = (m: ActingMode) => Array.from({ length: 60 }, (_, i) => CHALLENGES[pickChallenge(null, m, () => i / 60)]);
-    expect(sample(ACTING_MODES.mime).some(c => c.needs === 'speech')).toBeFalse();
-    expect(sample(ACTING_MODES.mime).some(c => c.needs === 'gestures')).toBeTrue();
-    expect(sample(ACTING_MODES.voice).some(c => c.needs === 'gestures')).toBeFalse();
-    expect(sample(ACTING_MODES.voice).some(c => c.needs === 'speech')).toBeTrue();
-    expect(sample(ACTING_MODES.voice).some(c => !c.needs)).toBeTrue(); // posturas: sirven siempre
     expect(activeRules(config({ challenges: true }))).toEqual(['Retos']);
+  });
+
+  it('ruleta de retos: en cada modo salen solo los que estorban de verdad', () => {
+    const styles = ['Como un robot', 'Como en telenovela'];
+    const dances = ['Bailando salsa', 'Bailando reggaetón', 'Bailando merengue', 'Bailando raspacanilla'];
+    const voice = [...CHALLENGES.filter(c => c.accent).map(c => c.text), 'Todo cantado', 'Todo gritado', 'Pasito, casi susurrando',
+      'Una sola palabra por pista', 'Como narrador de béisbol', 'Con voz de abuelita'];
+    const body = ['Solo con una mano', 'Sin usar las manos', 'En cámara lenta', 'Sin levantarte de la silla', 'De rodillas', 'En un solo pie'];
+    const sameSet = (mode: ActingMode, expected: string[]) => expect(pool(mode).sort()).withContext(mode.name).toEqual([...expected].sort());
+
+    sameSet(ACTING_MODES.mimeVoice, [...voice, ...styles, ...dances, 'Quien adivina cierra los ojos']);
+    sameSet(ACTING_MODES.voice, [...voice, ...styles]);
+    sameSet(ACTING_MODES.mimeSounds, [...body, ...styles, ...dances]);
+    sameSet(ACTING_MODES.mime, [...body, ...styles, ...dances]);
+  });
+
+  it('ruleta de retos: un acento sale una de cada tres veces', () => {
+    const steps = 300;
+    const accents = Array.from({ length: steps }, (_, i) => CHALLENGES[pickChallenge([], ACTING_MODES.voice, () => i / steps)]).filter(c => c.accent);
+    expect(accents.length).toBe(steps * ACCENT_CHANCE);
   });
 
 
@@ -54,10 +80,9 @@ describe('Reglas de partida', () => {
     expect(duelWinners(new Map<string, number | null>([['a', null], ['b', null]]))).toEqual(['a', 'b']);
   });
 
-  it('detalles de reglas: la ruleta lista todos los retos (marca los de voz) y los modos van vuelta por vuelta', () => {
+  it('detalles de reglas: la ruleta lista todos los retos (y cuándo sale cada uno) y los modos van vuelta por vuelta', () => {
     expect(RULE_INFO.challenges.items!.map(i => i.text)).toEqual(CHALLENGES.map(c => c.text));
-    expect(RULE_INFO.challenges.items!.filter(i => i.note === 'con voz').length).toBe(CHALLENGES.filter(c => c.needs === 'speech').length);
-    expect(RULE_INFO.challenges.items!.filter(i => i.note === 'con mímica').length).toBe(CHALLENGES.filter(c => c.needs === 'gestures').length);
+    expect(RULE_INFO.challenges.items!.map(i => i.note)).toEqual(CHALLENGES.map(c => c.when.note));
     expect(RULE_INFO.challenges.listTitle).toBe(`Los ${CHALLENGES.length} retos`);
     expect(RULE_INFO.acting.items!.map(i => i.text)).toEqual(['Mímica y voz', 'Solo voz', 'Mímica y sonidos', 'Solo mímica']);
     for (const info of Object.values(RULE_INFO)) expect(info.paragraphs.length).toBeGreaterThan(0);

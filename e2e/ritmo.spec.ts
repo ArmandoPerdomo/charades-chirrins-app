@@ -42,6 +42,28 @@ test.describe('A2 · ruleta de retos', () => {
     await expect(page.locator('.flag-challenge')).toHaveText(`Reto · ${reto}`);
   });
 
+  test('«Otro reto» vuelve a girar las veces que quieran, con el botón o con ←', async ({ page }) => {
+    await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
+    await empezar(page, 'animales', p => p.getByRole('checkbox', { name: /Ruleta de retos/ }).check());
+    const otro = page.getByRole('button', { name: 'Otro reto' });
+    const resultado = page.locator('.reel-result');
+    await expect(otro).toBeDisabled();
+    await page.clock.runFor(2600);
+
+    for (const girar of [() => otro.click(), () => page.keyboard.press('ArrowLeft'), () => otro.click()]) {
+      const antes = (await resultado.textContent())!.trim();
+      await girar();
+      await expect(otro).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'Comenzar' })).toBeDisabled();
+      await page.clock.runFor(2600);
+      await expect(resultado).not.toHaveText(antes);
+    }
+
+    const reto = (await resultado.textContent())!.trim();
+    await comenzar(page);
+    await expect(page.locator('.flag-challenge')).toHaveText(`Reto · ${reto}`);
+  });
+
   test('cambia de reto entre turnos', async ({ page }) => {
     await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
     await empezar(page, 'comida', p => p.getByRole('checkbox', { name: /Ruleta de retos/ }).check());

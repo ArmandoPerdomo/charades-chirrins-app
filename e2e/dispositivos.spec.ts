@@ -97,7 +97,7 @@ for (const tema of TEMAS) {
     await expect(page.getByRole('button', { name: /Comenzar|Continuar/ })).toBeInViewport({ ratio: 1 });
     // Comenzar queda fijo abajo: no debe tapar el resto de la ficha
     const tapa = () => page.evaluate(() => {
-      const b = document.querySelector('.ready > .btn-xl')!.getBoundingClientRect();
+      const b = document.querySelector('.ready-actions')!.getBoundingClientRect();
       return [...document.querySelectorAll('.ready-name, .ready-mode, .ready-meta')].filter(e => e.getBoundingClientRect().bottom > b.top + 1).map(e => e.className);
     });
     await expect.poll(tapa).toEqual([]);
@@ -333,10 +333,11 @@ for (const tema of ['nevera', 'domino', 'cinetico', 'navidad']) {
       return g.getBoundingClientRect().width > l.closest('.reel')!.clientWidth + 1;
     }).map(l => l.textContent));
     await expect.poll(cortados).toEqual([]); // la ruleta rebota al parar
+    await expect(page.getByRole('button', { name: 'Otro reto' })).toBeInViewport({ ratio: 1 });
     if (esTelefono()) await girar(page, 'horizontal');
     // Continuar siempre se alcanza y no tapa el reto
     const encima = () => page.evaluate(() => {
-      const b = document.querySelector('.ready > .btn-xl')!.getBoundingClientRect(), r = document.querySelector('.reel')!.getBoundingClientRect();
+      const b = document.querySelector('.ready-actions')!.getBoundingClientRect(), r = document.querySelector('.reel')!.getBoundingClientRect();
       return b.bottom > innerHeight + 1 || (b.top < r.bottom - 3 && b.bottom > r.top + 3);
     });
     await expect.poll(encima).toBe(false);
@@ -361,3 +362,22 @@ for (const tema of ['nevera', 'domino', 'cinetico', 'navidad']) {
     await sinDesborde(page);
   });
 }
+
+test('con el control del TV, ← gira otro reto y → comienza', async ({ page }) => {
+  test.skip(test.info().project.name !== 'tv', 'solo TV');
+  await registrar(page, PAREJAS);
+  await empezar(page, 'objetos', p => p.locator('input[name=challenges]').evaluate((e: HTMLInputElement) => e.click()));
+  const reto = page.locator('.reel-result');
+  await page.clock.runFor(4000);
+  for (let i = 0; i < 2; i++) {
+    const antes = (await reto.textContent())!.trim();
+    await page.getByRole('button', { name: 'Comenzar' }).focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByRole('button', { name: 'Comenzar' })).toBeDisabled();
+    await page.clock.runFor(4000);
+    await expect(reto).not.toHaveText(antes);
+  }
+  await page.keyboard.press('ArrowRight');
+  await page.clock.runFor(4000);
+  await expect(page.locator('.live')).toBeVisible();
+});

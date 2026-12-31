@@ -733,6 +733,25 @@ describe('GameComponent', () => {
       finish();
     }));
 
+    it('otro reto: vuelve a girar sin límite, bloquea Comenzar y no repite ni el actual ni el del turno anterior', fakeAsync(async () => {
+      game.config.challenges = true;
+      await startWith('A', 'B', 'C');
+      const first = game.challengeIndex;
+      game.respinChallenge(); // todavía gira: no cambia nada
+      expect(game.challengeIndex).toBe(first);
+      game.challengeRevealed = true;
+      playTurn(1);
+      for (let i = 0; i < 50; i++) {
+        const current = game.challengeIndex;
+        game.challengeRevealed = true;
+        game.handleKeyDown(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+        expect(game.challengeIndex).not.toBe(current);
+        expect(game.challengeIndex).not.toBe(first);
+        expect(game.canStartRound).toBeFalse();
+      }
+      finish();
+    }));
+
     it('cambia cada vuelta: cambia el modo con la vuelta y solo voz no trae retos de mímica', fakeAsync(async () => {
       game.config = { ...game.config, acting: 'perLap', challenges: true, laps: 4 };
       await startWith('A', 'B');
@@ -741,7 +760,7 @@ describe('GameComponent', () => {
       playTurn(0);
       expect(game.lap).toBe(2);
       expect(game.mode.name).toBe('Solo voz');
-      expect(CHALLENGES[game.challengeIndex!].needs).not.toBe('gestures');
+      expect(CHALLENGES[game.challengeIndex!].when.modes).toContain(game.mode);
       finish();
     }));
 

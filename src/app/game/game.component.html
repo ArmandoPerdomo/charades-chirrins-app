@@ -351,7 +351,12 @@
             <app-roulette [items]="challengeTexts" [result]="challengeIndex" (finished)="challengeRevealed = true"></app-roulette>
           </div>
         }
-        <button class="btn btn-primary btn-xl" [disabled]="!canStartRound" (click)="startRound()">{{ device.phone ? 'Continuar' : 'Comenzar' }}</button>
+        <div class="ready-actions">
+          <button class="btn btn-primary btn-xl" [disabled]="!canStartRound" (click)="startRound()">{{ device.phone ? 'Continuar' : 'Comenzar' }}</button>
+          @if (challengeIndex !== null) {
+            <button class="btn btn-ghost" [disabled]="!challengeRevealed || countdown !== null" (click)="respinChallenge()">Otro reto <kbd>←</kbd></button>
+          }
+        </div>
         @if (device.touch) {
           @if (!device.phone) {
             <p class="hint">Durante la ronda, toca el lado derecho si acertó y el izquierdo para pasar</p>

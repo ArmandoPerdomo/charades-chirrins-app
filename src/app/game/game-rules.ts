@@ -44,41 +44,55 @@ export const BOMB_CHANCE = 0.15;
 export const BOMB_HIT = 3;
 export const BOMB_PASS = -2;
 export const COMEBACK_SECONDS = 15;
-/**
- * Retos para la ruleta. `needs`: qué tiene que permitir el turno para poder cumplirlo
- * ('speech' = hablar, 'gestures' = gesticular). Sin `needs` (posturas y estilos) sirven siempre.
- */
-export const CHALLENGES: { text: string; needs?: 'speech' | 'gestures' }[] = [
-  { text: 'Solo con una mano', needs: 'gestures' },
-  { text: 'En cámara lenta', needs: 'gestures' },
-  { text: 'Sin levantarte de la silla' },
-  { text: 'Con acento maracucho', needs: 'speech' },
-  { text: 'Con acento gocho', needs: 'speech' },
-  { text: 'Con acento llanero', needs: 'speech' },
-  { text: 'Con acento margariteño', needs: 'speech' },
-  { text: 'Con acento guaro', needs: 'speech' },
-  { text: 'Con acento caraqueño sifrino', needs: 'speech' },
-  { text: 'Con acento francés', needs: 'speech' },
-  { text: 'Con acento portugués', needs: 'speech' },
-  { text: 'Con acento gringo', needs: 'speech' },
-  { text: 'Con acento italiano', needs: 'speech' },
-  { text: 'Todo cantado', needs: 'speech' },
-  { text: 'De rodillas' },
-  { text: 'Con los ojos cerrados' },
-  { text: 'Como un robot' },
-  { text: 'Susurrando', needs: 'speech' },
-  { text: 'Como narrador de béisbol', needs: 'speech' },
-  { text: 'Bailando todo el tiempo' },
-  { text: 'En un solo pie' },
-  { text: 'Con voz de abuelita', needs: 'speech' },
-  { text: 'Como en telenovela' },
-  { text: 'Sin mover los pies' }
+/** Cuándo se juega un reto: solo en los modos donde de verdad estorba. `note` es lo que dice el panel de retos. */
+const WHEN = {
+  always: { modes: [ACTING_MODES.mimeVoice, ACTING_MODES.voice, ACTING_MODES.mimeSounds, ACTING_MODES.mime], note: undefined },
+  speech: { modes: [ACTING_MODES.mimeVoice, ACTING_MODES.voice], note: 'con voz' },
+  gestures: { modes: [ACTING_MODES.mimeVoice, ACTING_MODES.mimeSounds, ACTING_MODES.mime], note: 'con mímica' },
+  // Si se puede hablar, estos se compensan hablando y no se notan
+  noSpeech: { modes: [ACTING_MODES.mimeSounds, ACTING_MODES.mime], note: 'sin hablar' },
+  // Sin voz sería imposible adivinar; sin gestos daría igual
+  speechAndGestures: { modes: [ACTING_MODES.mimeVoice], note: 'voz y mímica' }
+} satisfies Record<string, { modes: ActingMode[]; note?: string }>;
+
+export interface Challenge {
+  text: string;
+  when: { modes: ActingMode[]; note?: string };
+  accent?: boolean;
+}
+
+const accent = (name: string): Challenge => ({ text: `Con acento ${name}`, when: WHEN.speech, accent: true });
+
+/** Retos para la ruleta. Son para quien actúa, salvo que el texto diga otra cosa: quien actúa tiene que poder leer la pantalla. */
+export const CHALLENGES: Challenge[] = [
+  { text: 'Solo con una mano', when: WHEN.noSpeech },
+  { text: 'Sin usar las manos', when: WHEN.noSpeech },
+  { text: 'En cámara lenta', when: WHEN.noSpeech },
+  { text: 'Sin levantarte de la silla', when: WHEN.noSpeech },
+  { text: 'De rodillas', when: WHEN.noSpeech },
+  { text: 'En un solo pie', when: WHEN.noSpeech },
+  ...['maracucho', 'gocho', 'llanero', 'margariteño', 'guaro', 'caraqueño sifrino', 'francés', 'portugués', 'gringo', 'italiano'].map(accent),
+  { text: 'Todo cantado', when: WHEN.speech },
+  { text: 'Todo gritado', when: WHEN.speech },
+  { text: 'Pasito, casi susurrando', when: WHEN.speech },
+  { text: 'Una sola palabra por pista', when: WHEN.speech },
+  { text: 'Como narrador de béisbol', when: WHEN.speech },
+  { text: 'Con voz de abuelita', when: WHEN.speech },
+  { text: 'Quien adivina cierra los ojos', when: WHEN.speechAndGestures },
+  ...['salsa', 'reggaetón', 'merengue', 'raspacanilla'].map((dance): Challenge => ({ text: `Bailando ${dance}`, when: WHEN.gestures })),
+  { text: 'Como un robot', when: WHEN.always },
+  { text: 'Como en telenovela', when: WHEN.always }
 ];
 
-/** Elige un reto al azar que se pueda cumplir en este modo, distinto del anterior. Devuelve su índice en `CHALLENGES`. */
-export function pickChallenge(previous: number | null, mode: ActingMode = ACTING_MODES.mimeVoice, random: () => number = Math.random): number {
-  const ok = (c: (typeof CHALLENGES)[number]) => !c.needs || mode[c.needs];
-  const options = CHALLENGES.map((c, i) => i).filter(i => i !== previous && ok(CHALLENGES[i]));
+/** Con qué frecuencia sale un acento cuando se puede hablar. Son muchos: sin este tope saldrían más de la mitad de las veces. */
+export const ACCENT_CHANCE = 1 / 3;
+
+/** Elige un reto al azar que encaje con este modo, distinto de los de `avoid`. Devuelve su índice en `CHALLENGES`. */
+export function pickChallenge(avoid: (number | null)[], mode: ActingMode = ACTING_MODES.mimeVoice, random: () => number = Math.random): number {
+  const fits = CHALLENGES.map((_, i) => i).filter(i => !avoid.includes(i) && CHALLENGES[i].when.modes.includes(mode));
+  const accents = fits.filter(i => CHALLENGES[i].accent);
+  const wantsAccent = random() < ACCENT_CHANCE;
+  const options = accents.length && wantsAccent ? accents : fits.filter(i => !CHALLENGES[i].accent);
   return options[Math.floor(random() * options.length)];
 }
 
@@ -186,12 +200,13 @@ export const RULE_INFO: Record<RuleInfoKey, RuleInfo> = {
   challenges: {
     title: 'Ruleta de retos',
     paragraphs: [
-      'Antes de cada turno gira una ruleta y sale un reto para quien actúa. El reto dura todo el turno.',
+      'Antes de cada turno gira una ruleta y sale un reto, casi siempre para quien actúa. El reto dura todo el turno.',
       'No cambia el puntaje: solo lo hace más difícil y más cómico. El botón Comenzar se habilita cuando la ruleta se detiene.',
-      'Nunca sale el mismo reto dos turnos seguidos. Solo salen retos que se puedan cumplir: los de voz si se puede hablar y los de mímica si se puede gesticular.'
+      '¿No les gustó? Con «Otro reto» (o ← en el teclado o el clicker) la ruleta gira de nuevo, las veces que quieran.',
+      'Nunca sale el mismo reto dos turnos seguidos. Solo salen retos que de verdad compliquen el turno: los de voz si se puede hablar y los de postura cuando no se puede.'
     ],
     listTitle: `Los ${CHALLENGES.length} retos`,
-    items: CHALLENGES.map(c => ({ text: c.text, note: c.needs === 'speech' ? 'con voz' : c.needs === 'gestures' ? 'con mímica' : undefined }))
+    items: CHALLENGES.map(c => ({ text: c.text, note: c.when.note }))
   },
   acting: {
     title: 'Cómo se actúa',

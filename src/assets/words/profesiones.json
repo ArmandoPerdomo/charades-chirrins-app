@@ -111,7 +111,6 @@
   "Ciclista",
   "Atleta",
   "Árbitro",
-  "Entrenador deportivo",
   "Comentarista deportivo",
   "Vendedor",
   "Comerciante",
@@ -159,7 +158,6 @@
   "Cardiólogo",
   "Neurólogo",
   "Ginecólogo",
-  "Terapeuta del habla",
   "Trabajador social",
   "Bombero forestal",
   "Guardaparques",
@@ -214,12 +212,12 @@
   "Monja",
   "Santero",
   "Vendedor de café en la calle",
-  "Locutor de radio",
   "Narrador de béisbol",
   "Repostera",
   "Tatuador",
   "Profesor de baile",
-  "Chef de televisión",
   "Niñera",
-  "Electricista de la cuadra"
+  "Obrero",
+  "Bachaquero",
+  "Chichero"
 ]

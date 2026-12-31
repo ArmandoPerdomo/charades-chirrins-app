@@ -238,7 +238,8 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-are
     .race.race { columns: 1 !important; li { grid-template-columns: minmax(0, 8.5rem) 1fr 2rem !important; gap: .5rem; } }
     .ready .ready-name.ready-name { font-size: calc(clamp(2.4rem, 12vw, 3.4rem) * var(--ds)); }
     .ready-meta { margin-block: .3rem; }
-    .ready > .btn-xl { position: sticky; bottom: .7rem; z-index: 2; }
+    .ready-actions { position: sticky; bottom: .7rem; z-index: 2; }
+    .app .ready-actions { flex-wrap: nowrap; gap: .6rem; .btn { white-space: nowrap; } .btn-ghost { padding-inline: .8rem; background: var(--ink); } }
 
     .info-dialog { padding: 1.2rem; }
     .info-list { grid-template-columns: minmax(0, 1fr); }
@@ -293,7 +294,7 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-are
     .ready-rules { margin: 0; }
     .ready-lightning { margin: 0; font-size: 1.1rem; }
     .ready-challenge { margin: 0; gap: .1rem; app-roulette { font-size: calc(2.2rem * var(--ds)); } }
-    .ready > .btn-xl { position: sticky; bottom: .5rem; z-index: 2; }
+    .ready-actions { position: sticky; bottom: .5rem; z-index: 2; .btn-ghost { background: var(--ink); } }
     .hint { margin: 0; font-size: .95rem; kbd { font-size: .85em; } }
 
     .settings-dialog { .rules-head { margin-top: .4rem; margin-bottom: .6rem; } }

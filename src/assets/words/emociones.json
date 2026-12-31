@@ -1,7 +1,6 @@
 [
   "Felicidad",
   "Tristeza",
-  "Enojo",
   "Miedo",
   "Sorpresa",
   "Alegría",
@@ -72,5 +71,7 @@
   "Indignación",
   "Tentación",
   "Desamor",
-  "Morbo"
+  "Morbo",
+  "Arrechera",
+  "Estrés"
 ]
