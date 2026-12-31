@@ -2,7 +2,7 @@ import { BEATS, musicTempo, SFX, SoundService } from './sound.service';
 import { fakeAsync, tick } from '@angular/core/testing';
 
 describe('SoundService', () => {
-  afterEach(() => localStorage.removeItem('chirrins-muted'));
+  afterEach(() => { localStorage.removeItem('chirrins-muted'); localStorage.removeItem('chirrins-music'); });
 
   it('silenciar se recuerda entre visitas', () => {
     localStorage.removeItem('chirrins-muted');
@@ -74,15 +74,22 @@ describe('SoundService', () => {
       expect(musicTempo(1000)).toBe(150);
     });
 
-    it('apagada por defecto: playMusic no arranca nada', () => {
+    it('encendida por defecto, salvo para quien ya había silenciado el juego', () => {
+      expect(new SoundService().music).toBeTrue();
+      localStorage.setItem('chirrins-muted', '1');
+      expect(new SoundService().music).toBeFalse();
+    });
+
+    it('apagada: playMusic no arranca nada', () => {
       const s = new SoundService();
+      s.setMusic(false);
       s.playMusic(108);
       expect(s.musicPlaying).toBeFalse();
     });
 
     it('encendida: suena en bucle, cambia de tempo y se detiene; se recuerda', fakeAsync(() => {
       const s = new SoundService();
-      s.toggleMusic();
+      s.setMusic(true);
       expect(localStorage.getItem('chirrins-music')).toBe('1');
       s.playMusic(108);
       expect(s.musicPlaying).toBeTrue();
@@ -96,12 +103,25 @@ describe('SoundService', () => {
 
     it('silenciar el juego corta la música', () => {
       const s = new SoundService();
-      s.toggleMusic();
       s.playMusic(108);
       s.toggle();
       expect(s.musicPlaying).toBeFalse();
       s.playMusic(108);
       expect(s.musicPlaying).toBeFalse();
+      s.toggle();
+      expect([s.music, s.muted]).toEqual([true, false]);
+    });
+
+    it('música y efectos se apagan por separado; al quitar el silencio vuelven como estaban', () => {
+      const s = new SoundService();
+      s.setEffects(false);
+      s.playMusic(108);
+      expect(s.musicPlaying).toBeTrue();
+      s.setEffects(true);
+      s.setMusic(false);
+      s.toggle();
+      s.toggle();
+      expect([s.music, s.muted]).toEqual([false, false]);
     });
   });
 });

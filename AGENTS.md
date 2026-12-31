@@ -23,6 +23,9 @@ Esta es la única fuente de instrucciones: `CLAUDE.md` la importa y `.gemini/set
 | Un spec unitario | lo anterior más `--include=src/app/game/game-rules.spec.ts` |
 | E2E | `npm run e2e` |
 | Un e2e | `npx playwright test e2e/ritmo.spec.ts -g "solo voz"` |
+| Solo teléfono, tablet o TV | `npx playwright test --project=tv` (`movil`, `movil-chico`, `tablet`) |
+| Ventana emulada | `npm run ver -- tv` (con `npm start` corriendo) |
+| Abrirlo en un teléfono real | `npm run movil` (HTTPS en la red local; ocupa el puerto de `npm start`) |
 | Build | `npm run build` |
 | Todo, como antes de publicar | `npm run precheck` |
 
@@ -49,6 +52,8 @@ Esta es la única fuente de instrucciones: `CLAUDE.md` la importa y `.gemini/set
 | `src/app/game/game.component.*` | Toda la partida: pantallas, turnos, reloj y teclado |
 | `src/app/game/{game-rules,acting,team,summary,history}.ts` | Lógica pura: puntaje, modos, equipos, logros, historial |
 | `src/app/theme/` | Datos de los temas, servicio y piezas animadas |
+| `src/app/device/` | Teléfono y TV: control remoto, deslizar, inclinar, orientación y pantalla encendida |
+| `src/themes/pantallas.scss` | Ajustes por tamaño de pantalla, para todos los temas |
 | `src/themes/*.scss` | Colores, letras y animaciones, bajo `:root[data-theme='…']` |
 | `src/app/{words,sound,narrator}.service.ts` | Palabras, sonido y voz |
 | `src/assets/words/*.json` | Listas de palabras |
@@ -60,7 +65,8 @@ Esta es la única fuente de instrucciones: `CLAUDE.md` la importa y `.gemini/set
   se reciben como parámetro (`random = Math.random`, `storage = localStorage`) para poder probarlos.
 - Las reglas que cambian el puntaje o el ritmo son opcionales y vienen apagadas.
 - Lo guardado usa claves `chirrins-*`. Lo que ya guardó un jugador debe seguir cargando: tolera datos viejos o rotos.
-- Todo se lee de lejos (1920×1080) y se maneja con teclado o clicker.
+- Todo se lee de lejos (1920×1080) y se maneja con teclado, clicker, control remoto o dedo.
+- La ronda cabe sin desplazar en 667×315 (teléfono horizontal) y 960×540 (TV). `e2e/dispositivos.spec.ts` lo revisa.
 - Las animaciones que pasan sobre botones llevan `pointer-events: none`, o roban los clics.
 - El juego funciona sin conexión: los recursos nuevos van en `src/assets`, no en una URL externa.
 - En las e2e el reloj es falso: avanza con `page.clock.runFor(ms)`, nunca con esperas reales. Si lo congelas, tras
@@ -84,7 +90,7 @@ Esta es la única fuente de instrucciones: `CLAUDE.md` la importa y `.gemini/set
 3. Sus casos en `scene.component.ts` y `tally.component.ts`, y sus reacciones en `src/themes/reacciones.scss`.
 4. Letra nueva: en `src/index.html` y en la lista de `theme.service.ts`.
 5. Sonidos: función en `tools/sonidos.py` y `python tools/sonidos.py <id>`. No edites los mp3 a mano.
-6. Agrégalo a `TEMAS` en `e2e/temas.spec.ts` y en `e2e/sonidos-temas.spec.ts`.
+6. Agrégalo a `TEMAS` en `e2e/temas.spec.ts`, `e2e/sonidos-temas.spec.ts` y `e2e/dispositivos.spec.ts`.
 
 ## Antes de dar algo por terminado
 

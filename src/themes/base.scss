@@ -91,7 +91,7 @@ app-word-card { position: absolute; inset: 0; }
   .rules { padding-bottom: 0; }
 
   // Con marcador, la ficha de turno se compacta para caber entera en la TV
-  .ready:has(.race) {
+  .ready:has(.race, .ready-challenge, .ready-lightning) {
     gap: .55rem;
 
     .ready-name { font-size: calc(clamp(3.5rem, 8vw, 8rem) * var(--ds)); }
@@ -101,6 +101,8 @@ app-word-card { position: absolute; inset: 0; }
     .hint { margin-top: 0; }
     .race { margin-top: .3rem; padding-top: .5rem; }
   }
+  // Con la ruleta o un aviso, el nombre deja sitio para que Comenzar quede a la vista
+  .ready:has(.ready-challenge, .ready-lightning) .ready-name { font-size: calc(clamp(3rem, 5.5vw, 6.5rem) * var(--ds)); }
   .btn-hit { color: var(--hit-ink); }
 
   .pick-head { margin-bottom: 1.4rem; .display { margin-top: .2rem; } }
@@ -211,7 +213,7 @@ app-word-card { position: absolute; inset: 0; }
   @media (max-width: 700px) {
     .live-actions { grid-template-columns: 1fr 1fr; }
     app-tally, .live-time app-pips { display: none; }
-    .live-top { grid-template-columns: 1fr auto auto; }
+    @media (orientation: portrait) { .live-top { grid-template-columns: 1fr auto auto; } }
   }
 
   // ---------- Cuenta regresiva ----------
@@ -235,8 +237,10 @@ app-word-card { position: absolute; inset: 0; }
     &.is-go { font-size: u(16); }
   }
 
-  // ---------- Selector de tema ----------
-  .theme-dialog { width: min(94vw, 74rem); }
+  // ---------- Ajustes ----------
+  .settings-switches { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2.5rem; .toggle { padding: .7rem 0; } }
+  .live-settings { display: none; } // la barra ya lo tiene; sin barra, sale al pausar
+  .settings-dialog { width: min(94vw, 74rem); }
   .theme-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
 
   .theme-option {

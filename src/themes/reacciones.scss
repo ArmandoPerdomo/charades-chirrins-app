@@ -178,7 +178,7 @@ app-reaction { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
   .ready:has(.reel.is-done) .btn-xl { animation: g-listo .5s cubic-bezier(.3, 1.8, .5, 1); }
   .ready-bonus { animation: g-listo .6s .5s cubic-bezier(.3, 1.8, .5, 1) backwards; }
 
-  @media (max-width: 700px) {
+  @media (max-width: 700px) and (orientation: portrait) {
     .g-bomb, .g-blast { left: calc(50% - #{u(10)}); top: auto; bottom: 1rem; width: u(20); height: u(20); }
     .g-note, app-reaction:has(.g-bomb, .g-blast) .g-note { right: auto; left: 50%; top: 9rem; translate: -50% 0; }
   }

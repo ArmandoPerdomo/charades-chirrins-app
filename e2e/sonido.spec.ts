@@ -1,4 +1,4 @@
-import { expect, Page, test } from '@playwright/test';
+import { expect, Locator, Page, test } from '@playwright/test';
 import { comenzar, empezar, registrar, terminarTurno } from './helpers';
 
 /** Cuenta cada sonido sintetizado (osciladores y ruido) que crea la página, sin tocar el código del juego. */
@@ -17,7 +17,18 @@ test.beforeEach(async ({ page }) => {
 });
 
 const sonidos = (page: Page) => page.evaluate(() => (window as any).__sonidos as number);
-const boton = (page: Page) => page.locator('.sound-toggle:not(.music-toggle, .theme-toggle)');
+/** Abre los ajustes, hace algo con los interruptores y cierra. */
+async function ajustes(page: Page, accion: (musica: Locator, efectos: Locator) => Promise<unknown>) {
+  await page.getByRole('button', { name: 'Ajustes' }).first().click();
+  await accion(page.getByRole('checkbox', { name: /Música de fondo/ }), page.getByRole('checkbox', { name: /Efectos de sonido/ }));
+  await page.getByRole('button', { name: 'Listo' }).click();
+}
+
+const estado = async (page: Page) => {
+  let r = {};
+  await ajustes(page, async (musica, efectos) => { r = { musica: await musica.isChecked(), efectos: await efectos.isChecked() }; });
+  return r;
+};
 
 /** Espera a que la acción produzca sonido nuevo. */
 async function suena(page: Page, accion: () => Promise<unknown>) {
@@ -29,7 +40,7 @@ async function suena(page: Page, accion: () => Promise<unknown>) {
 test('la ronda suena: arranque, acierto, pase, tic-tac final y bocina', async ({ page }) => {
   await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
   await empezar(page, 'animales');
-  await expect(boton(page)).toHaveText(/Sonido activado/);
+  await ajustes(page, musica => musica.uncheck()); // que solo cuenten los efectos
 
   let segundos = 0;
   await suena(page, async () => ({ segundos } = await comenzar(page)));
@@ -42,9 +53,9 @@ test('la ronda suena: arranque, acierto, pase, tic-tac final y bocina', async ({
 
 test('silenciar apaga todos los sonidos y se recuerda al recargar', async ({ page }) => {
   await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
-  await boton(page).click();
-  await expect(boton(page)).toHaveText(/Sonido apagado/);
-  await expect(boton(page)).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('h1').click(); // fuera del campo, para que la M no se escriba
+  await page.keyboard.press('m');
+  expect(await estado(page)).toEqual({ musica: false, efectos: false });
 
   await empezar(page, 'comida');
   const antes = await sonidos(page);
@@ -55,9 +66,9 @@ test('silenciar apaga todos los sonidos y se recuerda al recargar', async ({ pag
   expect(await sonidos(page)).toBe(antes);
 
   await page.reload();
-  await expect(boton(page)).toHaveText(/Sonido apagado/);
+  expect(await estado(page)).toEqual({ musica: false, efectos: false });
   await suena(page, () => page.keyboard.press('m'));
-  await expect(boton(page)).toHaveText(/Sonido activado/);
+  expect(await estado(page)).toEqual({ musica: true, efectos: true });
 });
 
 test('la tecla M no silencia mientras se escribe un nombre', async ({ page }) => {
@@ -65,21 +76,15 @@ test('la tecla M no silencia mientras se escribe un nombre', async ({ page }) =>
   await page.getByLabel('Jugador 1').fill('');
   await page.getByLabel('Jugador 1').pressSequentially('Mmm');
   await expect(page.getByLabel('Jugador 1')).toHaveValue('Mmm');
-  await expect(boton(page)).toHaveText(/Sonido activado/);
+  expect(await estado(page)).toEqual({ musica: true, efectos: true });
 });
 
-test('B5 · con la música activada, la ronda tiene base rítmica; apagada, silencio entre acciones', async ({ page }) => {
+test('B5 · la música viene encendida, va aparte de los efectos y se detiene en pausa', async ({ page }) => {
   await registrar(page, [['Pedro', 'Ana'], ['Luis', 'Carla']]);
-  const musica = page.locator('.music-toggle');
-  await expect(musica).toHaveText(/Música apagada/);
+  expect(await estado(page)).toEqual({ musica: true, efectos: true });
+  await ajustes(page, (_, efectos) => efectos.uncheck());
   await empezar(page, 'animales');
   await comenzar(page);
-  const sinMusica = await sonidos(page);
-  await page.clock.runFor(5000);
-  expect(await sonidos(page)).toBe(sinMusica);
-
-  await musica.click();
-  await expect(musica).toHaveText(/Música activada/);
   const antes = await sonidos(page);
   await page.clock.runFor(5000);
   expect(await sonidos(page)).toBeGreaterThan(antes + 10);
@@ -88,6 +93,12 @@ test('B5 · con la música activada, la ronda tiene base rítmica; apagada, sile
   const enPausa = await sonidos(page);
   await page.clock.runFor(5000);
   expect(await sonidos(page)).toBe(enPausa);
+
+  await ajustes(page, musica => musica.uncheck());
+  await page.getByRole('button', { name: 'Reanudar' }).click();
+  const sinMusica = await sonidos(page);
+  await page.clock.runFor(5000);
+  expect(await sonidos(page)).toBe(sinMusica);
 });
 
 test('B6 · el narrador anuncia turno, últimos 10 s y ganador', async ({ page }) => {

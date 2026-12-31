@@ -5,14 +5,30 @@ Juego de charadas por parejas, pensado para jugarse en una laptop proyectada en 
 1. **Parejas:** se registran una a una (Jugador 1 & Jugador 2), con nombre de equipo opcional y sugerencias.
 2. **Reglas:** tiempo por ronda, vueltas, categoría fija o por turno, y reglas de puntaje opcionales
    (rachas, palabra bomba, robo, ventaja al último, límite o penalización de pases). Se recuerdan entre partidas.
-3. **Categoría** y a jugar: `C` acertó, `S` pasar, `M` activa o silencia el sonido.
+3. **Categoría** y a jugar: `C` acertó, `S` pasar, `M` silencia todo o lo devuelve.
 
 Con la regla de **robo**, las palabras que un equipo pasa le salen primero al siguiente equipo.
 Cada tema tiene sus propios efectos de sonido; `src/app/sound.service.ts` los toca y, si no cargan, los sintetiza.
 
+## Teléfono y TV
+
+Cada dispositivo corre el juego completo y se controla a sí mismo.
+
+- **Teléfono:** la configuración va en vertical u horizontal; la ronda, solo en horizontal (en vertical se pausa y pide girarlo).
+  Antes de cada turno, una animación enseña a ponerlo en la frente de quien adivina y a responder.
+  Se responde tocando media pantalla (derecha acertó, izquierda pasar), deslizando (arriba acertó, abajo pasar) o inclinando
+  la pantalla (al techo acertó, al piso pasar).
+  Inclinar se apaga en la ficha de turno y necesita HTTPS.
+- **TV:** con el control remoto, las flechas mueven el foco y OK elige. En la ronda: `→` acertó, `←` pasar, OK pausa.
+  Necesita un navegador con Chromium 105 o más (en Samsung, modelos de 2024 en adelante).
+
+## Ajustes
+
+El botón **Ajustes** reúne la música de fondo, los efectos de sonido (cada uno con su interruptor, encendidos por defecto) y el tema.
+
 ## Temas
 
-El botón **Cambiar tema** elige entre imanes en la nevera (por defecto), cartel de béisbol, dominó en el patio,
+**Ajustes** elige el tema entre imanes en la nevera (por defecto), cartel de béisbol, dominó en el patio,
 arte cinético y Navidad en Caracas. Se recuerda en el navegador; cambiarlo a mitad de ronda la pausa.
 
 - Datos de cada tema: `src/app/theme/themes.ts`. Colores, letras y animaciones: `src/themes/<tema>.scss`.
@@ -42,6 +58,16 @@ Cada worktree reserva su puerto (4215, 4225…) y lo usan `npm start` y las e2e.
 `git worktree add` o por un agente. Para quitar uno: detén su servidor y `git worktree remove <carpeta>`.
 
 Guía para agentes de IA (Claude, Codex, Antigravity, Gemini, Cursor…): [AGENTS.md](AGENTS.md).
+
+### Ver el juego en otro dispositivo
+
+```bash
+npm run ver -- movil    # ventana emulada: movil, movil-horizontal, tablet o tv (con npm start corriendo)
+npm run movil           # sirve por HTTPS en la red local, para abrirlo en un teléfono de la misma wifi
+```
+
+El certificado de `npm run movil` es propio: el teléfono avisa la primera vez y hay que aceptar. Usa el mismo puerto que
+`npm start`, así que corre uno a la vez.
 
 ## Pruebas
 

@@ -18,7 +18,7 @@ export function achievements(turns: TurnRecord[]): Achievement[] {
 
   const best = Math.max(0, ...turns.map(t => t.guessed.length));
   if (best > 0) {
-    out.push({ title: 'Turno de oro', teams: teamsWhere(turns, t => t.guessed.length === best), detail: `${best} aciertos en un turno` });
+    out.push({ title: 'Turno de oro', teams: teamsWhere(turns, t => t.guessed.length === best), detail: `${best} ${best === 1 ? 'acierto' : 'aciertos'} en un turno` });
   }
 
   const streak = Math.max(0, ...turns.map(t => t.bestStreak));

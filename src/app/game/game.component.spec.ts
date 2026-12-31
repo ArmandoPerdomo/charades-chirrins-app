@@ -1013,13 +1013,13 @@ describe('GameComponent', () => {
       await startWith('A', 'B');
       fixture.detectChanges();
       begin();
-      game.openThemes();
+      game.openSettings();
       expect(game.isPaused).toBeTrue();
       press('b');
       press('c');
       expect(game.isPaused).toBeTrue();
       expect(game.currentCouple!.score).toBe(0);
-      game.closeThemes();
+      game.closeSettings();
       press('b');
       expect(game.isPaused).toBeFalse();
       finish();

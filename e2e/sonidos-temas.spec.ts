@@ -59,12 +59,11 @@ for (const [id, nombre] of Object.entries(TEMAS)) {
     await expect.poll(() => page.evaluate(() => (window as any).__cargados)).toBe(SONIDOS.length);
 
     // Al elegirlo, el tema da una muestra
-    await page.getByRole('button', { name: 'Cambiar tema' }).click();
+    await page.getByRole('button', { name: 'Ajustes' }).click();
     await page.getByRole('radio', { name: new RegExp(nombre) }).check();
     await expect.poll(() => page.evaluate(() => (window as any).__suenan)).toContain(`assets/sounds/${id}/reveal.mp3`);
     await page.getByRole('button', { name: 'Listo' }).click();
 
-    await page.getByRole('button', { name: /Música/ }).click();
     await empezar(page, 'animales', async p => {
       await p.getByRole('radio', { name: '30 s', exact: true }).check();
       await p.getByRole('checkbox', { name: /Rachas/ }).check();

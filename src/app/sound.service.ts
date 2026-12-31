@@ -21,9 +21,12 @@ export function musicTempo(remainingMs: number): number {
  */
 @Injectable({ providedIn: 'root' })
 export class SoundService {
+  /** Efectos (y narrador) apagados. La música va aparte. */
   muted = localStorage.getItem(MUTE_KEY) === '1';
-  /** Música de fondo durante la ronda (opcional, apagada por defecto). */
-  music = localStorage.getItem(MUSIC_KEY) === '1';
+  /** Música de fondo durante la ronda. Encendida, salvo que la apagaran o hubieran silenciado el juego. */
+  music = (localStorage.getItem(MUSIC_KEY) ?? (this.muted ? '0' : '1')) === '1';
+  /** Cómo estaba la música al silenciar todo. */
+  private musicBefore = true;
   private ctx?: AudioContext;
   private samples = new Map<Sample, AudioBuffer>();
   private kit = '';
@@ -64,22 +67,33 @@ export class SoundService {
     return this.beatTimer !== undefined;
   }
 
+  /** Silencia todo (tecla M) o devuelve efectos y música como estaban. */
   toggle(): void {
-    this.muted = !this.muted;
-    localStorage.setItem(MUTE_KEY, this.muted ? '1' : '0');
-    if (this.muted) this.stopMusic();
-    this.play('hit');
+    if (this.muted && !this.music) {
+      this.setMusic(this.musicBefore);
+      this.setEffects(true);
+    } else {
+      this.musicBefore = this.music;
+      this.setMusic(false);
+      this.setEffects(false);
+    }
   }
 
-  toggleMusic(): void {
-    this.music = !this.music;
+  setEffects(on: boolean): void {
+    this.muted = !on;
+    localStorage.setItem(MUTE_KEY, on ? '0' : '1');
+    this.play('hit'); // muestra de que ya suenan
+  }
+
+  setMusic(on: boolean): void {
+    this.music = on;
     localStorage.setItem(MUSIC_KEY, this.music ? '1' : '0');
     if (!this.music) this.stopMusic();
   }
 
-  /** Arranca la base rítmica (o cambia su tempo). No hace nada con la música o el sonido apagados. */
+  /** Arranca la base rítmica (o cambia su tempo). No hace nada con la música apagada. */
   playMusic(bpm: number): void {
-    if (!this.music || this.muted) {
+    if (!this.music) {
       this.stopMusic();
       return;
     }
@@ -100,6 +114,7 @@ export class SoundService {
   private beat(): void {
     try {
       this.ctx ??= new AudioContext();
+      if (this.ctx.state === 'suspended') void this.ctx.resume();
       const t = this.ctx.currentTime;
       if (this.step % 2 === 0) {
         if (!this.sample('beatA')) this.tone(140, t, .14, { gain: .3, slideTo: 45 });

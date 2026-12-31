@@ -4,6 +4,8 @@
   "scripts": {
     "ng": "ng",
     "start": "node scripts/worktree.mjs serve",
+    "movil": "node scripts/worktree.mjs serve --host 0.0.0.0 --ssl",
+    "ver": "node scripts/ver.mjs",
     "port": "node scripts/worktree.mjs port",
     "wt:new": "node scripts/worktree.mjs new",
     "wt:list": "node scripts/worktree.mjs list",

@@ -122,7 +122,7 @@ test('pases limitados: máximo 3 por turno y se reinician con la siguiente parej
   await expect(pasar).toContainText('3 restantes');
   for (const quedan of [2, 1, 0]) {
     await page.keyboard.press('s');
-    await expect(pasar).toContainText(`${quedan} restantes`);
+    await expect(pasar).toContainText(`${quedan} restante`);
   }
   await expect(pasar).toBeDisabled();
   const palabra = await texto(page, '.live-word');

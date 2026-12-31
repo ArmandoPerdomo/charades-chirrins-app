@@ -20,6 +20,15 @@ export default defineConfig({
     viewport: { width: 1920, height: 1080 },
     trace: 'retain-on-failure'
   },
+  // Las partidas de siempre van en el TV con laptop; dispositivos.spec.ts, en cada pantalla
+  projects: [
+    { name: 'escritorio', testIgnore: 'dispositivos.spec.ts' },
+    { name: 'movil', testMatch: 'dispositivos.spec.ts', use: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } },
+    { name: 'movil-chico', testMatch: 'dispositivos.spec.ts', use: { viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } },
+    { name: 'tablet', testMatch: 'dispositivos.spec.ts', use: { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true } },
+    // Android TV y Fire TV dan 960×540 px de CSS aunque el panel sea 1080p o 4K
+    { name: 'tv', testMatch: 'dispositivos.spec.ts', use: { viewport: { width: 960, height: 540 }, deviceScaleFactor: 2 } }
+  ],
   webServer: {
     command: `npx ng serve --port ${port}`,
     url: `http://localhost:${port}`,

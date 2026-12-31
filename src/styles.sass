@@ -7,6 +7,7 @@
 @use 'themes/cinetico'
 @use 'themes/navidad'
 @use 'themes/reacciones'
+@use 'themes/pantallas'
 
 :root
   --body: 'Atkinson Hyperlegible', system-ui, sans-serif
@@ -29,7 +30,7 @@ body
   font-family: var(--body)
   line-height: 1.4
   -webkit-font-smoothing: antialiased
-  overflow-x: hidden
+  overflow-x: clip // con hidden, body sería el que desplaza y position: sticky no funcionaría
 
 button,
 input
@@ -41,7 +42,7 @@ input
   color: var(--accent-ink)
 
 :focus-visible
-  outline: 2px solid var(--accent)
+  outline: 4px solid var(--accent)
   outline-offset: 3px
 
 @media (prefers-reduced-motion: reduce)

@@ -1,4 +1,4 @@
-import {Component, ElementRef, HostListener, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
+import {Component, ElementRef, DoCheck, HostListener, inject, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {CommonModule} from "@angular/common";
 import {WordsService} from "../words.service";
 import {musicTempo, SoundService} from "../sound.service";
@@ -9,6 +9,9 @@ import {ReactionComponent} from "../theme/reaction.component";
 import {PipsComponent} from "../theme/pips.component";
 import {SceneComponent} from "../theme/scene.component";
 import {TallyComponent} from "../theme/tally.component";
+import {Answer, ARROWS, swipeAnswer} from "../device/controls";
+import {DeviceService} from "../device/device.service";
+import {focused, keepsArrow, moveFocus} from "../device/focus";
 import {THEMES} from "../theme/themes";
 import {ThemeService} from "../theme/theme.service";
 import {WordCardComponent} from "../theme/word-card.component";
@@ -29,6 +32,11 @@ import {
 
 type Couple = { id: string; name: string; members?: string; score: number; color: string; };
 
+/** Lo que tarda la animación de colocar el teléfono en llegar a la frente. */
+const PLACE_MS = 2000;
+/** Lo que dura cada forma de responder que enseña el muñeco. */
+const DEMO_MS = 1800;
+
 /** Nombres de equipo que se sugieren al registrar parejas. */
 const TEAM_NAMES = [
   'Los Chigüires', 'Las Cachapas Locas', 'Los Tequeños', 'Los Panas', 'Las Arepas Rellenas', 'Los Morrocoyes',
@@ -47,7 +55,7 @@ const TEAM_NAMES = [
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, FormsModule, ReactiveFormsModule, RouletteComponent, PipsComponent, ReactionComponent, SceneComponent, TallyComponent, WordCardComponent]
 })
-export class GameComponent implements OnInit {
+export class GameComponent implements DoCheck, OnInit, OnDestroy {
   /**
    * Couples pending to participate
    * */
@@ -97,8 +105,20 @@ export class GameComponent implements OnInit {
   /** Panel «Detalles» de una regla (null = cerrado). */
   info: RuleInfo | null = null;
   @ViewChild('infoDialog') infoDialog?: ElementRef<HTMLDialogElement>;
-  @ViewChild('themeDialog') themeDialog?: ElementRef<HTMLDialogElement>;
+  @ViewChild('settingsDialog') settingsDialog?: ElementRef<HTMLDialogElement>;
   readonly THEMES = THEMES;
+  readonly device = inject(DeviceService);
+  /**
+   * Teléfono: paso que enseña el muñeco antes de la cuenta (null = cerrado). 0 = colocarlo en la frente;
+   * desde 1 sale «Empezar» y se turnan las formas de responder: tocar derecha, tocar izquierda, inclinar arriba, inclinar abajo.
+   */
+  placeStep: number | null = null;
+  private placeSub?: Subscription;
+  /** Pausa puesta por girar el teléfono: se quita sola al volver a la horizontal. */
+  private pausedByTurn = false;
+  /** El último toque ya respondió deslizando: que al levantar el dedo no cuente también como toque. */
+  swiped = false;
+  swipeStart: { x: number; y: number } | null = null;
   /** Partículas que saltan en cada acierto. */
   readonly BURST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   /** Último acierto o pase del turno y puntos de cada acierto: alimentan las animaciones del tema. */
@@ -153,10 +173,15 @@ export class GameComponent implements OnInit {
 
   @HostListener('window:keydown', ['$event'])
   handleKeyDown(event: KeyboardEvent): void {
-    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
-      return;
-    }
-    if (this.themeDialog?.nativeElement.open) {
+    const arrow = ARROWS[event.key];
+    const inField = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
+    if (inField || document.querySelector('dialog[open]')) {
+      if (arrow && !keepsArrow(event.target, arrow)) {
+        event.preventDefault();
+        moveFocus(arrow);
+      } else if (event.key === 'Enter' && event.target instanceof HTMLInputElement && /radio|checkbox/.test(event.target.type)) {
+        event.target.click(); // el OK del control remoto llega como Enter, que en estos campos no hace nada
+      }
       return;
     }
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
@@ -171,14 +196,24 @@ export class GameComponent implements OnInit {
     if (next || back || pause) {
       event.preventDefault();
     }
+    const current = focused();
+    const enter = key === 'Enter' && !current; // con un botón enfocado, Enter es suyo
+    // Las flechas mueven el foco, salvo cuando son el clicker: en la ronda, o al comenzar si no se está en otro botón
+    const clicker = this.isCouplePlaying ? !this.isPaused
+      : !!this.countdown || (key === 'ArrowRight' && this.isReadyScreen && (!current || current.matches('.ready .btn-xl')));
+    if (arrow && !clicker) {
+      event.preventDefault();
+      moveFocus(arrow);
+      return;
+    }
     if (this.isReadyScreen) {
-      if (next && this.canStartRound) this.startRound();
+      if ((next || enter) && this.canStartRound) this.startRound();
       return;
     }
     if (!this.isCouplePlaying) {
       return;
     }
-    if (pause) {
+    if (pause || enter) {
       this.isPaused ? this.resumeGame() : this.pauseGame();
     } else if (this.isPaused) {
       return;
@@ -209,18 +244,18 @@ export class GameComponent implements OnInit {
     if (event.target === this.infoDialog?.nativeElement) this.closeInfo();
   }
 
-  /** Elegir tema a mitad de ronda la pausa, para no perder tiempo. */
-  openThemes() {
+  /** Abrir los ajustes a mitad de ronda la pausa, para no perder tiempo. */
+  openSettings() {
     this.pauseGame();
-    this.themeDialog?.nativeElement.showModal();
+    this.settingsDialog?.nativeElement.showModal();
   }
 
-  closeThemes() {
-    this.themeDialog?.nativeElement.close();
+  closeSettings() {
+    this.settingsDialog?.nativeElement.close();
   }
 
-  onThemesBackdrop(event: MouseEvent) {
-    if (event.target === this.themeDialog?.nativeElement) this.closeThemes();
+  onSettingsBackdrop(event: MouseEvent) {
+    if (event.target === this.settingsDialog?.nativeElement) this.closeSettings();
   }
 
   /** Tiempo que queda del turno, de 0 a 1 (1 fuera de la ronda). */
@@ -469,11 +504,22 @@ export class GameComponent implements OnInit {
     });
   }
 
-  /** Cuenta 3-2-1-¡YA! y luego arranca la ronda. */
+  /** Cuenta 3-2-1-¡YA! y luego arranca la ronda. En un teléfono, antes enseña cómo colocarlo. */
   startRound() {
     if (this.countdown || this.isCouplePlaying) {
       return;
     }
+    if (this.placeStep !== null && (!this.placeStep || this.device.phonePortrait)) {
+      return;
+    }
+    this.device.enterRound();
+    if (this.device.phone && !this.placeStep) {
+      const demos = this.device.canTilt && this.device.tilt ? 4 : 2;
+      this.placeStep = 0;
+      this.placeSub = timer(PLACE_MS, DEMO_MS).subscribe(n => this.placeStep = 1 + n % demos);
+      return;
+    }
+    this.cancelPlacing();
     clearTimeout(this.countdownHide);
     this.turnEnd = null;
     this.countdown = COUNTDOWN_SECONDS;
@@ -487,11 +533,71 @@ export class GameComponent implements OnInit {
       this.turnStartedAt = Date.now();
       this.isCouplePlaying = true;
       this.startTimer();
+      this.onResize(); // pudo girarse durante la cuenta
       this.countdownHide = setTimeout(() => this.countdown = null, 600);
     });
   }
 
+  cancelPlacing() {
+    this.placeSub?.unsubscribe();
+    this.placeStep = null;
+  }
+
+  /** El teléfono se giró: en vertical la ronda se pausa y en horizontal sigue. */
+  @HostListener('window:resize')
+  onResize() {
+    if (this.device.phonePortrait) {
+      if (this.isCouplePlaying && this.timerRunning) {
+        this.pauseGame();
+        this.pausedByTurn = true;
+      }
+    } else if (this.pausedByTurn) {
+      this.resumeGame();
+    }
+  }
+
+  private screen = '';
+
+  /** Cada pantalla empieza arriba: en un teléfono la anterior pudo quedar desplazada. */
+  ngDoCheck() {
+    const screen = [this.showFame, this.showConfig, this.gameStarted, this.hasSelectedCategory, this.isCouplePlaying, this.roundEnded].join();
+    if (this.screen && screen !== this.screen) {
+      window.scrollTo(0, 0);
+    }
+    this.screen = screen;
+  }
+
+  ngOnDestroy() {
+    this.cancelPlacing();
+    this.device.leaveGame();
+  }
+
+  /** Respuesta sin botones: deslizar el dedo o inclinar el teléfono. */
+  private answer(answer: Answer | null) {
+    if (answer && this.isCouplePlaying && !this.isPaused) {
+      navigator.vibrate?.(40); // se siente que respondió, sin mirar la pantalla
+      answer === 'hit' ? this.correctWord() : this.passWord();
+    }
+  }
+
+  swipeFrom(event: PointerEvent) {
+    this.swiped = false;
+    this.swipeStart = event.pointerType === 'touch' ? { x: event.clientX, y: event.clientY } : null;
+  }
+
+  /** Responde apenas el recorrido alcanza, sin esperar a que levante el dedo. Un gesto, una respuesta. */
+  swipeMove(event: PointerEvent) {
+    const answer = this.swipeStart && swipeAnswer(event.clientX - this.swipeStart.x, event.clientY - this.swipeStart.y);
+    if (answer) {
+      this.swipeStart = null;
+      this.swiped = true;
+      this.answer(answer);
+    }
+  }
+
   endRound() {
+    this.device.watchTilt(null);
+    this.pausedByTurn = false;
     this.sound.stopMusic();
     this.timerRunning = false;
     this.isCouplePlaying = false;
@@ -538,6 +644,9 @@ export class GameComponent implements OnInit {
     const startTime = this.isPaused ? this.pausedTimeRemaining / 1000 : this.turnSeconds;
     this.timerRunning = true;
     this.isPaused = false;
+    this.pausedByTurn = false;
+    focused()?.blur(); // que el OK del control remoto pause, y no repita el último botón
+    this.device.watchTilt(a => this.answer(a));
     this.timer$ = timer(0, 1000).pipe(
       map(n => (startTime - n) * 1000),
       takeWhile(n => n >= 0),
@@ -567,6 +676,7 @@ export class GameComponent implements OnInit {
 
   pauseGame() {
     if (this.isCouplePlaying && this.timerRunning) {
+      this.device.watchTilt(null);
       this.sound.stopMusic();
       this.isPaused = true;
       this.timerRunning = false;
@@ -752,6 +862,9 @@ export class GameComponent implements OnInit {
   }
 
   private clearTurnState() {
+    this.device.leaveGame();
+    this.cancelPlacing();
+    this.pausedByTurn = false;
     this.sound.stopMusic();
     this.turnEnd = null;
     this.countdownSub?.unsubscribe();
@@ -809,6 +922,7 @@ export class GameComponent implements OnInit {
 
   private showResults(ranked: Couple[], winner: Couple | null) {
     this.roundEnded = true;
+    this.device.leaveGame();
     this.isCouplePlaying = false;
     this.endingCouples = ranked;
     this.winner = winner;

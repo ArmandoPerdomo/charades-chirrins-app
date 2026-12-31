@@ -88,3 +88,15 @@ Objetivo: implementar todo lo pendiente de la lluvia de ideas, cada punto con pr
 - [x] **E2. Cómo se actúa** — Una opción con Mímica y voz (por defecto), Solo voz, Solo mímica y Cambia cada vuelta (reemplaza «Modos por vuelta»: mímica y voz → solo voz → mímica y sonidos → solo mímica). Las categorías que no encajan se deshabilitan con su motivo (capitales y famosos sin palabras; partes del cuerpo con gestos) y salen de Ligadito y de la ruleta; los retos se clasifican en voz, mímica o cualquiera y solo sale uno que se pueda cumplir.
   - Unit: modos por vuelta, motivos de bloqueo, exclusiones de Ligadito, retos según el modo, migración de «Modos por vuelta».
   - E2E: cambia cada vuelta en 3 vueltas; deshabilitadas por defecto, en solo mímica y ninguna en solo voz.
+
+## Fase F · Teléfono y TV
+
+- [x] **F1. Teléfono** — Configuración en cualquier orientación; ronda solo en horizontal. «Continuar» pone pantalla completa y enseña en dos pasos a colocarlo en la frente y a responder; a los 2 s sale «Empezar» y ahí corre el 3-2-1. Tocar media pantalla: derecha acertó, izquierda pasar. Deslizar o inclinar: arriba acertó, abajo pasar. Inclinar viene encendido y se apaga en la ficha de turno.
+  - Unit: gestos, postura de reposo y levantar el teléfono de la mesa sin responder.
+  - E2E: colocar el teléfono, tocar cada mitad, girar pausa y reanuda, deslizar, inclinar, y que todo quepa en los cinco temas.
+- [x] **F2. TV con su control** — Flechas y OK en todas las pantallas; la ronda cabe en 960×540.
+  - Unit: a dónde salta el foco.
+  - E2E: partida completa solo con flechas y OK.
+- [x] **F3. Ajustes en un solo botón** — Música, efectos y tema salen de la barra a un panel. Música y efectos van aparte y vienen encendidos; `M` silencia todo.
+  - Unit: valores por defecto, interruptores separados y volver del silencio.
+  - E2E: sin desbordes en cada pantalla, y uso con flechas en TV.

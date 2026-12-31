@@ -63,7 +63,7 @@ const TEMAS: Caso[] = [
 ];
 
 async function elegirTema(page: Page, nombre: string) {
-  await page.getByRole('button', { name: 'Cambiar tema' }).click();
+  await page.getByRole('button', { name: 'Ajustes' }).click();
   await page.getByRole('radio', { name: new RegExp(nombre) }).check();
   await page.getByRole('button', { name: 'Listo' }).click();
 }
@@ -119,7 +119,7 @@ test.describe('selector de tema', () => {
       }));
       await page.reload();
       expect(await temaActivo(page)).toBe(id);
-      await page.getByRole('button', { name: 'Cambiar tema' }).click();
+      await page.getByRole('button', { name: 'Ajustes' }).click();
       await expect(page.getByRole('radio', { name: new RegExp(nombre) })).toBeChecked();
       await page.getByRole('button', { name: 'Listo' }).click();
     }

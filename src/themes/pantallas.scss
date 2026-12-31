@@ -1,0 +1,362 @@
+// Ajustes por dispositivo: teléfonos (dedo, vertical y horizontal) y TV, que suele medir 960×540 px de CSS.
+// Va al final de styles.sass: a igual especificidad, gana a los temas.
+
+body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+.turn-phone {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-content: safe center;
+  justify-items: center;
+  gap: 1.2rem;
+  padding: 1rem 2rem;
+  text-align: center;
+  background: var(--ink);
+}
+
+.turn-phone-icon {
+  width: 4rem;
+  height: 7rem;
+  border: .35rem solid var(--accent);
+  border-radius: .8rem;
+  animation: girar-telefono 2.4s ease-in-out infinite;
+}
+
+// Cómo jugar con el teléfono. El dibujo en reposo es la postura final: así queda sin animaciones.
+.place { gap: .8rem 2.5rem; overflow-y: auto; }
+.place-text { display: grid; gap: .9rem; max-width: 25rem; text-align: left; }
+.place-steps {
+  display: grid;
+  gap: .9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: paso;
+
+  li { position: relative; display: grid; gap: .25rem; padding-left: 2.8rem; counter-increment: paso; opacity: .45; transition: opacity .3s; }
+  li.is-on { opacity: 1; }
+  li::before {
+    content: counter(paso);
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 2px solid;
+    border-radius: 50%;
+    font-weight: 700;
+  }
+  li.is-on::before { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  li > b { font-family: var(--display); font-size: 1.35rem; font-weight: 400; line-height: 1.2; padding-top: .15rem; }
+  small { font-size: 1rem; }
+}
+.place-way { padding: .3rem .7rem; border-left: 3px solid var(--mark); transition: background .3s; &.is-on { background: var(--ink-2); } }
+.place-hit { --mark: var(--hit); }
+.place-pass { --mark: var(--miss); }
+.place-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; min-height: 4rem; p { margin: 0; } }
+.place-art {
+  width: min(64vw, 17rem);
+  overflow: visible;
+  .p-body { fill: var(--accent); }
+  .p-skin, .p-hand { fill: #c98d5e; }
+  .p-hand { stroke: #a86f43; stroke-width: 2; }
+  .p-hair { fill: #2b1a12; }
+  .p-smile { fill: none; stroke: #2b1a12; stroke-width: 5; stroke-linecap: round; }
+  .p-phone { fill: #161616; stroke: #fff; stroke-width: 3; }
+  .p-screen { fill: #fff; }
+  text { font: 700 25px var(--display); fill: #161616; }
+  .p-side, .p-badge, .p-arrow { opacity: 0; }
+  .p-side-hit, .p-badge-hit circle { fill: #2f9a5f; }
+  .p-side-pass, .p-badge-pass circle { fill: #cf4a38; }
+  .p-badge path { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  .p-arrow { fill: none; stroke: var(--bone); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+  .p-move, .p-turn { transform-origin: 120px 66px; }
+  .p-face { --sube: -7px; --baja: 9px; transform-origin: 120px 112px; }
+}
+.demo-0 {
+  .p-move { animation: subir-telefono 2s ease-in-out; }
+  .p-turn { animation: acostar-telefono 2s ease-in-out; }
+  .p-hand { animation: tomar-telefono 2s ease-in-out; }
+}
+:is(.demo-1, .demo-3) .p-badge-hit, :is(.demo-2, .demo-4) .p-badge-pass, .demo-3 .p-arrow-up, .demo-4 .p-arrow-down { opacity: 1; animation: salir-marca .25s .4s backwards; }
+.demo-1 .p-side-hit, .demo-2 .p-side-pass { opacity: .55; animation: salir-marca .25s .4s backwards; }
+.demo-1 .p-hand-hit { animation: tocar-derecha 1.8s ease-in-out; }
+.demo-2 .p-hand-pass { animation: tocar-izquierda 1.8s ease-in-out; }
+.demo-3 :is(.p-move, .p-face) { animation: mirar-arriba 1.8s ease-in-out; }
+.demo-4 :is(.p-move, .p-face) { animation: mirar-abajo 1.8s ease-in-out; }
+
+@media (orientation: landscape) {
+  .place { grid-auto-flow: column; align-items: center; }
+  .place-art { width: auto; height: min(74vh, 20rem); }
+}
+
+@keyframes acostar-telefono { 0%, 20% { transform: rotate(-90deg); } 52%, 100% { transform: none; } }
+@keyframes subir-telefono { 0%, 56% { transform: translateY(100px); } 94%, 100% { transform: none; } }
+@keyframes tomar-telefono { 0%, 44% { opacity: 0; } 60%, 100% { opacity: 1; } }
+@keyframes salir-marca { from { opacity: 0; } }
+@keyframes tocar-derecha { 0%, 75%, 100% { transform: none; } 28%, 50% { transform: translate(-32px, 0); } }
+@keyframes tocar-izquierda { 0%, 75%, 100% { transform: none; } 28%, 50% { transform: translate(32px, 0); } }
+@keyframes mirar-arriba { 0%, 85%, 100% { transform: none; } 32%, 60% { transform: translateY(var(--sube, -24px)) scaleY(.68); } }
+@keyframes mirar-abajo { 0%, 85%, 100% { transform: none; } 32%, 60% { transform: translateY(var(--baja, 28px)) scaleY(.68); } }
+@keyframes toque-a { 0% { opacity: .28; } }
+@keyframes toque-b { 0% { opacity: .28; } }
+
+@keyframes girar-telefono { 0%, 25% { rotate: 0deg; } 60%, 100% { rotate: 90deg; } }
+
+:root[data-theme] {
+  .app { min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+
+  .tilt-toggle { max-width: 26rem; border: 0; text-align: left; }
+
+  // ---------- Dedo ----------
+  @media (pointer: coarse) {
+    .btn kbd { display: none; }
+    .roster-item .link { opacity: 1; } // no hay hover que los muestre
+    :is(.btn, .link, .chip, .settings-toggle) { min-height: 44px; }
+    .link { min-width: 44px; }
+    .seg span { min-height: 44px; }
+    .info-btn::after { content: ''; position: absolute; inset: -.8rem -.5rem; }
+    .live { touch-action: none; user-select: none; } // deslizar responde, no desplaza la página
+  }
+
+  // ---------- Ronda con el dedo: media pantalla acierta y media pasa ----------
+  // Los propios botones se estiran, invisibles, por debajo de la palabra. Solo se ve su marca y un destello al responder.
+  @media (pointer: coarse) {
+    .live-door { padding: .8rem .8rem 0; background: var(--ink); border-radius: var(--radius); }
+    .live-panel { z-index: 1; pointer-events: none; }
+    .live-actions { min-height: 4.5rem; pointer-events: none; }
+    app-tally { grid-column: 2; z-index: 1; }
+
+    .live-actions .btn:is(.btn-hit, .btn-pass) {
+      --mark: var(--hit);
+      position: absolute;
+      inset: 0 0 0 50%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      gap: .5rem;
+      padding: 0 1.4rem 1.2rem;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      background: none;
+      color: var(--bone);
+      font-size: 1.15rem;
+      line-height: 1.3rem;
+      pointer-events: auto;
+      -webkit-tap-highlight-color: transparent;
+      transform: none;
+      animation: none;
+
+      &::before {
+        content: '';
+        order: 1;
+        width: 1.3rem;
+        height: 1.3rem;
+        background: var(--mark);
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 21l9 10L33 9'/%3E%3C/svg%3E") center / contain no-repeat;
+      }
+      &::after { content: ''; position: absolute; inset: 0; background: var(--mark); opacity: 0; }
+      &.press-a::after { animation: toque-a .45s ease-out; }
+      &.press-b::after { animation: toque-b .45s ease-out; }
+      &:disabled { opacity: .4; }
+    }
+    .live-actions .btn.btn-pass {
+      --mark: var(--miss);
+      inset: 0 50% 0 0;
+      justify-content: flex-start;
+      &::before { order: -1; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='white' stroke-width='6' stroke-linecap='round'%3E%3Cpath d='M9 9l22 22M31 9L9 31'/%3E%3C/svg%3E"); }
+    }
+
+    // Teléfono: de borde a borde; abajo, en una sola línea, pasar, pausar y acertó
+    @media (max-height: 600px) and (orientation: landscape) {
+      .app .live { position: fixed; inset: 0; z-index: 1; padding: 0; background: var(--ink); }
+      .live-door { border-radius: 0; padding: .6rem calc(1.2rem + env(safe-area-inset-right)) 3.1rem calc(1.2rem + env(safe-area-inset-left)); }
+      .live-actions { min-height: 0; position: static; }
+      app-tally { display: none; }
+      .live-actions .btn:is(.btn-hit, .btn-pass) { padding: 0 calc(1.4rem + env(safe-area-inset-right)) .9rem calc(1.4rem + env(safe-area-inset-left)); }
+      .live-controls { position: absolute; bottom: 0; left: 50%; z-index: 2; translate: -50% 0; width: max-content; padding: 0 1rem; gap: 1.2rem; background: none; }
+      .live.is-paused .btn small { display: none; }
+      .live:not(.is-paused) .live-controls .link-danger { display: none; } // un toque apurado no debe reiniciar
+    }
+  }
+
+  // Opciones con texto largo: rejilla pareja, en vez de una fila que se parte
+  @media (max-width: 1100px) {
+    .seg-text {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      overflow: hidden;
+      background: var(--line);
+
+      &.seg-3 { grid-template-columns: repeat(3, 1fr); }
+      label { display: grid; border: 0; background: var(--ink); }
+      span { display: grid; place-items: center; padding: .55rem .5rem; line-height: 1.2; text-align: center; }
+      input:focus-visible + span { outline-offset: -4px; }
+    }
+  }
+
+  // ---------- Angosto: teléfono en vertical ----------
+  @media (max-width: 700px) {
+    .bar { gap: .4rem; padding-block: .5rem; justify-content: flex-start; }
+    .bar .brand { flex: 1 0 auto; font-size: 1.15rem; }
+    .bar-meta { display: contents; }
+    .bar .tag:not(.tag-mono) { display: none; }
+    .bar:has(.tag) { .brand { font-size: 0; } .brand-mark { font-size: 1.15rem; } .tag { padding-inline: .45rem; } .settings-toggle { padding-inline: .5rem; } } // en una sola fila
+    .bar:has(.tag) { gap: .25rem; .brand-mark { font-size: .95rem; } .tag, .settings-toggle { font-size: .75rem; } }
+    @media (max-width: 380px) { .bar .brand { font-size: .95rem; } .bar:has(.tag) .sound-icon { display: none; } }
+    .app .ready-challenge { width: 100%; }
+    .app .ready .ready-challenge app-roulette { width: 100%; min-width: 0; font-size: calc(5.7vw * var(--ds)); } // el reto más largo cabe en una línea
+
+    .btn-xl { padding: .8rem 1.2rem; font-size: 1.15rem; }
+    .rules-actions { gap: .8rem; justify-content: space-between; .link { white-space: normal; text-align: left; } }
+    .pick-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; .btn { white-space: normal; font-size: .95rem; line-height: 1.15; padding: .5rem; } }
+    .theme-options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+    .theme-option { padding: .5rem; small { display: none; } }
+    .theme-sample.theme-sample { height: 2.4rem; overflow: hidden; font-size: .95rem; }
+    [data-preview='beisbol'] .theme-sample.theme-sample { font-size: .8rem; gap: .06em; }
+
+    .roster-item { gap: .7rem; }
+    .roster-name { font-size: 1.2rem; min-width: 0; overflow-wrap: anywhere; }
+
+    .pick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pick-tile { min-height: 6rem; padding: .7rem; gap: .5rem; }
+    .pick-grid .pick-name { font-size: clamp(.7rem, 1.4rem * var(--ds), 1.02rem); letter-spacing: -.02em; overflow-wrap: anywhere; }
+    .pick-why { font-size: .8rem; }
+
+    .board-row { grid-template-columns: 2rem minmax(0, 1fr) 3rem; gap: .6rem; }
+    .board-bar { display: none; }
+    .fame-cols { grid-template-columns: minmax(0, 1fr); }
+    .app .fame-games li { grid-template-columns: minmax(0, 1fr) auto; gap: .1rem .8rem; .fame-winner { order: 1; grid-column: 1 / -1; } }
+    .app .fame-ranking li { grid-template-columns: 1.6rem minmax(0, 1fr) auto auto; gap: .6rem; .fame-name { font-size: 1.3rem; overflow-wrap: anywhere; } }
+    // Los estilos del componente son más específicos en estas tablas
+    .race.race { columns: 1 !important; li { grid-template-columns: minmax(0, 8.5rem) 1fr 2rem !important; gap: .5rem; } }
+    .ready .ready-name.ready-name { font-size: calc(clamp(2.4rem, 12vw, 3.4rem) * var(--ds)); }
+    .ready-meta { margin-block: .3rem; }
+    .ready > .btn-xl { position: sticky; bottom: .7rem; z-index: 2; }
+
+    .info-dialog { padding: 1.2rem; }
+    .info-list { grid-template-columns: minmax(0, 1fr); }
+    .info-dialog .info-list { li { flex-wrap: wrap; } small { white-space: normal; } }
+
+    @media (orientation: landscape) { .settings-switches { margin-top: 2rem; } } // debajo de Listo
+    @media (orientation: portrait) {
+      .settings-switches { grid-template-columns: 1fr; }
+      .info-title { padding-right: 0; }
+      .info-actions { position: sticky; top: auto; bottom: 0; margin-top: 1rem; .btn { width: 100%; } }
+    }
+  }
+
+  @media (max-width: 700px), (max-height: 600px) {
+    // Nombres completos en la tabla final: en dos líneas antes que cortados
+    .app .board-name { font-size: 1.15rem; line-height: 1.15; white-space: normal; }
+    .app .custom-form { textarea { height: 9rem; } }
+    .custom-actions { flex-wrap: wrap; }
+    .app .race .race-name { white-space: normal; line-height: 1.1; }
+  }
+  .app .custom-form, .app .custom-form .field { grid-template-columns: minmax(0, 1fr); }
+  .live-actions .btn small { @media (pointer: coarse) { font-size: .85rem; } }
+
+  // ---------- Bajo: teléfono en horizontal y TV de 960×540 ----------
+  @media (max-height: 600px) and (orientation: landscape) {
+    .bar { padding-block: .3rem; }
+    :is(.setup, .rules, .pick, .ready, .results, .fame) { margin-block: .5rem; padding-block: .7rem; }
+    .rules { padding-bottom: 0; }
+    .rules-actions { padding-block: .5rem; margin-top: .5rem; }
+
+    .setup { gap: 2rem; grid-template-columns: 1.15fr 1fr; }
+    .setup-intro .display { margin: .2rem 0 .6rem; font-size: calc(3rem * var(--ds)); br { display: none; } em { margin-left: .25em; } }
+    .add { gap: .7rem; }
+    .field { gap: .1rem; }
+    .field input { font-size: 1.4rem; padding: .1rem 0 .2rem; }
+    .roster-count { font-size: 2rem; }
+    .roster-head { padding-bottom: .5rem; }
+    .roster-item { padding: .4rem 0; gap: .7rem; }
+    .roster-name { font-size: 1.15rem; }
+    .roster-actions { padding-top: .8rem; gap: .4rem 1.2rem; }
+    .roster { padding-left: 1.2rem; }
+
+    .btn-xl { font-size: 1.3rem; padding: .6rem 1.8rem; }
+    .pick-tile { min-height: 5rem; padding: .7rem; gap: .4rem; }
+
+    // Comenzar siempre a la vista, aunque haya reto y marcador
+    .ready { gap: .3rem; }
+    .ready .ready-name { font-size: calc(clamp(2.6rem, 14vh, 5rem) * var(--ds)); }
+    .ready-mode { margin: 0; b { font-size: calc(2.4rem * var(--ds)); } small { font-size: 1rem; @media (max-height: 400px) { display: none; } } }
+    .ready-meta { margin: 0; font-size: 1rem; }
+    .ready-members { font-size: 1.1rem; }
+    .ready-rules { margin: 0; }
+    .ready-lightning { margin: 0; font-size: 1.1rem; }
+    .ready-challenge { margin: 0; gap: .1rem; app-roulette { font-size: calc(2.2rem * var(--ds)); } }
+    .ready > .btn-xl { position: sticky; bottom: .5rem; z-index: 2; }
+    .hint { margin: 0; font-size: .95rem; kbd { font-size: .85em; } }
+
+    .settings-dialog { .rules-head { margin-top: .4rem; margin-bottom: .6rem; } }
+    .theme-options { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+    .theme-option { padding: .5rem; small { display: none; } }
+    .theme-sample.theme-sample { height: 3.4rem; overflow: hidden; font-size: 1.3rem; }
+
+    .results-title { font-size: calc(3.2rem * var(--ds)); }
+    .results-sub { font-size: 1.1rem; }
+
+    // Teléfono: la ficha de turno cabe entera sin la barra
+    @media (max-height: 400px) {
+      .app:has(.ready) .bar {
+        position: absolute; top: env(safe-area-inset-top); right: env(safe-area-inset-right); z-index: 3; margin: .6rem 1.8rem; padding: 0; border: 0; background: none; box-shadow: none;
+        :is(.brand, .tag) { display: none; }
+      }
+      .ready-mode .eyebrow, .ready-rules { display: none; }
+      // Con reto, sobran líneas: que Continuar no lo tape
+      .ready:has(.ready-challenge) { .ready-members, .ready-challenge .eyebrow { display: none; } }
+      .ready:has(.ready-challenge) .ready-meta { @media (max-height: 320px) { display: none; } }
+      .ready .ready-name.ready-name { font-size: calc(clamp(2rem, 11vh, 2.6rem) * var(--ds)); }
+      .ready-mode b { font-size: calc(1.8rem * var(--ds)); }
+    }
+
+    // La ronda usa toda la pantalla: sin barra, con M se silencia y en la ficha de turno vuelve
+    .app:has(.live) .bar { display: none; }
+    .live { gap: .3rem; padding-bottom: .3rem; }
+    .live-door { gap: .4rem; }
+    .live-flags { min-height: 1.6rem; gap: .3rem; }
+    .flag { padding: .15rem .7rem; font-size: .85rem; }
+    .live-stage { min-height: 4.5rem; margin-block: .3rem; }
+    .live-controls { padding-block: 0; }
+    .live-settings { display: inline; }
+  }
+}
+
+// La puerta de la nevera se abre en la pausa: que se vea lo de adentro
+:root[data-theme='nevera'] .app .live.is-paused { @media (pointer: coarse) { background: none; .live-controls { background: var(--ink); } } }
+
+// Confirmaciones en un teléfono: los botones siempre a la vista
+.swal2-input.swal2-input { @media (max-width: 700px) { width: 100%; margin-inline: 0; } }
+@media (max-height: 400px) {
+  .swal2-popup.swal2-popup { padding: 1rem; }
+  .swal2-icon.swal2-icon { display: none !important; }
+  .swal2-title.swal2-title { padding: 0; font-size: 1.6rem; }
+  .swal2-html-container.swal2-html-container { margin: .6rem 0 0; }
+  .swal2-actions.swal2-actions { margin-top: .8rem; }
+}
+
+// Teléfonos chicos: los dos pasos caben enteros
+@media (max-height: 320px) {
+  .place-text, .place-steps { gap: .4rem; }
+  .place-steps li > b { font-size: 1.1rem; }
+  .place-steps small, .place-way { font-size: .9rem; }
+  .place-way { padding-block: .1rem; }
+  .place-actions { min-height: 3.4rem; }
+  .place-art { height: 62vh; }
+}
+
+:root[data-theme='domino'] {
+  .g-bomb { scale: .75; transform-origin: 50% 0; translate: 2.5rem -.3rem; } // sin tapar el reloj ni el reto
+  .is-bomb .w-line { scale: .84; } // ni las pintas de los lados
+}
+
+:root:has(.live) .s-lights { @media (max-height: 600px) and (orientation: landscape) { top: 0; } }
+:root[data-theme='nevera'] .live-time { @media (max-height: 600px) and (orientation: landscape) { width: 4.6rem; .live-clock { font-size: 1.4rem; } } }
