@@ -55,8 +55,6 @@
   "Tiro al blanco",
   "Tiro deportivo",
   "Billar",
-  "Boliche",
-  "Tenis de mesa",
   "Bádminton",
   "Squash",
   "Ráquetbol",
@@ -118,14 +116,12 @@
   "Balonmano",
   "Curling",
   "Hockey sobre césped",
-  "Dodgeball",
   "Quemados",
   "Pelota vasca",
   "Bolas criollas",
   "Petanca",
   "Croquet",
   "Parapente acrobático",
-  "Puenting",
   "Salto BASE",
   "Calistenia",
   "Street workout",
@@ -163,5 +159,8 @@
   "Bailoterapia",
   "Pilates",
   "Yoga",
-  "Caminata al Ávila"
+  "Caminata al Ávila",
+  "Bowling",
+  "Ping pong",
+  "Bungee"
 ]

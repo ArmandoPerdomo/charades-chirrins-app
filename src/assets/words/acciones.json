@@ -204,7 +204,6 @@
   "Vomitar",
   "Sudar",
   "Temblar",
-  "Tiritar",
   "Mamar gallo",
   "Jalar bola",
   "Echar los perros",
@@ -228,7 +227,6 @@
   "Chalequear",
   "Ladillar",
   "Echar una siesta",
-  "Tender la hamaca",
   "Mecerse en la hamaca",
   "Colear un toro",
   "Jugar dominó",
@@ -270,7 +268,6 @@
   "Hacer flexiones",
   "Meter un gol",
   "Batear un jonrón",
-  "Hacer una canasta",
   "Echarse fresco",
   "Abanicarse",
   "Pelar una mandarina",
@@ -281,5 +278,7 @@
   "Cambiar un pañal",
   "Echarse bloqueador",
   "Ir a la playa",
-  "Hacer un castillo de arena"
+  "Hacer un castillo de arena",
+  "Guindar la hamaca",
+  "Meter una cesta"
 ]
