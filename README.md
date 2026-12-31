@@ -27,9 +27,21 @@ Las palabras viven en `src/assets/words/*.json`; la lista de categorías, en `sr
 
 ```bash
 npm install
-npm start          # http://localhost:4200
+npm start          # http://localhost:4200 (otro puerto en cada worktree)
 npm run build
 ```
+
+### Varias ramas a la vez
+
+```bash
+npm run wt:new -- mi-rama   # crea ../charades-chirrins-app-wt/mi-rama desde master e instala dependencias
+npm run wt:list             # puerto, rama y carpeta de cada worktree
+```
+
+Cada worktree reserva su puerto (4215, 4225…) y lo usan `npm start` y las e2e. También vale para los creados con
+`git worktree add` o por un agente. Para quitar uno: detén su servidor y `git worktree remove <carpeta>`.
+
+Guía para agentes de IA (Claude, Codex, Antigravity, Gemini, Cursor…): [AGENTS.md](AGENTS.md).
 
 ## Pruebas
 

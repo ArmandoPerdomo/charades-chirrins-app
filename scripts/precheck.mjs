@@ -9,6 +9,7 @@ const edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 if (!env.CHROME_BIN && process.platform === 'win32' && existsSync(edge)) env.CHROME_BIN = edge;
 
 const steps = [
+  ['Puertos por worktree', 'node --test scripts/worktree.test.mjs'],
   ['Unitarias', 'npx ng test --watch=false --browsers=ChromeHeadless'],
   ['Build de producción', 'npx ng build'],
   ['Partidas (e2e)', 'npx playwright test']
